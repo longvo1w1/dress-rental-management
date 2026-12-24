@@ -1,0 +1,15 @@
+BEGIN;
+CREATE TABLE branches(id uuid primary key default gen_random_uuid(),name text unique not null);
+CREATE TABLE staff(id uuid primary key default gen_random_uuid(),branch uuid references branches not null,login text unique not null,name text not null,hash text not null,role text check(role in ('admin','manager','staff')),rate integer,otrate integer,active boolean default true);
+CREATE TABLE sessions(token text primary key,actor uuid references staff,expires timestamptz);
+CREATE TABLE history(id bigint generated always as identity primary key,branch uuid,actor uuid,action text,subject text,detail jsonb,at timestamptz default now());
+CREATE TABLE products(id uuid primary key default gen_random_uuid(),branch uuid references branches,code text,name text,category text,price integer,value integer,size text,color text,condition text,note text,unique(branch,code));
+CREATE TABLE customers(branch uuid references branches,phone text,name text,primary key(branch,phone));
+CREATE TABLE rentals(id uuid primary key,branch uuid references branches,phone text,name text,startday text,wear text,due text,region text,channel text,alteration text,wash text,prepared boolean,amount bigint,deposit bigint,identity_required boolean,state text default 'reserved',handover text,inspection text,foreign key(branch,phone) references customers);
+CREATE TABLE items(rental uuid references rentals,product uuid references products,price integer,result text,primary key(rental,product));
+CREATE TABLE ledger(id uuid primary key,branch uuid references branches,rental uuid references rentals,kind text,amount bigint check(amount>0),method text,note text,at timestamptz default now(),unique(rental,kind));
+CREATE TABLE photos(id uuid primary key default gen_random_uuid(),branch uuid references branches,subject uuid,kind text,content bytea,position int);
+CREATE UNIQUE INDEX one_side ON photos(subject,kind) WHERE kind IN ('front','back');
+CREATE TABLE shifts(id uuid primary key default gen_random_uuid(),employee uuid references staff,branch uuid references branches,day text,starts timestamptz,ends timestamptz,arrival timestamptz,departure timestamptz,ot int default 0,rate integer,otrate integer,check(ends>starts),check(departure>arrival));
+CREATE TABLE payroll(id uuid primary key default gen_random_uuid(),branch uuid references branches,firstday text,lastday text,state text,entries jsonb,reason text,unique(branch,firstday,lastday));
+COMMIT;

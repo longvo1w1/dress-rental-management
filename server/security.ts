@@ -1,11 +1,5 @@
-import {
-  randomBytes,
-  scrypt as scryptCallback,
-  timingSafeEqual,
-  createHash,
-  
-} from 'node:crypto';
-type Role={active:boolean;permissions:string[];code:string;isSystem:boolean}
+import { randomBytes, scrypt as scryptCallback, timingSafeEqual, createHash } from 'node:crypto';
+type Role = { active: boolean; permissions: string[]; code: string; isSystem: boolean };
 // Versioned format: scrypt-v1 uses N=32768, r=8, p=3 (32 MiB memory).
 const scrypt = (value: string, salt: string) =>
   new Promise<Buffer>((resolve, reject) => {

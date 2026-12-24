@@ -10,7 +10,9 @@
     "start": "tsx server/index.ts",
     "test": "vitest run",
     "setup": "tsx server/setup.ts",
-    "lint": "eslint server shared web tests"
+    "lint": "eslint server shared web tests",
+    "test:api": "tsx tests/integration.mjs",
+    "test:e2e": "tsx tests/mobile.mjs"
   },
   "dependencies": {
     "@js-temporal/polyfill": "^0.5.1",
