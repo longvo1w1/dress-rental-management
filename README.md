@@ -1,56 +1,49 @@
-# Dress Rental Management
+﻿# Quản lý thuê váy
 
-Independent dress-rental management application; **not connected to 79 Sports production**.
+Ứng dụng thử nghiệm cho cửa hàng. React, Vite, Express và PostgreSQL. Chưa dùng hồ sơ thật. Không nhập dữ liệu từ hệ thống khác.
 
-**Stage:** early MVP; not ready to manage real employees/customers or government IDs. Business-rule test coverage is partial. See [P0 completion work](https://github.com/longvo1w1/dress-rental-management/issues/1).
+## Chạy local
 
-## Technology
-- React 19 / Vite / TypeScript interface
-- Express + MongoDB backend
-- Cloudinary signed product photo upload
-- Vitest business-rule tests / GitHub Actions validation
-- Vietnamese mobile-friendly interface
+1. Cài Node.js 22.12+ và PostgreSQL. Tạo database mới có tiền tố `dress_`. Dùng `dress_test` trên 127.0.0.1 nếu chạy kiểm thử tích hợp.
+2. Chạy `npm ci`, chép `.env.example` thành `.env`. Đặt SHOP_DATABASE_URL theo tài khoản tạo bảng của database mới. FRONTEND_URL phải khớp chính xác origin giao diện.
+3. Đặt BOOTSTRAP_PASSWORD ngẫu nhiên dài ít nhất 12 ký tự. Tạo IDENTITY_ENCRYPTION_KEY bằng `node -p "require('node:crypto').randomBytes(32).toString('hex')"`. Giữ khóa riêng và ổn định để giải mã ảnh.
+4. Chạy `npm run setup` một lần trên database trống. Lệnh chạy server/001.sql và tạo tài khoản admin. Chuyển SHOP_DATABASE_URL sang tài khoản runtime riêng. Xóa BOOTSTRAP_PASSWORD khỏi môi trường chạy sau khởi tạo, trừ môi trường kiểm thử giả.
+5. Chạy `npm run dev`. Mở http://127.0.0.1:5173, API chạy trên loopback cổng 4000. Vào Nhân sự để tạo quản lý và nhân viên. Thêm sản phẩm trong Sản phẩm.
 
-## Local development
+Ví dụ quyền cho role dress_runtime đã tạo riêng, chạy bằng chủ schema trong đúng database mới.
 
-Requirements: Node.js 22+, a MongoDB replica set (local or isolated Atlas DEV), and Cloudinary image storage.
+```sql
+GRANT USAGE ON SCHEMA public TO dress_runtime;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO dress_runtime;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO dress_runtime;
+REVOKE UPDATE, DELETE ON history, ledger FROM dress_runtime;
+```
 
-1. Copy \`.env.example\` to \`.env\`.
-2. Fill \`MONGODB_URI\`, \`MONGODB_DB\`, \`FRONTEND_URL\`, \`ADMIN_USERNAME\`, \`ADMIN_PASSWORD\` (12+ characters), \`COOKIE_SECRET\` (32+ characters), \`CLOUDINARY_CLOUD_NAME\`, \`CLOUDINARY_API_KEY\` and \`CLOUDINARY_API_SECRET\`.
-3. Choose a **new, separate database** (e.g. \`dress_rental_dev\`). Never use 79 Sports credentials or its production database.
-4. Run \`npm install\` then \`npm run dev\`. Open \`http://localhost:5173\`.
-5. Verify \`npm run typecheck && npm test && npm run build\`.
+## Kiểm tra
 
-The MongoDB instance must support transactions; standalone MongoDB without a replica set is not supported for booking confirmation.
+Chạy `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run test:api`, `npm run test:e2e` theo thứ tự. Hai lệnh cuối ghi dữ liệu giả vào dress_test, cần mật khẩu admin kiểm thử. E2E dùng Google Chrome và bản build web mới nhất.
 
-## Workflow covered by the first code iteration
-- Online / walk-in order with wearing day, contact, products and alteration/rewash notes
-- Each dress's listed rental price and separate replacement value
-- Inventory-date collision protection through uniquely indexed per-product per-calendar-day slots and MongoDB transaction
-- Payment method cash / bank transfer
-- Under 300k: zero standard deposit and required CCCD two-side **manual confirmation flag** (encrypted private upload implemented (end-to-end security review still pending))
-- Above 300k: 500k collateral to be collected at pickup, plus upfront rental payment
-- Provincial rentals: same listed rental price and deposit equal to replacement value of the **dress**, due before dispatch; South / Central / North calculated -2 / -3 / -4 calendar days
-- Tomorrow's handover / dispatch / preparation board, listing dress, shoes, bag and accessories
-- Separately tracked rental receipts and refundable collateral receipts/refunds
-- Product image upload using Cloudinary signed upload response
+## API
 
-**Not yet shipped:** ported employee, permissions, attendance, schedules, payroll and manager/admin approval; photo evidence of garment condition at handover/return; complete integration tests with real MongoDB and Cloudinary; production deployment. Two-sided CCCD encrypted storage, item-by-item handover/return checklists and photo gallery management have initial implementations but require security and end-to-end acceptance testing. The temporary admin login is for development only.
+Các POST cần Origin trùng FRONTEND_URL. Phiên đăng nhập dùng cookie HttpOnly. Quản trị có thể chọn chi nhánh bằng X-Branch.
 
-## Important business rules / no assumptions
-- Exact 300,000 VND policy is **undefined** and blocked at order creation.
-- Only **one dress per order** until the user approves a multi-dress policy; optional shoes/bags/accessories may be added. Deposit thresholds use the dress's listed price, not the accessory-inclusive total.
-- No standard rental duration, overdue fee, cancellation fee or damage-deduction amount has been assumed.
-- The user provides wearing day, local handover day and expected return day; provincial handover/dispatch day is computed by region.
-- Do not treat refundable deposits as rental revenue.
-- Never upload secrets, customer records, ID document images or employee payroll data to GitHub.
+| Phương thức và đường dẫn | Tác vụ |
+|---|---|
+| POST /api/login, /api/logout | Mở và hủy phiên |
+| GET /api/shop | Danh mục, khách, đơn, khoản thu, nhân sự và nhật ký theo quyền |
+| POST /api/rental/{action} | product, condition, availability, reserve, prepare, handover, inspect, refund, cash |
+| POST /api/hr/{action} | branch, employee, profile, shift, enter, exit, correct, submit, return, approve, lock |
+| POST /api/photo/{action}/{id}/{kind} | upload, cover, remove. Dùng mã đối tượng để tải lên, mã ảnh để quản lý |
+| GET /api/photo/{id} | Xem ảnh theo quyền, không cache |
 
-## Deployment
-No production environment was created, modified or deployed. Use distinct hosting services and database only after HR, privacy and end-to-end acceptance gates pass.
+Ảnh JPEG, PNG hoặc WebP tối đa 8 MB được chuẩn hóa thành JPEG và mã hóa AES-256-GCM trong PostgreSQL. Quản trị xem và xóa CCCD có nhật ký. Không tự xóa theo lịch. Đưa ảnh lên đầu để sắp thứ tự, ảnh đầu là ảnh bìa. Chưa tích hợp Cloudinary.
 
-## Repository privacy
-The GitHub repository was observed as **Public** on creation. Change its visibility to **Private** before adding internal operational code, private information or business datasets.
+## Phạm vi
 
-## Current delivery status (2026-11-21)
+Tái sử dụng chính sách chấm công, công theo lịch, làm tròn tiền, lịch lương, xác thực, thông báo và định dạng giờ từ source local. Thay lớp lưu trữ, API, giao diện nghiệp vụ và chuyển quy tắc thuê của MVP sang giao dịch PostgreSQL. Không có bảng, route hoặc worker thể thao.
 
-Business endpoints and screens now include availability batch preview, dress-photo gallery cover/reorder/delete, encrypted two-side identity upload, per-item handover/packing checklist, per-item return inspection, and deposit-refund gate. These still need end-to-end proof on dedicated test infrastructure. Source HR code in the private 79 Sports repository must **not** be published into this currently public repository. Make this repository Private first; only then port the original workforce modules and run their regression suite. No production deployment has been performed.
+Ba vai trò cố định. Nhân viên ghi đơn và giao nhận. Quản lý thêm hàng, ghi thu chi, hoàn cọc, phân ca, điều chỉnh công và gửi lương. Quản trị quản lý tài khoản, chi nhánh, trả lại, duyệt và khóa lương. Đơn giá giờ được chụp lúc tạo ca. Tăng ca nhập theo phút khi điều chỉnh có lý do. Chưa hỗ trợ ca qua đêm, cấu hình quyền tùy biến hoặc toàn bộ cơ chế xét ngoại lệ của hệ thống gốc.
+
+Chưa có bảng gốc đánh số BR-01 đến BR-19. Đối chiếu theo mô tả ở Issue #1 và yêu cầu cửa hàng. Chặn giá váy đúng 300.000đ và đơn không có đúng một váy. Không gán kỳ thuê mặc định. Chưa có API hủy, tính phí trễ, hư hỏng, vận chuyển hay quy tắc CCCD bổ sung. Đơn tỉnh áp dụng cọc bằng giá trị váy. Khi giao phải xác nhận đủ các món và tiền cọc. Hoàn cọc là thao tác riêng sau kiểm tra. Không tính cọc vào doanh thu.
+
+Cần xác nhận quy trình ngoại lệ, quyền truy cập dữ liệu và chính sách giữ ảnh trước khi vận hành thực tế.
