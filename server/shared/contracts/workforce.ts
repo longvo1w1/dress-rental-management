@@ -1,0 +1,77 @@
+import type { BusinessBase } from './base.js';
+export type WorkShift = BusinessBase & {
+  branchId: string;
+  name: string;
+  code: string;
+  startTime: string;
+  endTime: string;
+  breakMinutes: number;
+  active: boolean;
+  settings: Record<string, unknown>;
+};
+export type EmployeeSchedule = BusinessBase & {
+  breakMinutes?: number;
+  employeeId: string;
+  branchId: string;
+  date: string;
+  shiftId: string;
+  startTime: Date;
+  endTime: Date;
+  assignment: string;
+  status: 'SCHEDULED' | 'CONFIRMED' | 'COMPLETED' | 'ABSENT' | 'CANCELLED';
+  notes: string;
+};
+export type ShiftRequestItem = {
+  date: string;
+  startTime: string;
+  endTime: string;
+  role: string;
+  department: string;
+  location: string;
+  note: string;
+};
+export type ShiftRequest = BusinessBase & {
+  employeeId: string;
+  branchId: string;
+  weekStart: string;
+  weekEnd: string;
+  requestedShifts: ShiftRequestItem[];
+  status: 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+  note: string;
+  submittedAt: Date | null;
+  submittedBy: string | null;
+  reviewedBy: string | null;
+  reviewedAt: Date | null;
+  rejectionReason: string;
+  activeKey: string | null;
+};
+export type Attendance = BusinessBase & {
+  historicalOpenAttendanceIds?: string[];
+  originalPunch?: { checkInAt: Date | null; checkOutAt: Date | null };
+  approvedAdjustment?: {
+    id: string;
+    reviewedBy: string;
+    reviewedAt: Date;
+    checkInAt: Date;
+    checkOutAt: Date;
+  };
+  employeeId: string;
+  branchId: string;
+  scheduleId: string;
+  date: string;
+  checkInAt: Date | null;
+  checkOutAt: Date | null;
+  workedMinutes?: number | null;
+  lateMinutes?: number;
+  lateSeconds?: number;
+  earlyLeaveSeconds?: number;
+  earlyLeaveMinutes?: number;
+  earlyCheckInMinutes?: number;
+  lateCheckOutMinutes?: number;
+  attendanceStatus?: 'IN_PROGRESS' | 'PRESENT' | 'LATE' | 'EARLY_LEAVE';
+  status: 'PRESENT' | 'LATE' | 'EARLY_LEAVE' | 'ABSENT' | 'ON_LEAVE';
+  source: string;
+  adjustmentReason: string;
+  approvedBy: string | null;
+  idempotencyKey: string;
+};
