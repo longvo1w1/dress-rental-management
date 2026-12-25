@@ -1,0 +1,222 @@
+.arrival-search > label {
+  font-size: 1rem;
+}
+.arrival-search > label input {
+  min-height: 52px;
+  font-size: 1.1rem;
+}
+.arrival-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.arrival-results article {
+  padding: 16px;
+  border: 1px solid #d9e5df;
+  border-radius: 12px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.arrival-results article.selected {
+  border-color: #27634d;
+  background: #edf5e8;
+}
+.arrival-results small,
+.player-row small,
+.session-card small {
+  display: block;
+  color: #61766b;
+}
+.selected-customer {
+  padding: 12px;
+  background: #eaf4df;
+  border-radius: 8px;
+}
+.entitlement-picker {
+  background: #f3f7f1;
+  border-radius: 12px;
+  padding: 16px;
+  margin: 14px 0;
+}
+.player-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 0;
+  border-bottom: 1px solid #e1e9e3;
+}
+.player-row > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.player-row input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.player-row small {
+  margin-top: 5px;
+}
+.session-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+.session-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 24px;
+  min-height: 220px;
+  background: #fff;
+  border: 1px solid #d3e4da;
+  border-top: 4px solid #2f7b61;
+  border-radius: 14px;
+  box-shadow: 0 3px 16px #173e2010;
+  text-align: left;
+}
+.session-card:hover {
+  background: #f1f6ed;
+}
+.session-timer {
+  font-variant-numeric: tabular-nums;
+  font-size: 2rem;
+  letter-spacing: 0.06em;
+  display: block;
+  color: #153d30;
+}
+.session-drawer {
+  width: min(850px, 96vw);
+  max-height: 94dvh;
+}
+.session-heading {
+  padding: 18px;
+  background: #eff5ed;
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+.session-heading .court-badge {
+  margin-right: 8px;
+}
+.session-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 20px 0;
+}
+.session-actions button {
+  min-height: 44px;
+}
+.session-players {
+  margin: 16px 0;
+}
+.state-active,
+.state-rental {
+  background: #dbeee5;
+  color: #14513c;
+}
+.state-social {
+  background: #e9e0f7;
+  color: #58368a;
+}
+.state-paused,
+.state-ready,
+.state-waiting {
+  background: #fff1cd;
+  color: #765408;
+}
+.state-completed {
+  background: #e7ecea;
+  color: #495b52;
+}
+.timeline-session {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  z-index: 4;
+  border: 1px solid #296c54;
+  background: #deefe4;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.timeline-session small {
+  display: block;
+}
+@media (max-width: 650px) {
+  .arrival-results,
+  .host-grid,
+  .session-grid {
+    grid-template-columns: 1fr;
+  }
+  .session-actions button {
+    flex: 1 1 40%;
+    min-height: 48px;
+  }
+  .session-drawer {
+    width: calc(100vw - 16px);
+    padding: 16px;
+  }
+  .session-timer {
+    font-size: 2.1rem;
+  }
+  .player-row {
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .player-row > div {
+    min-width: 170px;
+  }
+  .player-row button {
+    min-height: 44px;
+  }
+  .arrival-search input {
+    width: 100%;
+  }
+}
+
+
+/* Premium green operations language */
+.operations-board,
+.operation-card,
+.host-panel,
+.checkin-panel,
+.task-card,
+.incident-card,
+.maintenance-card {
+  border-color: #dfe7e1 !important;
+  border-radius: 15px !important;
+  background: #fff;
+  box-shadow: 0 1px 0 rgba(18, 63, 51, .02);
+}
+.operations-board header,
+.operation-card header,
+.host-panel header {
+  color: #17342b;
+}
+.operations-actions,
+.host-actions,
+.checkin-actions {
+  gap: 8px;
+}
+.operations-highlight,
+.host-highlight {
+  background: #edf5f0 !important;
+  color: #1f654f !important;
+}
+.operation-status.active,
+.host-status.active {
+  background: #e8f3ed !important;
+  color: #246a54 !important;
+}
+
+
+/* GLOBAL OPERATIONS CONSISTENCY */
+.operations-board,.operation-card,.host-panel,.checkin-panel,.task-card,.incident-card,.maintenance-card{min-width:0;}
+.operation-card p,.host-panel p,.checkin-panel p,.task-card p,.incident-card p,.maintenance-card p{overflow-wrap:anywhere;}
+@media(max-width:800px){.operations-board{grid-template-columns:1fr!important}}

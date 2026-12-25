@@ -1,0 +1,172 @@
+.outstanding-bills {
+  min-width: 0;
+}
+.outstanding-filters {
+  display: grid;
+  grid-template-columns: 2fr repeat(4, minmax(120px, 1fr));
+  gap: 12px;
+  margin-block: 16px;
+}
+.outstanding-filters label {
+  display: grid;
+  gap: 6px;
+}
+.outstanding-advanced {
+  grid-column: span 4;
+  min-width: 0;
+}
+.outstanding-advanced summary {
+  display: none;
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: 12px;
+}
+.outstanding-advanced-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.outstanding-summary dt {
+  font-size: 13px;
+}
+.outstanding-table td {
+  font-size: 14px;
+}
+.outstanding-table th {
+  font-size: 12px;
+}
+.outstanding-filters input,
+.outstanding-filters select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+.outstanding-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  border-block: 1px solid var(--border, #dce2e9);
+  padding-block: 16px;
+}
+.outstanding-summary dd {
+  margin: 8px 0 0;
+  font-size: 20px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.outstanding-table table {
+  width: 100%;
+}
+.outstanding-table {
+  max-height: 70vh;
+}
+.outstanding-table th:nth-child(6),
+.outstanding-table th:nth-child(7),
+.outstanding-table th:nth-child(8) {
+  text-align: right;
+}
+.outstanding-table th {
+  position: sticky;
+  top: 0;
+  background: var(--surface, #fff);
+}
+.outstanding-table td {
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.outstanding-table td small,
+.outstanding-table td span {
+  display: block;
+}
+.outstanding-table .money {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.outstanding-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.outstanding-actions button {
+  min-height: 44px;
+}
+.outstanding-cards {
+  display: none;
+}
+.outstanding-pagination {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-block: 16px;
+}
+@media (max-width: 1100px) {
+  .outstanding-advanced {
+    grid-column: 1/-1;
+  }
+  .outstanding-advanced-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .outstanding-table th:nth-child(3),
+  .outstanding-table td:nth-child(3),
+  .outstanding-table th:nth-child(4),
+  .outstanding-table td:nth-child(4),
+  .outstanding-table th:nth-child(5),
+  .outstanding-table td:nth-child(5) {
+    display: none;
+  }
+  .outstanding-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .outstanding-filters > label:first-child {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 767px) {
+  .outstanding-advanced summary {
+    display: block;
+  }
+  .outstanding-cards .outstanding-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .outstanding-cards .outstanding-actions button:last-child {
+    grid-column: 1/-1;
+  }
+  .outstanding-table {
+    display: none;
+  }
+  .outstanding-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .outstanding-summary dd {
+    font-size: 18px;
+    overflow-wrap: anywhere;
+  }
+  .outstanding-cards {
+    display: grid;
+    gap: 12px;
+  }
+  .outstanding-cards article {
+    padding: 16px;
+    border: 1px solid var(--border, #dce2e9);
+    border-radius: 12px;
+  }
+  .outstanding-cards header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+  .outstanding-cards p {
+    overflow-wrap: anywhere;
+  }
+  .outstanding-states {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .outstanding-filters input,
+  .outstanding-filters select {
+    font-size: 16px;
+  }
+}

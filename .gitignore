@@ -5,3 +5,11 @@ dist/
 !.env.example
 .DS_Store
 coverage/
+
+.pgtest/
+test-results/
+playwright-report/
+
+.local/
+logs/
+artifacts/

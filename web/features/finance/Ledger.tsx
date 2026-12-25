@@ -1,0 +1,120 @@
+﻿import { useState } from 'react';
+import { useAuth } from '../../app/providers/AuthProvider';
+import { api } from '../../infrastructure/api';
+import {
+  Form,
+  Field,
+  Modal,
+  State,
+  PageTitle,
+  Pagination,
+  useResource,
+} from '../../shared/ui/components';
+import { Payment } from '../rentals/NewOrder';
+import { cash, displayDate, type Movement } from '../../../shared/rentals';
+export function useLedger() {
+  const auth = useAuth();
+  return useResource<Movement[]>(
+    auth.hasPermission('finance.view') ? '/rental-ledger' : '',
+    auth.user?.activeBranch,
+  );
+}
+export function totals(rows: Movement[], from = '', to = '9999') {
+  const sum = (kind: string) =>
+    rows
+      .filter((x) => x.kind === kind && x.day >= from && x.day <= to)
+      .reduce((n, x) => n + x.amount, 0);
+  return {
+    rent: sum('rent'),
+    held: sum('deposit') - sum('refund'),
+    refund: sum('refund'),
+    income: sum('income'),
+    expense: sum('expense'),
+  };
+}
+export default function Ledger() {
+  const auth = useAuth(),
+    r = useLedger(),
+    [id, M] = useState(''),
+    [page, P] = useState(1);
+  return (
+    <>
+      <PageTitle
+        title="Thu và chi"
+        description="Tiền thuê, thu khác và tiền cọc được theo dõi riêng."
+      >
+        {(auth.hasPermission('finance.create_expense') ||
+          auth.hasPermission('finance.create_income')) && (
+          <button className="primary" onClick={() => M(crypto.randomUUID())}>
+            Ghi thu chi
+          </button>
+        )}
+      </PageTitle>
+      <State {...r} retry={r.reload} empty={!r.data?.length}>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ngày</th>
+                <th>Nội dung</th>
+                <th>Phương thức</th>
+                <th>Số tiền</th>
+              </tr>
+            </thead>
+            <tbody>
+              {r.data?.slice((page - 1) * 20, page * 20).map((x) => (
+                <tr key={x._id}>
+                  <td>{displayDate(x.day)}</td>
+                  <td>
+                    {
+                      {
+                        rent: 'Tiền thuê',
+                        refund: 'Hoàn cọc',
+                        deposit: 'Thu cọc',
+                        income: 'Thu khác',
+                        expense: 'Chi',
+                      }[x.kind]
+                    }{' '}
+                    {x.note}
+                  </td>
+                  <td>{x.method === 'CASH' ? 'Tiền mặt' : 'Chuyển khoản'}</td>
+                  <td>{cash(x.amount)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </State>
+      <Pagination page={page} total={r.data?.length ?? 0} setPage={P} />
+      {id && (
+        <Modal title="Ghi thu chi" close={() => M('')}>
+          <Form
+            onSave={async (d) => {
+              await api('/rental-ledger', {
+                method: 'POST',
+                body: { ...Object.fromEntries(d), _id: id, amount: Number(d.get('amount')) },
+              });
+              M('');
+              r.reload();
+            }}
+          >
+            <label>
+              Khoản
+              <select name="kind">
+                {auth.hasPermission('finance.create_income') && (
+                  <option value="income">Thu khác</option>
+                )}
+                {auth.hasPermission('finance.create_expense') && (
+                  <option value="expense">Chi</option>
+                )}
+              </select>
+            </label>
+            <Field label="Nội dung" name="note" required />
+            <Field label="Số tiền" name="amount" type="number" required />
+            <Payment />
+          </Form>
+        </Modal>
+      )}
+    </>
+  );
+}
