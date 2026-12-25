@@ -1,0 +1,46 @@
+.compact-booking-create form > fieldset {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.compact-booking-courts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.compact-booking-courts label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  background: var(--ui-green-50, #f3f7f4);
+  border-radius: 8px;
+}
+.compact-booking-create input[type='checkbox'] {
+  width: auto;
+}
+.compact-booking-price {
+  padding: 12px;
+  background: var(--ui-green-50, #f3f7f4);
+  border-radius: 10px;
+}
+.compact-booking-price small {
+  display: block;
+  margin-top: 4px;
+}
+.compact-customer-matches {
+  display: grid;
+  gap: 4px;
+}
+.compact-customer-matches button {
+  text-align: left;
+  min-height: 44px;
+}
+.compact-booking-create details > summary {
+  padding: 8px 0;
+  cursor: pointer;
+}
+.compact-booking-create details > label {
+  margin: 8px 0;
+}

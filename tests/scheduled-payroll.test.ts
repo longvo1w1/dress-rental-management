@@ -3,10 +3,10 @@ import {
   scheduledPayrollDay,
   scheduledPaidMinutes,
   type AttendanceReview,
-} from '../server/modules/payroll/scheduled-payroll';
-import type { Attendance, EmployeeSchedule } from '../server/shared/contracts/workforce';
-const base=(createdBy:string)=>({_id:crypto.randomUUID(),createdBy,createdAt:new Date(),updatedAt:new Date(),version:1})
-import { calculateHourlyAmount } from '../server/modules/payroll/money';
+} from "../server/modules/payroll/scheduled-payroll";
+import type { Attendance, EmployeeSchedule } from "../server/shared/contracts/workforce";
+import { base } from "../server/shared/business-context";
+import { calculateHourlyAmount } from "../server/modules/payroll/money";
 
 const schedule: EmployeeSchedule = {
   ...base('admin'),

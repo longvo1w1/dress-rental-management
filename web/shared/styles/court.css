@@ -1,0 +1,1131 @@
+.operations-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.operations-toolbar label {
+  margin: 0;
+}
+.operations-toolbar small {
+  display: block;
+  color: #63756b;
+  margin-top: 5px;
+}
+.live-indicator {
+  color: #28764b;
+  font-size: 12px;
+  font-weight: 600;
+}
+.operation-summary {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+.operation-summary > div {
+  background: white;
+  border: 1px solid #dfe8e2;
+  border-radius: 10px;
+  padding: 16px;
+}
+.operation-summary strong {
+  display: block;
+  font-size: 26px;
+}
+.operation-summary small {
+  color: #607367;
+}
+.court-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+.court-operations-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 360px);
+  gap: 18px;
+  align-items: start;
+}
+.court-operations-layout > .court-grid {
+  grid-column: 1;
+  grid-row: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.court-operations-layout > .social-waiting-panel {
+  grid-column: 2;
+  grid-row: 1;
+  position: sticky;
+  top: 12px;
+  max-height: calc(100dvh - 170px);
+  overflow: hidden;
+}
+.social-waiting-panel {
+  margin: 0;
+  padding: 0;
+  border: 1px solid #d8e2db;
+  border-radius: 14px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+}
+.panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.panel-heading h2,
+.panel-heading p {
+  margin: 0 0 6px;
+}
+.waiting-sticky-head {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid #e5ebe7;
+  background: #fff;
+}
+.waiting-heading {
+  flex-wrap: nowrap;
+}
+.waiting-heading h2 {
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+.waiting-heading p {
+  color: #65766d;
+  font-size: 12px;
+}
+.waiting-refresh {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 19px;
+}
+.court-suggestions {
+  display: grid;
+  gap: 3px;
+  margin-top: 10px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: #f3f7f4;
+  font-size: 11px;
+  color: #617168;
+}
+.court-suggestions strong {
+  color: #284c3d;
+  font-size: 12px;
+}
+.waiting-tools {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+.waiting-tools input,
+.waiting-tools select {
+  width: 100%;
+}
+.waiting-filters,
+.waiting-subactions {
+  display: flex;
+  gap: 6px;
+}
+.waiting-filters button,
+.waiting-subactions button {
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.waiting-filters button.active,
+.waiting-subactions button.active {
+  color: #fff;
+  border-color: #315f4c;
+  background: #315f4c;
+}
+.waiting-subactions {
+  justify-content: space-between;
+  margin-top: 8px;
+}
+.social-waiting-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+  padding: 0 14px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.court-operations-layout .social-waiting-list {
+  grid-template-columns: 1fr;
+}
+.waiting-empty {
+  display: grid;
+  gap: 6px;
+  padding: 20px 14px;
+  border: 1px dashed #b9d3c2;
+  border-radius: 10px;
+  color: #536b5e;
+  background: #fff;
+}
+.social-waiting-person {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 68px;
+  padding: 10px 2px;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid #e8ede9;
+  border-radius: 0;
+  background: white;
+  transition: background-color 140ms ease, opacity 140ms ease, transform 140ms ease;
+}
+.social-waiting-person.selected {
+  margin-inline: -8px;
+  padding-inline: 10px;
+  border-radius: 9px;
+  background: #eaf5ee;
+}
+.social-waiting-person input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+.social-waiting-person span,
+.social-waiting-person small {
+  display: block;
+}
+.social-waiting-person small {
+  color: #62756a;
+  margin-top: 3px;
+  font-size: 12px;
+}
+.waiting-player-info {
+  min-width: 0;
+  flex: 1;
+}
+.waiting-player-info > strong {
+  display: block;
+  overflow: hidden;
+  color: #173c30;
+  font-size: 14px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.waiting-player-info small b {
+  margin: 0 3px;
+  color: #a0aea6;
+}
+.waiting-player-info em {
+  font-style: normal;
+  font-weight: 650;
+}
+.waiting-player-info em.long-wait {
+  color: #a85c20;
+}
+.member-chip {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  color: #315f4c;
+  background: #edf4ef;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 750;
+  letter-spacing: 0.05em;
+}
+.sticky-actions {
+  position: sticky;
+  bottom: 10px;
+  margin-top: 14px;
+  padding: 10px;
+  background: #ffffffeb;
+  border-radius: 10px;
+}
+.court-player-names {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px 8px;
+  margin: 10px 0;
+  font-size: 12px;
+}
+.court-player-names > small {
+  grid-column: 1 / -1;
+  color: #718078;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+.court-player-names > span {
+  overflow: hidden;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: #f0f5f2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.court-player-names .remaining-players {
+  color: #315f4c;
+  font-weight: 750;
+}
+.social-host {
+  display: grid;
+  gap: 3px;
+  margin-top: 14px;
+}
+.social-host small {
+  color: #718078;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+.social-host strong {
+  overflow: hidden;
+  font-size: 17px;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.social-player-count {
+  display: block;
+  margin-top: 9px;
+  font-size: 14px;
+  color: #315f4c;
+}
+.booking-arrival {
+  display: inline-block;
+  margin: 4px 0 7px;
+  padding: 4px 7px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+.booking-arrival.arrived {
+  color: #216b48;
+  background: #e6f5eb;
+}
+.booking-arrival.not-arrived {
+  color: #8a5421;
+  background: #fff1df;
+}
+.court-card {
+  text-align: left;
+  padding: 20px;
+  border: 1px solid #c7dece;
+  border-top: 4px solid #3d9773;
+  border-radius: 14px;
+  background: white;
+  color: #173e33;
+  min-height: 250px;
+  box-shadow: 0 3px 12px #16382d05;
+  overflow: hidden;
+}
+.court-card-main {
+  all: unset;
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+.court-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.court-quick-actions button,
+.assign-player,
+.assign-court-list button {
+  min-height: 40px;
+}
+.assign-player {
+  margin-left: auto;
+  min-height: 44px;
+  padding: 8px 10px;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.assign-court-list {
+  flex-basis: 100%;
+  display: grid;
+  gap: 7px;
+  padding: 8px;
+  border-radius: 9px;
+  background: #f3f7f4;
+}
+.assign-court-list button {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.quick-choice-grid,
+.drawer-player-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin: 12px 0;
+}
+.full-action {
+  width: 100%;
+}
+.court-card:hover {
+  border-color: #2d7358;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px #173e3310;
+}
+.court-card-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.court-card h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.court-card p {
+  margin: 10px 0;
+}
+.court-card small {
+  font-size: 11px;
+  display: block;
+}
+.court-customer-name {
+  display: block;
+  margin-top: 14px;
+  font-size: 18px;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+.court-card.state-overdue {
+  border-top-color: #c43c2f;
+  background: #fff3f1;
+  box-shadow: 0 0 0 2px #f2b4ac;
+}
+.court-badge.state-overdue {
+  color: #9b261d;
+  background: #ffd9d4;
+}
+.court-control-filters {
+  align-items: end;
+  padding: 14px;
+  border: 1px solid #dfe8e2;
+  border-radius: 12px;
+  background: white;
+}
+.court-control-filters label {
+  flex: 1 1 280px;
+}
+.court-control-filters input {
+  width: 100%;
+}
+.court-badge {
+  border-radius: 5px;
+  padding: 5px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-block;
+  background: #e3efe6;
+  color: #206340;
+  white-space: nowrap;
+}
+.court-card.state-reserved {
+  border-top-color: #3b73ab;
+  background: #f5f9ff;
+}
+.court-badge.state-reserved,
+.court-badge.state-confirmed {
+  color: #265e97;
+  background: #e1eefd;
+}
+.court-card.state-maintenance {
+  border-top-color: #b48836;
+  background: #fffbf2;
+}
+.court-badge.state-maintenance {
+  color: #916214;
+  background: #fff0c8;
+}
+.court-card.state-blocked,
+.court-card.state-disabled {
+  border-top-color: #8b8f91;
+  background: #f0f2f0;
+}
+.court-badge.state-blocked,
+.court-badge.state-disabled,
+.court-badge.state-cancelled {
+  background: #e6e8e6;
+  color: #606663;
+}
+.court-badge.state-pending {
+  color: #996817;
+  background: #fff0d0;
+}
+.court-badge.state-no_show {
+  color: #a44030;
+  background: #fce5e1;
+}
+.court-lines {
+  display: none;
+  border: 1px solid currentColor;
+  opacity: 0.18;
+  margin: 16px 0 12px;
+  position: relative;
+}
+.court-lines i:first-child {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  border-top: 1px solid;
+}
+.court-lines i:last-child {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid;
+}
+.next-booking {
+  margin-top: 15px;
+  border-top: 1px dashed #c5d6ce;
+  padding-top: 9px;
+  color: #627969;
+}
+.court-card.state-social {
+  border-top-color: #315f4c;
+  background: #fcfefd;
+}
+.court-card.state-social .court-badge {
+  color: #fff;
+  background: #315f4c;
+}
+.court-timeline {
+  margin: 35px 0;
+  min-width: 0;
+}
+.court-timeline p {
+  color: #61756a;
+  font-size: 12px;
+}
+.timeline-scroll {
+  overflow: auto;
+  border: 1px solid #dce6df;
+  border-radius: 12px;
+  max-width: 100%;
+  background: white;
+}
+.timeline-row {
+  display: flex;
+  border-bottom: 1px solid #e4eae6;
+  position: relative;
+}
+.timeline-name {
+  width: 120px;
+  min-width: 120px;
+  padding: 20px 12px;
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  background: #f2f7f3;
+  font-weight: 600;
+  font-size: 12px;
+}
+.timeline-track {
+  height: 62px;
+  position: relative;
+  flex-shrink: 0;
+}
+.timeline-axis {
+  height: 45px;
+}
+.timeline-axis span {
+  position: absolute;
+  top: 16px;
+  font-size: 10px;
+  color: #698171;
+}
+.timeline-slot {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border: 0;
+  border-right: 1px solid rgba(105, 129, 113, 0.06);
+  background: transparent;
+  border-radius: 0;
+  padding: 0;
+}
+.timeline-slot:enabled:hover {
+  background: #e0f0e6;
+}
+.court-timeline .timeline-hour-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid #d8e2da;
+  pointer-events: none;
+}
+.timeline-slot:disabled {
+  opacity: 1;
+}
+.timeline-booking,
+.timeline-block {
+  position: absolute;
+  top: 5px;
+  height: 52px;
+  z-index: 2;
+  text-align: left;
+  padding: 6px 8px;
+  border-radius: 5px;
+  font-size: 11px;
+  background: #dceafa;
+  color: #245b8b;
+  border: 1px solid #b1cee9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.timeline-booking:disabled {
+  opacity: 1;
+}
+.timeline-booking small,
+.timeline-block small {
+  display: block;
+  font-size: 9px;
+  margin-top: 3px;
+}
+.timeline-block {
+  background: #e4e7e3;
+  color: #5c685c;
+  border-color: #c8cfc7;
+}
+.timeline-block.maintenance {
+  background: repeating-linear-gradient(135deg, #fbf0d7, #fbf0d7 8px, #f4e8cb 8px, #f4e8cb 16px);
+  color: #805b20;
+  border-color: #dec99a;
+}
+.timeline-now {
+  position: absolute;
+  height: 100%;
+  border-left: 2px solid #d65c44;
+  top: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.upcoming-panel,
+.court-timeline + .panel {
+  padding: 22px;
+  margin: 20px 0;
+}
+.upcoming-panel button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 6px 0;
+}
+dialog.court-drawer {
+  margin: 0 0 0 auto;
+  height: 100dvh;
+  max-height: 100dvh;
+  width: 480px;
+  max-width: 100%;
+  border-radius: 0;
+  padding: 28px;
+}
+.customer-options {
+  display: grid;
+  gap: 5px;
+  max-height: 200px;
+  overflow: auto;
+  margin: 10px 0;
+}
+.customer-options button {
+  text-align: left;
+}
+.quick-customer-inline {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 14px;
+  border: 1px dashed #3d9773;
+  border-radius: 10px;
+  background: #f4fbf7;
+}
+.week-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(150px, 1fr));
+  overflow: auto;
+  gap: 8px;
+}
+.week-calendar > section {
+  background: white;
+  border: 1px solid #dce6df;
+  padding: 12px;
+  border-radius: 8px;
+}
+.week-calendar h3 {
+  font-size: 12px;
+}
+.calendar-booking {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: #edf4fd;
+  margin: 8px 0;
+}
+.calendar-booking small {
+  display: block;
+  font-size: 10px;
+  margin: 6px 0;
+}
+aside nav {
+  overflow-y: auto;
+  max-height: calc(100dvh - 230px);
+}
+@media (max-width: 1200px) {
+  .court-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .operation-summary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .social-waiting-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .court-operations-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 350px);
+  }
+  .court-operations-layout > .court-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .court-operations-layout .social-waiting-list {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 800px) {
+  .court-operations-layout {
+    grid-template-columns: 1fr;
+  }
+  .court-operations-layout > .court-grid,
+  .court-operations-layout > .social-waiting-panel {
+    grid-column: 1;
+    position: static;
+    max-height: none;
+  }
+  .court-operations-layout > .social-waiting-panel {
+    grid-row: 1;
+  }
+  .court-operations-layout > .court-grid {
+    grid-row: 2;
+  }
+  .court-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .court-card {
+    padding: 14px;
+  }
+  .court-card h2 {
+    font-size: 17px;
+  }
+  .operation-summary {
+    gap: 7px;
+  }
+  .operation-summary > div {
+    padding: 10px;
+  }
+  .operation-summary strong {
+    font-size: 22px;
+  }
+  .social-waiting-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .court-operations-layout .social-waiting-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 440px) {
+  .court-grid {
+    grid-template-columns: 1fr;
+  }
+  .operation-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .operations-toolbar {
+    gap: 12px;
+  }
+  .timeline-name {
+    min-width: 85px;
+    width: 85px;
+  }
+  .social-waiting-list {
+    grid-template-columns: 1fr;
+  }
+  .court-operations-layout .social-waiting-list,
+  .quick-choice-grid,
+  .drawer-player-picker {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* Premium green court / booking language */
+.operations-toolbar,
+.court-control-filters,
+.booking-toolbar,
+.booking-filterbar {
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #dfe7e1;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 0 rgba(18, 63, 51, .02);
+}
+.operation-summary {
+  gap: 10px;
+  margin: 14px 0 16px;
+}
+.operation-summary > div {
+  min-height: 74px;
+  padding: 13px 15px;
+  border: 1px solid #dfe7e1;
+  border-radius: 14px;
+  background: #fff;
+}
+.operation-summary strong {
+  color: #123f33;
+  font-size: 24px;
+  font-weight: 680;
+  letter-spacing: -.03em;
+}
+.court-grid {
+  gap: 14px;
+}
+.court-card {
+  min-height: 228px;
+  padding: 17px;
+  border: 1px solid #d9e5de;
+  border-top: 3px solid #4b9577;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 1px 0 rgba(18, 63, 51, .025);
+  transition:
+    transform .14s ease,
+    border-color .14s ease,
+    box-shadow .14s ease;
+}
+.court-card:hover {
+  transform: translateY(-1px);
+  border-color: #b7cfc1;
+  box-shadow: 0 10px 24px rgba(18, 63, 51, .07);
+}
+.court-card h2 {
+  color: #123f33;
+  font-size: 18px;
+}
+.court-customer-name,
+.social-host strong {
+  color: #17342b;
+  font-size: 16px;
+  text-transform: none;
+}
+.social-player-count {
+  color: #246a54;
+}
+.court-player-names > span {
+  background: #f4f8f5;
+  color: #3b564b;
+}
+.court-quick-actions {
+  gap: 6px;
+}
+.court-quick-actions button,
+.assign-player,
+.assign-court-list button {
+  min-height: 36px;
+  border-radius: 9px;
+}
+.social-waiting-panel {
+  border-color: #dfe7e1;
+  border-radius: 15px;
+  box-shadow: 0 1px 0 rgba(18, 63, 51, .025);
+}
+.waiting-sticky-head {
+  border-bottom-color: #e9eeea;
+  background: rgba(255,255,255,.96);
+}
+.waiting-heading h2 {
+  color: #123f33;
+}
+.waiting-filters button.active,
+.waiting-subactions button.active {
+  border-color: #246a54;
+  background: #246a54;
+}
+.social-waiting-person {
+  border-bottom-color: #edf1ee;
+}
+.social-waiting-person.selected {
+  background: #edf6f0;
+}
+.member-chip {
+  color: #246a54;
+  background: #e8f2ec;
+}
+.court-suggestions,
+.assign-court-list {
+  background: #f5f8f6;
+}
+.court-badge,
+.booking-arrival {
+  border-radius: 999px;
+}
+.timeline-scroll,
+.week-calendar > section {
+  border-color: #dfe7e1 !important;
+  border-radius: 14px !important;
+  background: #fff;
+}
+.calendar-booking {
+  border-color: #d7e4dc;
+  border-radius: 10px;
+  background: #f7faf8;
+}
+.calendar-booking:hover {
+  background: #eef5f1;
+}
+
+
+/* =========================================================
+   PR8 — PREMIUM BOOKING SCHEDULER
+   ========================================================= */
+.booking-screen {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.booking-screen .page-title {
+  margin-bottom: 0;
+}
+.booking-primary {
+  min-width: 126px;
+  min-height: 42px;
+}
+.booking-commandbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 1px solid #dfe7e1;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 1px 0 rgba(18,63,51,.02);
+}
+.booking-date-control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.booking-date-control > button {
+  min-width: 38px;
+  min-height: 38px;
+  padding: 8px 10px;
+}
+.booking-date-control label {
+  display: grid;
+  gap: 2px;
+  min-width: 178px;
+  margin: 0;
+}
+.booking-date-control label span {
+  color: #7a8982;
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.booking-date-control input {
+  min-height: 38px;
+  padding-block: 7px;
+}
+.booking-today {
+  margin-left: 2px;
+}
+.booking-view-switch {
+  display: flex;
+  gap: 3px;
+  margin-left: auto;
+  padding: 3px;
+  border-radius: 10px;
+  background: #eef3ef;
+}
+.booking-view-switch button {
+  min-height: 36px;
+  padding: 7px 13px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #6a7a72;
+  font-size: 10px;
+  box-shadow: none;
+}
+.booking-view-switch button:hover {
+  background: rgba(255,255,255,.55);
+}
+.booking-view-switch button.active {
+  background: #fff;
+  color: #123f33;
+  box-shadow: 0 1px 5px rgba(18,63,51,.10);
+}
+.booking-export {
+  min-height: 38px;
+  white-space: nowrap;
+}
+.booking-filterbar {
+  display: grid;
+  grid-template-columns: minmax(260px, 1.6fr) minmax(140px, .7fr) minmax(160px, .8fr) auto auto auto;
+  gap: 8px;
+  align-items: center;
+  padding: 10px;
+  border: 1px solid #dfe7e1;
+  border-radius: 14px;
+  background: #fbfcfb;
+}
+.booking-filterbar input,
+.booking-filterbar select {
+  min-height: 40px;
+  font-size: 10px;
+}
+.booking-more-filters {
+  position: relative;
+}
+.booking-more-filters > summary {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  padding: 9px 12px;
+  border: 1px solid #d5dfd8;
+  border-radius: 9px;
+  background: #fff;
+  color: #53675d;
+  cursor: pointer;
+  font-size: 10px;
+  list-style: none;
+  white-space: nowrap;
+}
+.booking-more-filters > summary::-webkit-details-marker {
+  display: none;
+}
+.booking-more-filters[open] > div {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 25;
+  width: min(360px, 80vw);
+  padding: 14px;
+  border: 1px solid #d6e0da;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 18px 40px rgba(18,53,43,.12);
+}
+.booking-more-filters label {
+  margin-bottom: 10px;
+}
+.booking-screen .table-wrap {
+  overflow: hidden;
+  border-radius: 15px !important;
+}
+.booking-screen .table-wrap table {
+  min-width: 820px;
+}
+.booking-screen .table-wrap th {
+  padding: 12px 14px;
+}
+.booking-screen .table-wrap td {
+  padding: 13px 14px;
+}
+.booking-screen .week-calendar {
+  gap: 10px;
+}
+.booking-screen .week-calendar > section {
+  min-height: 230px;
+  padding: 11px;
+  border-radius: 14px;
+  background: #fff;
+}
+.booking-screen .timeline-scroll {
+  margin-top: 0;
+}
+@media (max-width: 1100px) {
+  .booking-filterbar {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}
+@media (max-width: 800px) {
+  .booking-commandbar {
+    align-items: stretch;
+  }
+  .booking-date-control {
+    width: 100%;
+  }
+  .booking-date-control label {
+    flex: 1;
+  }
+  .booking-view-switch {
+    order: 3;
+    width: 100%;
+    margin-left: 0;
+  }
+  .booking-view-switch button {
+    flex: 1;
+  }
+  .booking-filterbar {
+    grid-template-columns: 1fr 1fr;
+  }
+  .booking-filterbar > input {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 520px) {
+  .booking-filterbar {
+    grid-template-columns: 1fr;
+  }
+  .booking-filterbar > input {
+    grid-column: auto;
+  }
+  .booking-date-control {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 40px;
+  }
+  .booking-date-control .booking-today {
+    grid-column: 1 / -1;
+  }
+  .booking-export {
+    width: 100%;
+  }
+}
+
+
+/* GLOBAL COURT CONSISTENCY */
+.court-control-filters,.booking-commandbar,.booking-filterbar,.operations-toolbar{max-width:100%;}
+.court-grid,.week-calendar,.court-operations-layout{min-width:0;}
+.court-card,.social-waiting-panel,.timeline-scroll,.week-calendar>section{border-radius:14px;}
+.court-card button,.social-waiting-panel button{font-size:11.5px;}
+.court-card p,.court-card small,.social-waiting-panel small{line-height:1.45;}
+.timeline-scroll{overflow:auto;}
+@media(max-width:800px){.court-grid{grid-template-columns:1fr!important}.court-control-filters,.booking-commandbar,.booking-filterbar{width:100%}.social-waiting-panel{position:static!important;max-height:none!important}}

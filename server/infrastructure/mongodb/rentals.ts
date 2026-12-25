@@ -1,0 +1,41 @@
+﻿import type { Database } from '../../db.js';
+import type { Product, Rental, Movement } from '../../../shared/rentals.js';
+import type { Binary, ClientSession } from 'mongodb';
+import { today } from '../../../shared/rentals.js';
+type Photo = { _id: string; branchId: string; subject: string; kind: string; bytes: Binary };
+export function rentalStore(db: Database) {
+  const products = db.db.collection<Product>('wardrobe'),
+    orders = db.db.collection<Rental>('rentals'),
+    ledger = db.db.collection<Movement>('rentalLedger'),
+    photos = db.db.collection<Photo>('rentalPhotos');
+  return {
+    products,
+    orders,
+    ledger,
+    photos,
+    busy: (branchId: string, start: string, due: string, session?: ClientSession) =>
+      orders.distinct(
+        'items',
+        {
+          branchId,
+          state: { $in: ['reserved', 'out'] },
+          start: { $lte: due },
+          $or: [{ due: { $gte: start } }, { state: 'out', due: { $lt: today() } }],
+        },
+        { session },
+      ),
+  };
+}
+export async function initializeRentals(db: Database) {
+  const { products, orders, ledger, photos } = rentalStore(db);
+  await products.createIndex({ branchId: 1, code: 1 }, { unique: true });
+  await orders.createIndex({ branchId: 1, items: 1, state: 1, start: 1, due: 1 });
+  await ledger.createIndex(
+    { order: 1, kind: 1 },
+    { unique: true, partialFilterExpression: { order: { $exists: true } } },
+  );
+  await photos.createIndex(
+    { subject: 1, kind: 1 },
+    { unique: true, partialFilterExpression: { kind: { $in: ['front', 'back'] } } },
+  );
+}

@@ -1,5 +1,12 @@
-import { randomBytes, scrypt as scryptCallback, timingSafeEqual, createHash } from 'node:crypto';
-type Role = { active: boolean; permissions: string[]; code: string; isSystem: boolean };
+import {
+  randomBytes,
+  scrypt as scryptCallback,
+  timingSafeEqual,
+  createHash,
+  randomUUID,
+} from 'node:crypto';
+import type { ClientSession } from 'mongodb';
+import type { Database, User, Role, Audit } from "./db.js";
 // Versioned format: scrypt-v1 uses N=32768, r=8, p=3 (32 MiB memory).
 const scrypt = (value: string, salt: string) =>
   new Promise<Buffer>((resolve, reject) => {
@@ -56,3 +63,46 @@ export const getEffectivePermissions = (roles: Role[]) => {
     grants.add('payroll.cross_branch_view');
   return [...grants];
 };
+export const canAccessBranch = (user: Pick<User, 'allBranches' | 'branchIds'>, branchId: string) =>
+  user.allBranches || user.branchIds.includes(branchId);
+export async function authority(db: Database, userId: string, session?: ClientSession) {
+  const user = await db.users.findOne({ _id: userId }, { session });
+  if (!user || user.status !== 'ACTIVE')
+    return fail(401, 'UNAUTHENTICATED', 'Phiên đăng nhập không hợp lệ.');
+  const roles = await db.roles
+    .find({ _id: { $in: user.roleIds }, active: true }, { session })
+    .toArray();
+  return { user, roles, permissions: getEffectivePermissions(roles) };
+}
+export const sanitize = (value: unknown): unknown => {
+  if (value instanceof Date) return value.toISOString();
+  if (Array.isArray(value)) return value.map(sanitize);
+  if (value && typeof value === 'object')
+    return Object.fromEntries(
+      Object.entries(value)
+        .filter(([key]) => !/(password|token|secret|cookie|authorization)/i.test(key))
+        .map(([k, v]) => [k, sanitize(v)]),
+    );
+  return value;
+};
+export function publicUser(user: User) {
+  const { passwordHash: _passwordHash, ...safe } = user;
+  return safe;
+}
+export async function audit(
+  db: Database,
+  session: ClientSession,
+  data: Omit<Audit, '_id' | 'createdAt'>,
+) {
+  await db.audits.insertOne(
+    {
+      ...data,
+      before: sanitize(data.before),
+      after: sanitize(data.after),
+      metadata: sanitize(data.metadata) as Record<string, unknown>,
+      _id: randomUUID(),
+      createdAt: new Date(),
+    },
+    { session },
+  );
+}

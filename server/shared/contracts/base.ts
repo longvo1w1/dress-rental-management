@@ -1,1 +1,0 @@
-export type BusinessBase={_id:string;createdAt:Date;updatedAt:Date;createdBy:string;version:number}

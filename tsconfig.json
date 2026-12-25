@@ -1,28 +1,16 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": [
-      "ES2022",
-      "DOM",
-      "DOM.Iterable"
-    ],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "jsx": "react-jsx",
     "strict": true,
-    "esModuleInterop": true,
     "skipLibCheck": true,
-    "types": [
-      "node",
-      "vite/client"
-    ],
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
     "noEmit": true,
-    "allowImportingTsExtensions": true
+    "types": ["vite/client", "vitest/globals", "node"]
   },
-  "include": [
-    "server",
-    "web",
-    "shared",
-    "vite.config.ts"
-  ]
+  "include": ["web", "shared", "tests", "scripts", "e2e", "vite.config.ts", "playwright.config.ts"]
 }

@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
-import type { Attendance, EmployeeSchedule, WorkShift } from '../../shared/contracts/workforce.js';
-import { actualWorkedMinutes, deriveAttendance } from '../attendance/attendance-policy.js';
-import { overlappingPairs } from '../attendance/time-overlaps.js';
-import { fail } from '../../security.js';
-import { penaltyMinutes, type AttendancePenalty } from '../attendance/penalty-policy.js';
+import type { Attendance, EmployeeSchedule, WorkShift } from "../../shared/contracts/workforce.js";
+import { actualWorkedMinutes, deriveAttendance } from "../attendance/attendance-policy.js";
+import { overlappingPairs } from "../attendance/time-overlaps.js";
+import { fail } from "../../security.js";
+import { penaltyMinutes, type AttendancePenalty } from "../attendance/penalty-policy.js";
 
 export type AttendanceReview = {
   workCreditBasis?: 'ACTUAL' | 'SCHEDULED';

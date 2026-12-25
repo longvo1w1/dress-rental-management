@@ -1,0 +1,282 @@
+﻿import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../../app/providers/AuthProvider';
+import { api } from '../../infrastructure/api';
+import {
+  Form,
+  Modal,
+  Field,
+  PageTitle,
+  Pagination,
+  State,
+  Toast,
+  useResource,
+  useToast,
+} from '../../shared/ui/components';
+import { Payment } from './NewOrder';
+import { Thumbnail, Upload } from '../wardrobe/Images';
+import { cash, displayDate, conditions, today, type Rental } from '../../../shared/rentals';
+export function state(o: Rental) {
+  return o.state === 'reserved'
+    ? o.prepared
+      ? 'Chờ giao'
+      : 'Cần chuẩn bị'
+    : o.state === 'out'
+      ? o.due < today()
+        ? 'Quá hạn'
+        : 'Đang thuê'
+      : o.state === 'returned'
+        ? 'Chờ hoàn cọc'
+        : 'Hoàn tất';
+}
+export function Summary({ o }: { o: Rental }) {
+  return (
+    <>
+      <strong>
+        {o.fullName} · {o.phone}
+      </strong>
+      <small>{o.lines.map((p) => p.code + ' ' + p.name).join(', ')}</small>
+      <p>
+        {o.region === 'LOCAL'
+          ? 'Giao'
+          : 'Gửi ' + { NORTH: 'miền Bắc', CENTRAL: 'miền Trung', SOUTH: 'miền Nam' }[o.region]}{' '}
+        {displayDate(o.start)} · Trả {displayDate(o.due)}
+      </p>
+      {!o.prepared && (
+        <b>
+          {o.alteration} {o.wash}
+        </b>
+      )}
+    </>
+  );
+}
+function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: () => void }) {
+  const auth = useAuth(),
+    can = auth.hasPermission,
+    photos = useResource<{ _id: string; kind: string }[]>(
+      '/rentals/' + o._id + '/photos',
+      auth.user?.activeBranch,
+    );
+  const [show, V] = useState(''),
+    reserved = o.state === 'reserved',
+    out = o.state === 'out';
+  const action = reserved
+    ? o.prepared
+      ? 'handover'
+      : 'prepare'
+    : out
+      ? 'inspect'
+      : o.state === 'returned'
+        ? 'refund'
+        : '';
+  const labels = {
+    prepare: 'Đã chuẩn bị xong',
+    handover: o.deposit ? 'Đã thu cọc và giao đủ' : 'Đã giao đủ',
+    inspect: 'Hoàn tất kiểm tra',
+    refund: 'Xác nhận hoàn cọc',
+  };
+  return (
+    <Modal title={state(o)} close={close}>
+      <Summary o={o} />
+      <p>
+        {o.channel} · Mặc {displayDate(o.wear)} · Thuê đã thu {cash(o.amount)} · Cọc{' '}
+        {cash(o.deposit)}
+      </p>
+      <p>
+        {o.handover} {o.inspection}
+      </p>
+      {reserved &&
+        o.identity &&
+        can('rentals.handover') &&
+        ['front', 'back']
+          .filter((k) => !photos.data?.some((p) => p.kind === k))
+          .map((k) => (
+            <Upload
+              key={k}
+              subject={o._id}
+              kind={k}
+              label={'CCCD mặt ' + (k === 'front' ? 'trước' : 'sau')}
+              reload={photos.reload}
+            />
+          ))}
+      {((reserved && can('rentals.handover')) || (out && can('rentals.inspect'))) && (
+        <Upload
+          subject={o._id}
+          kind={reserved ? 'out' : 'in'}
+          label="Ảnh bằng chứng"
+          reload={photos.reload}
+        />
+      )}
+      {photos.data?.map((p) => (
+        <div className="actions" key={p._id}>
+          {{ front: 'CCCD trước', back: 'CCCD sau', in: 'Ảnh trả', out: 'Ảnh giao' }[p.kind]} ✓
+          {can(['front', 'back'].includes(p.kind) ? 'rentals.identity' : 'rentals.evidence') && (
+            <>
+              <button onClick={() => V(show === p._id ? '' : p._id)}>Xem / ẩn</button>
+              {show === p._id && (
+                <img
+                  style={{ maxWidth: '100%' }}
+                  src={'/api/rental-images/' + p._id}
+                  alt="Ảnh riêng tư"
+                />
+              )}
+              <button
+                onClick={async () => {
+                  if (confirm('Xóa ảnh này?')) {
+                    await api('/rental-images/' + p._id, { method: 'DELETE' });
+                    photos.reload();
+                  }
+                }}
+              >
+                Xóa
+              </button>
+            </>
+          )}
+        </div>
+      ))}
+      {action && can('rentals.' + action) ? (
+        <Form
+          submit={labels[action]}
+          disabled={action === 'handover' && o.start !== today()}
+          onSave={async (d) => {
+            await api('/rentals/' + o._id + '/' + action, {
+              method: 'POST',
+              body: {
+                method: d.get('method'),
+                note: d.get('note') ?? '',
+                results: Object.fromEntries(o.items.map((k) => [k, d.get(k)])),
+              },
+            });
+            reload();
+          }}
+        >
+          {(action === 'handover' || out) && (
+            <>
+              {o.lines.map((p) => (
+                <label key={p._id}>
+                  <Thumbnail id={p.images[0]} />
+                  {p.code} · {p.name} {p.size} {p.color}
+                  {out ? (
+                    <select name={p._id} required defaultValue="">
+                      <option value="">Kiểm tra</option>
+                      {conditions.map((k) => (
+                        <option key={k} value={k}>
+                          {k === 'Sẵn sàng' ? 'Đầy đủ' : k}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input type="checkbox" name={p._id} value="OK" required />
+                  )}
+                </label>
+              ))}
+              <Field name="note" label="Ghi chú" />
+            </>
+          )}
+          {(action === 'refund' || (action === 'handover' && !!o.deposit)) && <Payment />}
+        </Form>
+      ) : (
+        o.lines.map((p) => (
+          <p key={p._id}>
+            {p.name} {o.results?.[p._id]}
+          </p>
+        ))
+      )}
+    </Modal>
+  );
+}
+export default function Orders() {
+  const auth = useAuth(),
+    [params] = useSearchParams(),
+    [id, M] = useState(params.get('id') ?? ''),
+    [search, Q] = useState(''),
+    [day, D] = useState(''),
+    [page, P] = useState(1),
+    toast = useToast();
+  const r = useResource<Rental[]>('/rentals', auth.user?.activeBranch),
+    rows =
+      r.data?.filter(
+        (o) =>
+          (!day || (o.start <= day && day <= o.due)) &&
+          [o.fullName, o.phone, ...o.lines.map((x) => x.code + ' ' + x.name)]
+            .join(' ')
+            .toLowerCase()
+            .includes(search.toLowerCase()),
+      ) ?? [],
+    selected = r.data?.find((x) => x._id === id);
+  return (
+    <>
+      <PageTitle title="Lịch thuê váy" description="Theo dõi từ khi nhận đơn đến khi hoàn cọc.">
+        {auth.hasPermission('rentals.create') && (
+          <Link className="button primary" to="/rentals/new">
+            Tạo đơn thuê
+          </Link>
+        )}
+      </PageTitle>
+      <div className="panel form-grid">
+        <label>
+          Tìm đơn
+          <input
+            type="search"
+            placeholder="Tên, điện thoại, mã váy"
+            onChange={(e) => {
+              Q(e.target.value.replace(/^0/, '+84'));
+              P(1);
+            }}
+          />
+        </label>
+        <label>
+          Ngày thuê
+          <input
+            type="date"
+            onChange={(e) => {
+              D(e.target.value);
+              P(1);
+            }}
+          />
+        </label>
+      </div>
+      <State {...r} retry={r.reload} empty={!rows.length}>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Khách và trang phục</th>
+                <th>Ngày mặc</th>
+                <th>Tiền thuê</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.slice((page - 1) * 20, page * 20).map((o) => (
+                <tr key={o._id}>
+                  <td>
+                    <Summary o={o} />
+                  </td>
+                  <td>{displayDate(o.wear)}</td>
+                  <td>{cash(o.amount)}</td>
+                  <td>
+                    <button onClick={() => M(o._id)}>{state(o)}</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </State>
+      <Pagination page={page} total={rows.length} setPage={P} />
+      {selected && (
+        <Detail
+          o={selected}
+          close={() => M('')}
+          reload={() => {
+            M('');
+            r.reload();
+            toast.notify('Đã cập nhật đơn');
+          }}
+        />
+      )}
+      <Toast message={toast.message} />
+    </>
+  );
+}

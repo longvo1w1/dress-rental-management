@@ -1,0 +1,108 @@
+﻿import express, { type Express } from 'express';
+import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from 'node:crypto';
+import { Binary } from 'mongodb';
+import sharp from 'sharp';
+import { z } from 'zod';
+import type { Database } from '../../db.js';
+import type { Core } from '../../shared/core-contract.js';
+import { storeFor, ensure } from './context.js';
+const key = () =>
+  Buffer.from(
+    z
+      .string()
+      .regex(/^[a-f0-9]{64}$/i)
+      .parse(process.env.RENTAL_IMAGE_KEY),
+    'hex',
+  );
+export function registerImages(app: Express, db: Database, core: Core) {
+  const { photos, products, orders, branch, change } = storeFor(db, core);
+  app.get('/api/rentals/:id/photos', core.guard('rentals.view'), async (req, res) =>
+    res.json(
+      await photos
+        .find(
+          { branchId: await branch(req), subject: req.params.id },
+          { projection: { _id: 1, kind: 1 } },
+        )
+        .toArray(),
+    ),
+  );
+  app.post(
+    '/api/rental-images/:id/:kind',
+    express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '8mb' }),
+    async (req, res) => {
+      const subject = z.uuid().parse(req.params.id),
+        kind = z.enum(['product', 'front', 'back', 'out', 'in']).parse(req.params.kind);
+      const perm = kind === 'product' ? 'catalog' : kind === 'in' ? 'inspect' : 'handover';
+      ensure(Buffer.isBuffer(req.body));
+      const data = await sharp(req.body, { limitInputPixels: 25000000 })
+        .rotate()
+        .resize(1800, 1800, { fit: 'inside', withoutEnlargement: true })
+        .jpeg({ quality: 88 })
+        .toBuffer()
+        .catch(() => null);
+      ensure(data, 'Ảnh không hợp lệ');
+      const iv = randomBytes(12),
+        cipher = createCipheriv('aes-256-gcm', key(), iv);
+      const bytes = new Binary(
+        Buffer.concat([iv, cipher.update(data), cipher.final(), cipher.getAuthTag()]),
+      );
+      res.json(
+        await change(req, 'rentals.' + perm, 'UPLOAD', async (session, branchId) => {
+          const _id = randomUUID();
+          if (kind === 'product')
+            ensure(
+              (
+                await products.updateOne(
+                  { _id: subject, branchId },
+                  { $push: { images: _id } },
+                  { session },
+                )
+              ).matchedCount,
+            );
+          else {
+            const o = await orders.findOne({ _id: subject, branchId }, { session });
+            ensure(o && o.state === (kind === 'in' ? 'out' : 'reserved'));
+            if (kind === 'front' || kind === 'back') ensure(o.identity);
+          }
+          await photos.insertOne({ _id, branchId, subject, kind, bytes }, { session });
+          return { _id };
+        }),
+      );
+    },
+  );
+  for (const verb of ['get', 'delete'] as const)
+    app[verb]('/api/rental-images/:id', async (req, res) => {
+      const _id = z.uuid().parse(req.params.id),
+        branchId = await branch(req);
+      const p = await photos.findOne({ _id, branchId }, { projection: { kind: 1, subject: 1 } });
+      ensure(p, 'Không có ảnh');
+      const grant =
+        p.kind === 'product'
+          ? verb === 'get'
+            ? 'view'
+            : 'catalog'
+          : ['front', 'back'].includes(p.kind)
+            ? 'identity'
+            : 'evidence';
+      const row = await change(
+        req,
+        'rentals.' + grant,
+        verb === 'get' ? 'VIEW_IMAGE' : 'DELETE_IMAGE',
+        async (session, b) => {
+          const img = await photos.findOne({ _id, branchId: b }, { session });
+          ensure(img);
+          if (verb === 'delete') {
+            await photos.deleteOne({ _id }, { session });
+            if (p.kind === 'product')
+              await products.updateOne({ _id: p.subject }, { $pull: { images: _id } }, { session });
+          }
+          return img;
+        },
+      );
+      if (verb === 'delete') return res.json({ _id });
+      const data = Buffer.from(row.bytes.buffer),
+        c = createDecipheriv('aes-256-gcm', key(), data.subarray(0, 12));
+      c.setAuthTag(data.subarray(-16));
+      res.type('jpeg').send(Buffer.concat([c.update(data.subarray(12, -16)), c.final()]));
+    });
+}

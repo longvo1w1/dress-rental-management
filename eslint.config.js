@@ -1,11 +1,18 @@
-﻿import ts from 'typescript-eslint';
-export default [
-  { ignores: ['dist/**', '.pgtest/**'] },
+import js from '@eslint/js';
+import ts from 'typescript-eslint';
+import globals from 'globals';
+export default ts.config(
+  { ignores: ['dist/**', 'node_modules/**', '.local/**', '.vercel/**', 'logs/**'] },
+  js.configs.recommended,
   ...ts.configs.recommended,
   {
+    files: ['**/*.{ts,tsx,js}'],
+    languageOptions: { globals: { ...globals.browser, ...globals.node } },
     rules: {
-      '@typescript-eslint/no-explicit-any': 'off',
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', ignoreRestSiblings: true },
+      ],
     },
   },
-];
+);

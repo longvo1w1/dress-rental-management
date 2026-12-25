@@ -1,0 +1,25 @@
+.public-booking form {
+  display: block;
+}
+.public-booking form > fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+.public-booking form > fieldset > .quote {
+  grid-column: 1 / -1;
+}
+.public-booking .form-footer {
+  margin-top: 16px;
+  justify-content: flex-end;
+}
+.public-booking .form-footer button {
+  height: auto;
+  align-self: start;
+}
+@media (max-width: 600px) {
+  .public-booking form > fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

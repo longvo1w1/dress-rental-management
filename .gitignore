@@ -9,3 +9,7 @@ coverage/
 .pgtest/
 test-results/
 playwright-report/
+
+.local/
+logs/
+artifacts/

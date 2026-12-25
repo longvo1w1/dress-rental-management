@@ -1,52 +1,66 @@
 {
   "name": "dress-rental-management",
-  "version": "0.1.0",
   "private": true,
+  "version": "1.0.0",
   "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
-    "dev": "concurrently \"tsx watch server/index.ts\" \"vite --host 127.0.0.1\"",
-    "typecheck": "tsc --noEmit",
-    "build": "tsc --noEmit && vite build && esbuild server/index.ts --bundle --packages=external --platform=node --format=esm --outfile=dist/server.mjs",
-    "start": "tsx server/index.ts",
+    "dev": "tsx scripts/local.ts",
+    "build": "tsc -p tsconfig.server.json && vite build",
     "test": "vitest run",
-    "setup": "tsx server/setup.ts",
-    "lint": "eslint server shared web tests",
-    "test:api": "tsx tests/integration.mjs",
-    "test:e2e": "tsx tests/mobile.mjs"
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit",
+    "lint": "eslint web server shared tests scripts",
+    "test:e2e": "node e2e/rental.mjs",
+    "visual": "node e2e/compare.mjs && node e2e/report.mjs",
+    "start": "node dist/server/index.js"
   },
   "dependencies": {
     "@js-temporal/polyfill": "^0.5.1",
-    "@playwright/test": "^1.66.1",
-    "@types/pg": "^8.23.1",
-    "@vitejs/plugin-react": "^5.0.4",
-    "concurrently": "^9.2.1",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
-    "dotenv": "^18.0.10",
-    "esbuild": "^0.28.2",
-    "eslint": "^9.39.5",
+    "exceljs": "^4.4.0",
     "express": "^5.1.0",
-    "express-rate-limit": "^8.7.6",
     "helmet": "^8.1.0",
+    "ipaddr.js": "^2.5.0",
     "lucide-react": "^0.468.0",
-    "pg": "^8.23.1",
-    "prettier": "^3.10.3",
+    "mongodb": "^6.20.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "react-router-dom": "^7.9.4",
     "sharp": "^0.35.6",
-    "typescript-eslint": "^8.77.0",
     "zod": "^4.1.12"
   },
   "devDependencies": {
+    "@eslint/js": "^9.38.0",
+    "@playwright/test": "^1.63.0",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.0",
     "@types/cookie-parser": "^1.4.9",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.3",
     "@types/node": "^24.9.1",
     "@types/react": "^19.2.2",
     "@types/react-dom": "^19.2.2",
+    "@types/supertest": "^6.0.3",
+    "@vitejs/plugin-react": "^5.0.4",
+    "concurrently": "^9.2.1",
+    "eslint": "^9.38.0",
+    "globals": "^16.4.0",
+    "jsdom": "^27.0.1",
+    "mongodb-memory-server": "^10.2.3",
+    "prettier": "^3.9.9",
+    "supertest": "^7.1.4",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3",
-    "vite": "^7.1.0",
-    "vitest": "^3.2.4"
+    "typescript-eslint": "^8.46.2",
+    "vite": "^7.1.10",
+    "vitest": "^4.1.11"
+  },
+  "overrides": {
+    "exceljs": {
+      "uuid": "^11.1.1"
+    }
   }
 }

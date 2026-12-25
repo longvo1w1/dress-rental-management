@@ -9,7 +9,7 @@ import {
   overtimeCandidateMinutes,
   regularWorkedMinutes,
   payrollMinutesForDay,
-} from '../server/modules/attendance/attendance-policy';
+} from "../server/modules/attendance/attendance-policy";
 
 describe('attendance buffer policy', () => {
   it('uses raw check-in and check-out as worked-time source of truth', () => {
