@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: dress-rental-api
+    runtime: node
+    plan: free
+    branch: feat/v2-dress-rental-rebuild
+    autoDeployTrigger: off
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/readiness
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_DB
+        value: dress_rental_production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: COOKIE_SAME_SITE
+        value: lax
+      - key: CLOUDINARY_CLOUD_NAME
+        value: dyizzirrs
+      - key: MONGODB_URI
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: RENTAL_IMAGE_KEY
+        sync: false
+      - key: BOOTSTRAP_USER
+        sync: false
+      - key: BOOTSTRAP_PASSWORD
+        sync: false

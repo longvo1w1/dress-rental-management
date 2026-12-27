@@ -1,0 +1,13 @@
+.local
+.pgtest
+.env*
+.git
+dist
+node_modules
+test-results
+artifacts
+logs
+coverage
+*.secret
+*.key
+*.dpapi

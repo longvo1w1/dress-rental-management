@@ -1,0 +1,247 @@
+import { chromium, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import sharp from 'sharp';
+import { verifyCloud } from './cloud.mjs';
+const verify = process.argv.includes('--cloud') ? await verifyCloud() : null;
+const browser = await chromium.launch({
+  channel: 'chrome',
+  env: Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !/^CLOUDINARY_|^RENTAL_IMAGE_KEY$/i.test(name)),
+  ),
+});
+const qa = process.argv.includes('--qa');
+const base = 'http://127.0.0.1:' + (qa ? 5175 : 5173);
+try {
+  const context = await browser.newContext();
+  for (const size of [390, 768, 1440]) {
+    const page = await context.newPage();
+    await page.setViewportSize({ width: size, height: size === 390 ? 844 : 960 });
+    const snap = async (name) => {
+      await width();
+      await page.screenshot({
+        path: '.local/qa/screenshots/' + size + '-' + name + '.png',
+        fullPage: true,
+      });
+    };
+    let product,
+      started = false;
+    const headers = { Origin: base, 'X-Requested-With': '79sports' };
+    const api = async (path, opts = {}) => {
+      const res = await page.request.fetch(base + '/api/' + path, { headers, ...opts });
+      expect(res.ok(), path + ' ' + res.status()).toBeTruthy();
+      return res.json();
+    };
+
+    const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(
+        new Date(),
+      ),
+      code = 'TEST-' + randomUUID().slice(0, 6);
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('response', (r) => {
+      if (r.status() >= 400 && !r.url().endsWith('/auth/me'))
+        errors.push([r.status(), new URL(r.url()).pathname]);
+    });
+    page.setDefaultTimeout(30000);
+    const click = (name) => page.getByRole('button', { name, exact: true }).click();
+    const fill = (name, v) => page.locator('[name="' + name + '"]').fill(v);
+    const width = async () =>
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(size);
+    try {
+      if (size === 390) {
+        await page.goto(base + '/login');
+        await fill('username', 'admin');
+        await fill(
+          'password',
+          readFileSync(qa ? '.local/qa.secret' : '.local/shop.secret', 'utf8').trim(),
+        );
+        await page.click('form button.primary');
+        await page.locator('.responsive-shell').waitFor();
+      }
+      await page.goto(base + '/products');
+      await click('Thêm sản phẩm');
+      started = true;
+      for (const [k, v] of Object.entries({
+        code,
+        name: 'Váy thử nghiệm',
+        price: '450000',
+        value: '1800000',
+      }))
+        await fill(k, v);
+      await expect(page.locator('[name=price]')).toHaveValue('450.000');
+      await click('+ Thêm size hoặc màu');
+      await page.getByLabel('Size bổ sung').fill('M');
+      await page.getByLabel('Số chiếc').last().fill('2');
+      const files = await Promise.all(
+        ['jpeg', 'png', 'webp'].map(async (format, index) => ({
+          name: 'sample.' + format,
+          mimeType: 'image/' + format,
+          buffer: await sharp({
+            create: {
+              width: 240,
+              height: 320,
+              channels: 3,
+              background: ['#965682', '#428477', '#315581'][index],
+            },
+          })
+            .toFormat(format)
+            .toBuffer(),
+        })),
+      );
+      await page.locator('dialog input[multiple]').setInputFiles(files);
+      await page.getByText('Chọn làm đại diện').last().click();
+      await snap('preview');
+      if (size === 390)
+        await page.route('**/api/rental-images/*/product', (route) => route.abort(), { times: 1 });
+      await click('Lưu sản phẩm');
+      if (size === 390) {
+        await expect(page.locator('dialog [role=alert]').first()).toBeVisible({ timeout: 60000 });
+        await click('Thử lại ảnh chưa lưu');
+      }
+      const gallery = page.getByAltText('Xem ảnh lớn');
+      await expect(gallery).toBeVisible({ timeout: 90000 });
+      const find = async () => (await api('wardrobe')).filter((p) => p.code === code);
+      const matches = await find();
+      expect(matches.length).toBe(1);
+      product = matches[0];
+      expect((await api('wardrobe')).filter((p) => p.modelId === product._id)).toHaveLength(3);
+      expect(product.images.length).toBe(3);
+      if (verify) await verify(product.images);
+      for (const id of product.images) {
+        const response = await page.request.get(base + '/api/rental-images/' + id);
+        expect(response.ok()).toBeTruthy();
+        const info = await sharp(await response.body()).metadata();
+        expect(info.width).toBe(240);
+      }
+      await click('Ảnh sau');
+      await page.getByText('Dịch lên').last().click();
+      await expect.poll(async () => (await find())[0].images[1]).toBe(product.images[2]);
+      await expect(page.getByLabel('Xem ảnh 3', { exact: true }).locator('img')).toHaveAttribute(
+        'src',
+        '/api/rental-images/' + product.images[1],
+      );
+      await page.getByText('Đưa lên đầu').last().click();
+      await expect.poll(async () => (await find())[0].images[0]).toBe(product.images[1]);
+      await click('Sửa sản phẩm và thêm ảnh');
+      await fill('color', 'Đỏ');
+      await click('Lưu thay đổi');
+      await expect(gallery).toBeVisible();
+      await page.reload();
+      await page.getByLabel('Tìm sản phẩm').fill(code);
+      await page.getByLabel('Còn trống ngày').fill(day);
+      await page.getByRole('button', { name: 'Quản lý ảnh ' + code, exact: true }).click();
+      await expect(gallery).toHaveAttribute('src', '/api/rental-images/' + product.images[1]);
+      await expect.poll(() => gallery.evaluate((el) => el.naturalWidth)).toBe(240);
+      await snap('gallery');
+      await click('Đóng');
+      await snap('available');
+      await click('Lưới ảnh');
+      await expect(page.locator('.catalog-grid article')).toHaveCount(3);
+      await snap('grid');
+      await click('Lịch');
+      for (const [period, count] of [
+        ['1', 1],
+        ['7', 7],
+        ['month', new Date(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 0).getDate()],
+      ]) {
+        await page.getByLabel('Khoảng lịch').selectOption(period);
+        await expect(page.locator('.rental-calendar tbody tr').first().locator('td')).toHaveCount(
+          count,
+        );
+      }
+      await snap('timeline');
+      await click('Bảng');
+      const bag = await api('wardrobe', {
+        method: 'POST',
+        data: {
+          name: 'Túi thử',
+          code: 'BAG-' + randomUUID().slice(0, 8),
+          price: 50000,
+          value: 200000,
+          category: 'Túi',
+          condition: 'Sẵn sàng',
+        },
+      });
+      await page
+        .locator('tr')
+        .filter({ hasText: code + ' ·' })
+        .getByText('Chọn thuê')
+        .click();
+      for (const k of ['Ngày mặc', 'Ngày giao', 'Hẹn trả'])
+        await page.getByLabel(k, { exact: true }).fill(day);
+      await expect(
+        page
+          .locator('label')
+          .filter({ hasText: code + ' ·' })
+          .locator('input[type=checkbox]'),
+      ).toBeChecked();
+      await page
+        .locator('label')
+        .filter({ hasText: bag.code })
+        .locator('input[type=checkbox]')
+        .check();
+      await fill('alteration', 'Sửa eo');
+      await fill('wash', 'Giặt lại');
+      await page
+        .getByLabel('Số điện thoại', { exact: true })
+        .fill('0900' + String(Date.now()).slice(-6));
+      await page.getByLabel('Tên khách', { exact: true }).fill('Khách thử nghiệm');
+      await width();
+      await snap('create-order');
+      await click('Đã thu 500.000đ · Xác nhận đơn');
+      await expect(page.getByRole('dialog', { name: 'Cần chuẩn bị' })).toBeVisible();
+      await snap('prepare');
+      for (const label of ['Giặt: Giặt lại', 'Sửa: Sửa eo', 'Chuẩn bị phụ kiện']) {
+        await click('Hoàn thành · ' + label);
+        await expect(page.locator('dialog')).toHaveCount(0);
+        if (label !== 'Chuẩn bị phụ kiện') {
+          await page.getByLabel('Tìm đơn').fill(code);
+          await page.locator('tr').filter({ hasText: code }).getByText('Cần chuẩn bị').click();
+        }
+      }
+      await page.getByLabel('Tìm đơn').fill(code);
+      const row = page.locator('tr').filter({ hasText: code });
+      await row.getByText('Chờ giao').click();
+      await expect(page.locator('dialog input[type=checkbox]')).toHaveCount(2);
+      for (const box of await page.locator('dialog input[type=checkbox]').all()) await box.check();
+      await snap('handover');
+      await click('Đã thu cọc và giao đủ');
+      await row.getByText('Đang thuê').click();
+      await expect(page.locator('dialog select')).toHaveCount(2);
+      for (const select of await page.locator('dialog select').all())
+        await select.selectOption('Sẵn sàng');
+      await snap('inspect');
+      await click('Hoàn tất kiểm tra');
+      await row.getByText('Chờ hoàn cọc').click();
+      await expect(page.getByRole('dialog', { name: 'Chờ hoàn cọc' })).toBeVisible();
+      await snap('refund');
+      await click('Xác nhận hoàn cọc');
+      await expect(row).toContainText('Hoàn tất');
+      const order = (await api('rentals')).find((o) => o.items.includes(product._id));
+      const moves = (await api('rental-ledger')).filter((m) => m.order === order._id);
+      expect(moves.map((m) => m.kind).sort()).toEqual(['deposit', 'refund', 'rent']);
+      expect(moves.every((m) => m.amount === 500000)).toBeTruthy();
+      await page.goto(base + '/reports', { waitUntil: 'networkidle' });
+      await expect(page.getByText('Doanh thu thuê', { exact: true })).toBeVisible();
+      await expect(page.locator('tr').filter({ hasText: code + ' ·' })).toContainText('450.000');
+      await snap('reports');
+      await page.goto(base + '/dashboard', { waitUntil: 'networkidle' });
+      await expect(page.getByText('Chờ hoàn cọc', { exact: true }).first()).toBeVisible();
+      expect(errors).toEqual([]);
+      console.log('E2E shop OK', size);
+    } catch (e) {
+      console.log(errors);
+      await page.screenshot({ path: '.local/qa/failed.png' });
+      throw e;
+    } finally {
+      const current = started && (await api('wardrobe')).find((p) => p.code === code);
+      if (current)
+        for (const id of current.images) await api('rental-images/' + id, { method: 'DELETE' });
+      if (verify && current?.images.length) await verify(current.images, true);
+      await page.close();
+    }
+  }
+} finally {
+  await browser.close();
+}

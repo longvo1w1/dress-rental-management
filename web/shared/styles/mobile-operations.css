@@ -1,0 +1,348 @@
+/* Operational mobile presentation; shares domain state and permissions with desktop. */
+.court-status-mobile {
+  display: none;
+}
+.mobile-day-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+.mobile-day-strip button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 2px;
+  min-height: 64px;
+  min-width: 0;
+  font-size: 14px;
+}
+.mobile-day-strip button[aria-pressed='true'] {
+  background: var(--primary, #214e40);
+  color: white;
+}
+.mobile-day-strip small {
+  font-size: 12px;
+}
+.mobile-schedule-controls {
+  display: grid;
+  gap: 12px;
+}
+.mobile-date-controls {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 6px;
+}
+.mobile-date-controls > button:last-child {
+  grid-column: 1/-1;
+}
+.mobile-schedule-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.mobile-shift-summary {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 0;
+  font-variant-numeric: tabular-nums;
+}
+.mobile-schedule-list {
+  margin-top: 12px;
+}
+.mobile-shift-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  text-align: left;
+  align-items: flex-start;
+  white-space: normal;
+  padding: 14px 12px;
+  margin-bottom: 8px;
+  min-height: 100px;
+}
+.mobile-shift-card strong {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.mobile-shift-card small {
+  font-size: 14px;
+}
+.mobile-next-shift {
+  border-left: 3px solid var(--primary, #214e40);
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.mobile-next-shift h2 {
+  font-size: 16px;
+  margin: 0 0 8px;
+}
+.mobile-next-shift a {
+  display: block;
+  margin-top: 8px;
+  padding: 10px 0;
+}
+.mobile-empty {
+  padding: 18px 0;
+}
+.mobile-booking-list {
+  display: grid;
+  gap: 12px;
+}
+.mobile-booking-list article {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border, #d1ded8);
+}
+.mobile-booking-list header {
+  display: flex;
+  gap: 8px;
+  align-items: start;
+  justify-content: space-between;
+}
+.mobile-booking-list p {
+  margin: 8px 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.mobile-booking-list button {
+  min-height: 44px;
+  width: 100%;
+}
+@media (max-width: 767px) {
+  .pos-screen button,
+  .pos-screen input,
+  .pos-screen select,
+  .pos-screen summary {
+    min-height: 44px;
+  }
+  .workforce-subnav {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(85px, 1fr));
+    max-width: 100%;
+    width: 100%;
+  }
+  .workforce-subnav a {
+    white-space: normal;
+    min-width: 0;
+    min-height: 44px;
+    padding: 10px 6px;
+    text-align: center;
+    justify-content: center;
+    overflow-wrap: anywhere;
+  }
+  .booking-screen .booking-commandbar {
+    gap: 8px;
+  }
+  .booking-screen button,
+  .booking-screen input,
+  .booking-screen select {
+    min-height: 44px;
+  }
+  .booking-screen .booking-type-tabs {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .booking-screen .booking-type-tabs button {
+    flex: 1 1 100px;
+    white-space: normal;
+  }
+  .court-mobile-page .court-status-desktop {
+    display: none;
+  }
+  .court-mobile-page .court-status-mobile {
+    display: block;
+  }
+  .court-mobile-page button,
+  .court-mobile-page select,
+  .court-mobile-page input {
+    min-height: 44px;
+  }
+  .court-mobile-page .court-control-summary {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .court-mobile-page .court-control-summary > div {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    padding: 8px;
+    min-height: 44px;
+    flex: 1 1 110px;
+  }
+  .court-mobile-page .court-control-summary strong {
+    font-size: 18px;
+  }
+  .court-mobile-page .court-control-summary small {
+    font-size: 14px;
+  }
+  .court-mobile-page .physical-court-map {
+    grid-auto-rows: auto;
+  }
+  .court-mobile-page .court-card {
+    min-height: 0;
+    height: auto;
+    padding: 12px;
+  }
+  .court-mobile-page .court-card h2,
+  .court-mobile-page .court-card h3 {
+    font-size: 18px;
+  }
+  .court-mobile-page .court-customer-name {
+    font-size: 16px;
+  }
+  .pos-customer-chooser {
+    width: 100%;
+    grid-column: 1 / -1;
+  }
+  .pos-customer-chooser summary {
+    min-height: 44px;
+    padding: 12px 0;
+    cursor: pointer;
+  }
+  .pos-customer-chooser[open] {
+    display: grid;
+    gap: 8px;
+  }
+  .pos-screen .customer-debt-summary {
+    font-size: 14px;
+  }
+  .pos-screen .pos-customer-bar {
+    padding: 12px;
+    gap: 8px;
+  }
+  .pos-screen .pos-mobile-cart-access {
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .pos-screen .pos-mobile-cart-access button {
+    min-height: 44px;
+    white-space: normal;
+  }
+  .pos-screen .pos-mobile-cart-access strong {
+    font-size: 16px;
+  }
+  .pos-screen .pos-categories {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+  .pos-screen .pos-categories button {
+    min-height: 44px;
+    flex-shrink: 0;
+  }
+  .workforce-page .desktop-schedule {
+    display: none;
+  }
+  .workforce-page .page-title {
+    margin-bottom: 16px;
+  }
+  .workforce-page button,
+  .workforce-page input,
+  .workforce-page select {
+    min-height: 44px;
+  }
+  .mobile-fullscreen-editor {
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border-radius: 0;
+    padding: 16px;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+  }
+  .mobile-fullscreen-editor button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .mobile-fullscreen-editor summary {
+    min-height: 44px;
+    padding: 12px 0;
+  }
+  .mobile-fullscreen-editor .modal-head {
+    position: sticky;
+    top: -16px;
+    z-index: 2;
+    background: var(--surface, #fff);
+    padding: 12px 0;
+  }
+  .mobile-fullscreen-editor .form-footer {
+    position: sticky;
+    bottom: 0;
+    background: var(--surface, #fff);
+    padding: 12px 0 max(12px, env(safe-area-inset-bottom));
+  }
+  .mobile-fullscreen-editor .form-footer button {
+    width: 100%;
+    min-height: 48px;
+  }
+  .mobile-fullscreen-editor input,
+  .mobile-fullscreen-editor select,
+  .mobile-fullscreen-editor textarea {
+    font-size: 16px;
+  }
+}
+@media (min-width: 768px) {
+  .pos-customer-controls {
+    display: contents;
+  }
+  .booking-filter-disclosure {
+    display: contents;
+  }
+  .booking-filter-disclosure > summary {
+    display: none;
+  }
+  .pos-customer-chooser {
+    display: contents;
+  }
+  .pos-customer-chooser summary {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .pos-customer-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .pos-customer-controls > input,
+  .pos-customer-controls > .pos-customer-results {
+    grid-column: 1/-1;
+    width: 100%;
+  }
+  .pos-customer-controls > button {
+    white-space: normal;
+  }
+  .pos-screen .pos-customer-controls input,
+  .pos-screen .pos-catalog-head input {
+    font-size: 16px;
+  }
+  .booking-filter-disclosure {
+    margin: 12px 0;
+  }
+  .booking-filter-disclosure > summary {
+    min-height: 44px;
+    padding: 12px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .workforce-page,
+  .court-mobile-page,
+  .booking-commandbar,
+  .mobile-booking-list,
+  .pos-customer-chooser {
+    font-size: 14px;
+  }
+}
+@media (max-width: 350px) {
+  .mobile-day-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-shift-card {
+    transition: none;
+  }
+}

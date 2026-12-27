@@ -1,0 +1,110 @@
+.court-detail {
+  width: min(48rem, calc(100vw - 2rem));
+}
+.court-detail section {
+  min-width: 0;
+}
+.court-detail .modal-head .icon-button {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 22px;
+}
+.court-detail-overview {
+  padding-block: 4px 16px;
+}
+.court-detail-physical {
+  font-size: 18px;
+  font-weight: 650;
+}
+.court-detail h3 {
+  font-size: 16px;
+  margin-block: 0 12px;
+}
+.court-detail p {
+  margin-block: 8px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.court-detail-muted {
+  color: var(--muted);
+  font-size: 14px;
+}
+.court-detail .booking-customer-full-name {
+  color: var(--text, #173930);
+  font-size: 16px;
+  font-weight: 600;
+}
+.court-detail-current {
+  background: var(--surface-muted, #f3f6f4);
+  padding: 16px;
+  border-radius: 12px;
+}
+.court-detail-bookings {
+  padding-block: 20px;
+}
+.court-detail-booking {
+  padding-block: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.court-detail-current .court-detail-booking {
+  padding: 0;
+  border: 0;
+}
+.court-detail-booking-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.court-detail-booking-heading span {
+  font-size: 14px;
+  color: var(--muted);
+}
+.court-detail-state-line {
+  display: flex;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  align-items: center;
+}
+.court-detail .actions {
+  gap: 8px;
+  margin-block: 12px 0;
+}
+.court-detail button,
+.court-detail summary {
+  min-height: 44px;
+}
+.court-detail summary {
+  cursor: pointer;
+  padding-block: 12px;
+  font-weight: 550;
+}
+.court-detail-secondary details {
+  border-top: 1px solid var(--border);
+}
+.court-detail .drawer-player-picker {
+  max-height: none;
+  overflow: visible;
+}
+@media (max-width: 767px) {
+  .court-detail.court-drawer {
+    width: 100%;
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  }
+  .court-detail .actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .court-detail .actions .primary {
+    grid-column: 1/-1;
+  }
+  .court-detail .actions button {
+    min-width: 0;
+    white-space: normal;
+  }
+  .court-detail-current {
+    padding: 12px;
+  }
+}

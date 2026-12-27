@@ -1,0 +1,15 @@
+.clock-date-time {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(96px, 0.65fr);
+  gap: 8px;
+  min-width: 0;
+}
+.clock-date-time > input,
+.clock-date-time > span,
+.clock-date-time > span > input {
+  min-width: 0;
+  width: 100%;
+}
+input[data-clock-input='time'] {
+  font-variant-numeric: tabular-nums;
+}

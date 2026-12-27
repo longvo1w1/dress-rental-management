@@ -1,0 +1,236 @@
+.court-upcoming-trigger {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  border-radius: 0.35rem;
+  background: transparent;
+  padding: 0.35rem 0.1rem;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+  box-shadow: none;
+}
+.court-booking-arrivals {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.court-booking-arrival {
+  display: grid;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  min-width: 0;
+}
+.court-booking-arrival .court-booking-info {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: inherit;
+}
+.court-booking-arrival-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.court-booking-arrival-actions button {
+  min-height: 36px;
+  padding: 5px 9px;
+  min-width: 0;
+}
+.court-booking-arrival p {
+  overflow-wrap: anywhere;
+}
+.court-booking-arrival[data-booking-state='waiting'] {
+  background: #fffbeb;
+  border-color: #d6ad45;
+}
+.court-booking-arrival[data-booking-state='arrived'] {
+  background: #edf8f1;
+  border-color: #72ad86;
+}
+.court-booking-arrival[data-booking-state='active'] {
+  background: #edf5ff;
+  border-color: #6f9bc6;
+}
+.court-booking-arrival[data-booking-state='completed'] {
+  background: #f3f4f4;
+  border-color: #c9cecd;
+}
+.court-booking-arrival[data-booking-state='cancelled'] {
+  background: #faf0f0;
+  border-color: #cba4a4;
+}
+.court-upcoming-trigger:hover {
+  background: var(--surface-muted, #eef4f0);
+}
+.court-upcoming-trigger:focus-visible {
+  outline: 2px solid var(--primary, #246b55);
+  outline-offset: 2px;
+}
+.booking-operational-context {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.85rem;
+  border: 1px solid var(--border, #dce5df);
+  border-radius: 0.6rem;
+}
+.booking-operational-context p {
+  margin: 0;
+}
+.booking-operational-context .booking-card-actions {
+  gap: 0.5rem;
+}
+.booking-operational-context button {
+  min-height: 2.75rem;
+}
+@media (max-width: 600px) {
+  .booking-operational-context .booking-card-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.court-mobile-page .court-grid.physical-court-map {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 12px;
+  align-items: start;
+}
+.court-mobile-page .physical-court-map .court-card {
+  container-type: inline-size;
+  min-height: 0;
+  height: auto;
+  padding: 12px;
+}
+.court-mobile-page .physical-court-map .court-card-body {
+  min-height: 0;
+}
+.court-mobile-page .rental-court-card--active {
+  gap: 7px;
+}
+.court-mobile-page .rental-court-card--active .rental-elapsed {
+  padding: 8px 0;
+  text-align: center;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.court-mobile-page .rental-court-card--active .rental-elapsed .session-timer {
+  font-size: inherit;
+  line-height: inherit;
+}
+.court-mobile-page .rental-court-card footer {
+  margin-top: 4px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  align-items: center;
+}
+.court-mobile-page .rental-court-card footer > button,
+.court-mobile-page .court-quick-actions > button {
+  min-width: 0;
+  width: 100%;
+  padding: 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  height: 36px;
+  min-height: 36px;
+  line-height: 1.15;
+}
+.court-mobile-page .rental-court-card .rental-action-menu {
+  width: 36px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  height: 36px;
+  align-self: center;
+  justify-self: end;
+  grid-column: 2;
+}
+.court-mobile-page .rental-court-card .rental-action-menu > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  line-height: 1;
+  white-space: nowrap;
+  writing-mode: horizontal-tb;
+  letter-spacing: 1px;
+  overflow-wrap: normal;
+}
+.court-mobile-page .rental-court-card .rental-action-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.court-mobile-page .rental-court-card .rental-action-menu > div {
+  left: auto;
+  right: 0;
+  width: max-content;
+  max-width: min(240px, 80vw);
+}
+.court-mobile-page .court-quick-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  align-items: center;
+}
+.court-booking-arrival-actions {
+  flex-wrap: nowrap;
+}
+.court-booking-arrival-actions > small {
+  min-width: 0;
+}
+.court-booking-arrival-actions > button {
+  flex-shrink: 0;
+  height: 36px;
+}
+@container (min-width: 360px) {
+  .court-mobile-page .rental-court-card footer,
+  .court-mobile-page .court-quick-actions {
+    display: flex;
+    flex-wrap: nowrap;
+  }
+  .court-mobile-page .rental-court-card footer > button,
+  .court-mobile-page .court-quick-actions > button {
+    flex: 1 1 0;
+    width: auto;
+  }
+  .court-mobile-page .rental-court-card .rental-action-menu {
+    flex: 0 0 36px;
+  }
+}
+.court-mobile-page .physical-court-map .next-booking {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.court-mobile-page .physical-court-map .next-booking > small {
+  position: static;
+}
+@media (max-width: 1200px) {
+  .court-mobile-page .court-grid.physical-court-map {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 640px) {
+  .court-mobile-page .court-grid.physical-court-map {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
