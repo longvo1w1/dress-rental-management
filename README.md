@@ -15,6 +15,14 @@ Mở http://127.0.0.1:5173 và dùng tài khoản thử `admin`. Mật khẩu ng
 
 Tạo trang phục và phụ kiện trong kho, chọn khoảng ngày và tìm món qua ảnh. Tạo đơn tại quầy hoặc online, ghi nhận tiền thuê, chuẩn bị và giao hàng. Khi nhận lại, kiểm tra từng món trước khi hoàn cọc. Sổ tiền tách cọc khỏi doanh thu.
 
+## Ảnh sản phẩm trên Cloudinary
+
+Trên Windows, chạy `powershell -NoProfile -File .\scripts\start-cloudinary.ps1` từ thư mục dự án sau khi cài gói. Nhập Cloud name, API key và API secret riêng của cửa hàng khi được hỏi. Script chỉ đặt biến môi trường cho phiên chạy. Máy chủ dùng ba biến CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY và CLOUDINARY_API_SECRET. Không thêm tiền tố VITE_ hoặc lưu khóa trong Git. Dùng tài khoản Cloudinary bật Dynamic folders.
+
+Ảnh sản phẩm mới được gửi dưới dạng authenticated vào dress-rental/products. Backend kiểm tra quyền trước khi trả ảnh. Ảnh cũ, CCCD và ảnh giao nhận vẫn dùng MongoDB mã hóa. Giữ nguyên RENTAL_IMAGE_KEY. Nếu thiếu cả ba biến, ảnh mới cũng dùng MongoDB. Nếu chỉ cấu hình một phần, ứng dụng báo lỗi. Cần cấu hình đúng tài khoản để xem ảnh đã lưu trên Cloudinary.
+
+Kiểm tra bằng ảnh sản phẩm giả trong Kho trang phục. Mở lại ảnh, đổi ảnh đại diện, xóa rồi kiểm tra Media Library. Lỗi xóa tạm thời được đưa vào hàng đợi pendingProductImageDeletes và thử lại sau 5 phút. Ảnh tải lên chưa gắn thành công được dọn sau một giờ.
+
 ## Kiểm tra
 
 Chạy `npm run lint`, `npm run typecheck`, `npm test` và `npm run build`. Với Chrome và ứng dụng đang chạy, dùng `npm run test:e2e` để tạo giao dịch giả.

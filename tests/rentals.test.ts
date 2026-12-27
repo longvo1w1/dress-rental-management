@@ -1,4 +1,4 @@
-import { it, expect, afterAll, beforeAll } from 'vitest';
+import { vi, it, expect, afterAll, beforeAll } from 'vitest';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import request from 'supertest';
@@ -13,6 +13,8 @@ let db: Database, repl: MongoMemoryReplSet, app: ReturnType<typeof createApp>;
 const password = randomUUID(),
   headers = { Origin: 'http://127.0.0.1:5173', 'X-Requested-With': '79sports' };
 beforeAll(async () => {
+  for (const name of ['CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET'])
+    vi.stubEnv(name, '');
   process.env.RENTAL_IMAGE_KEY = randomBytes(32).toString('hex');
   repl = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   db = await new Database(repl.getUri(), 'dress_test').connect();
@@ -28,6 +30,8 @@ beforeAll(async () => {
   );
 });
 afterAll(async () => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   await db?.client.close();
   await repl?.stop();
 });
@@ -114,12 +118,44 @@ it('reserves once across two users, enforces inspection, image permissions and s
   const hand = { results: { [low]: 'OK', [bag]: 'OK' } },
     path = 'rentals/' + o._id + '/';
   await post(path + 'handover', hand).expect(409);
+  vi.stubEnv('CLOUDINARY_CLOUD_NAME', 'shop-test');
+  vi.stubEnv('CLOUDINARY_API_KEY', 'mock-key');
+  vi.stubEnv('CLOUDINARY_API_SECRET', 'mock-secret');
+  let remoteId = '';
+  const cloud = vi.fn(async (url: string, init: RequestInit) => {
+    const body = init.body as FormData;
+    if (url.endsWith('/upload')) {
+      remoteId = String(body.get('public_id'));
+      expect(body.get('type')).toBe('authenticated');
+      expect(body.get('signature')).toMatch(/^[a-f0-9]{64}$/);
+      expect((body.get('file') as Blob).type).toBe('image/jpeg');
+      return Response.json({ type: 'authenticated', public_id: remoteId });
+    }
+    if (url.endsWith('/destroy')) {
+      expect(body.get('public_id')).toBe(remoteId);
+      return Response.json({ result: 'ok' });
+    }
+    expect(url).toContain('/image/authenticated/s--');
+    expect(url.endsWith(remoteId + '.jpg')).toBe(true);
+    return new Response(new Uint8Array([255, 216, 255]), { headers: { 'Content-Type': 'image/jpeg' } });
+  });
+  vi.stubGlobal('fetch', cloud);
+  const remote = await photo(high, 'product');
+  const doc = await rentalStore(db).photos.findOne({ _id: remote });
+  expect(doc?.asset?.publicId).toBe('dress-rental/products/' + remote);
+  expect(doc?.bytes).toBeUndefined();
+  await b.get('/api/rental-images/' + remote).expect(200);
+  await a.delete('/api/rental-images/' + remote).set(headers).expect(200);
+  await b.get('/api/rental-images/' + cover).expect(200);
+  expect(cloud).toHaveBeenCalledTimes(3);
   const front = await photo(o._id, 'front');
   await post(path + 'handover', hand).expect(409);
   await photo(o._id, 'back');
   await b.get('/api/rental-images/' + front).expect(403);
   await a.get('/api/rental-images/' + front).expect(200);
   await photo(o._id, 'out');
+  expect(cloud).toHaveBeenCalledTimes(3);
+  vi.unstubAllGlobals();
   await post(path + 'handover', hand, b).expect(200);
   await a
     .delete('/api/rental-images/' + front)

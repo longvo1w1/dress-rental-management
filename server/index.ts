@@ -1,3 +1,4 @@
+import { scheduleImageCleanup, cloudConfig } from './modules/rentals/cloudinary.js';
 import { Database } from "./db.js";
 import { configSchema } from "./config.js";
 import { createApp } from "./app.js";
@@ -17,6 +18,8 @@ if(!config.MONGODB_DB.startsWith('dress_')) throw Error('Dedicated dress databas
 if(!/^[a-f0-9]{64}$/i.test(process.env.RENTAL_IMAGE_KEY??'')) throw Error('RENTAL_IMAGE_KEY required');
 try {
   const db = await new Database(config.MONGODB_URI, config.MONGODB_DB).connect();
+  cloudConfig();
+  scheduleImageCleanup(db);
   const hello = await db.db.admin().command({ hello: 1 });
   if (!hello.setName && hello.msg !== 'isdbgrid') throw new Error('MongoDB replica set required');
   const server = createApp(db, config).listen(config.PORT, () =>

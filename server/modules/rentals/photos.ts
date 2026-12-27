@@ -2,6 +2,7 @@
 import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from 'node:crypto';
 import { Binary } from 'mongodb';
 import sharp from 'sharp';
+import { cleanImages, pendingImages, uploadProduct, readProduct } from './cloudinary.js';
 import { z } from 'zod';
 import type { Database } from '../../db.js';
 import type { Core } from '../../shared/core-contract.js';
@@ -50,14 +51,24 @@ export function registerImages(app: Express, db: Database, core: Core) {
         .toBuffer()
         .catch(() => null);
       ensure(data, 'Ảnh không hợp lệ');
-      const iv = randomBytes(12),
-        cipher = createCipheriv('aes-256-gcm', key(), iv);
-      const bytes = new Binary(
-        Buffer.concat([iv, cipher.update(data), cipher.final(), cipher.getAuthTag()]),
-      );
+      const _id = randomUUID();
+      const scope = await branch(req);
+      if (kind === 'product') {
+        ensure(await products.findOne({ _id: subject, branchId: scope }), 'Không tìm thấy sản phẩm');
+      }
+      const asset = kind === 'product' ? await uploadProduct(db, _id, data) : null;
+      let bytes: Binary | undefined;
+      if (!asset) {
+        const iv = randomBytes(12);
+        const cipher = createCipheriv('aes-256-gcm', key(), iv);
+        bytes = new Binary(Buffer.concat([iv, cipher.update(data), cipher.final(), cipher.getAuthTag()]));
+      }
       res.json(
         await change(req, 'rentals.' + perm, 'UPLOAD', async (session, branchId) => {
-          const _id = randomUUID();
+          ensure(scope === branchId);
+          if (asset) ensure((await pendingImages(db).deleteOne(
+            { _id, after: { $gt: new Date() } }, { session },
+          )).deletedCount);
           if (kind === 'product')
             ensure(
               (
@@ -73,7 +84,7 @@ export function registerImages(app: Express, db: Database, core: Core) {
             ensure(o && o.state === (kind === 'in' ? 'out' : 'reserved'));
             if (kind === 'front' || kind === 'back') ensure(o.identity);
           }
-          await photos.insertOne({ _id, branchId, subject, kind, bytes }, { session });
+          await photos.insertOne({ _id, branchId, subject, kind, ...(asset ? { asset } : { bytes }) }, { session });
           return { _id };
         }),
       );
@@ -101,6 +112,8 @@ export function registerImages(app: Express, db: Database, core: Core) {
           const img = await photos.findOne({ _id, branchId: b }, { session });
           ensure(img);
           if (verb === 'delete') {
+            if (img.asset && img.kind === 'product')
+              await pendingImages(db).insertOne({ _id, ...img.asset, after: new Date() }, { session });
             await photos.deleteOne({ _id }, { session });
             if (p.kind === 'product')
               await products.updateOne({ _id: p.subject }, { $pull: { images: _id } }, { session });
@@ -108,7 +121,12 @@ export function registerImages(app: Express, db: Database, core: Core) {
           return img;
         },
       );
-      if (verb === 'delete') return res.json({ _id });
+      if (verb === 'delete') {
+        if (row.asset) await cleanImages(db, _id).catch(() => console.warn('Image cleanup deferred'));
+        return res.json({ _id });
+      }
+      if (row.asset && row.kind === 'product') return res.type('jpeg').send(await readProduct(row.asset));
+      ensure(row.bytes, 'Không tìm thấy dữ liệu ảnh');
       const data = Buffer.from(row.bytes.buffer),
         c = createDecipheriv('aes-256-gcm', key(), data.subarray(0, 12));
       c.setAuthTag(data.subarray(-16));

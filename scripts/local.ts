@@ -62,6 +62,11 @@ try {
     };
     setInterval(() => void cycle(), 60000).unref();
   }
+  if (!reference) {
+    const { scheduleImageCleanup, cloudConfig } = await import('../server/modules/rentals/cloudinary.js');
+    console.log('Product images:', cloudConfig() ? 'Cloudinary' : 'MongoDB');
+    scheduleImageCleanup(db);
+  }
   const server = createApp(db, config).listen(backend, '127.0.0.1');
   const vite = await createServer({
     root,

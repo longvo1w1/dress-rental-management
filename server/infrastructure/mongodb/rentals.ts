@@ -2,7 +2,7 @@
 import type { Product, Rental, Movement } from '../../../shared/rentals.js';
 import type { Binary, ClientSession } from 'mongodb';
 import { today } from '../../../shared/rentals.js';
-type Photo = { _id: string; branchId: string; subject: string; kind: string; bytes: Binary };
+type Photo = { _id: string; branchId: string; subject: string; kind: string; bytes?: Binary; asset?: { cloud: string; publicId: string } };
 export function rentalStore(db: Database) {
   const products = db.db.collection<Product>('wardrobe'),
     orders = db.db.collection<Rental>('rentals'),
