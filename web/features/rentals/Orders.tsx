@@ -35,7 +35,7 @@ export function Summary({ o }: { o: Rental }) {
       <strong>
         {o.fullName} · {o.phone}
       </strong>
-      <small>{o.lines.map((p) => p.code + ' ' + p.name).join(', ')}</small>
+      <small>{o.lines.map((p) => [p.code, p.name, p.size, p.color].filter(Boolean).join(' ')).join(', ')}</small>
       <p>
         {o.region === 'LOCAL'
           ? 'Giao'
@@ -44,7 +44,7 @@ export function Summary({ o }: { o: Rental }) {
       </p>
       {!o.prepared && (
         <b>
-          {o.alteration} {o.wash}
+          {o.alteration && 'Sửa đồ: ' + o.alteration} {o.wash && 'Giặt: ' + o.wash}
         </b>
       )}
     </>
@@ -82,6 +82,12 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
         {o.channel} · Mặc {displayDate(o.wear)} · Thuê đã thu {cash(o.amount)} · Cọc{' '}
         {cash(o.deposit)}
       </p>
+      {o.region !== 'LOCAL' && (
+        <div>
+          <p>Địa chỉ nhận hàng · {o.address || 'Chưa ghi địa chỉ'}</p>
+          <p>Vận chuyển · {o.shippingNote || 'Chưa có thông tin'}</p>
+        </div>
+      )}
       <p>
         {o.handover} {o.inspection}
       </p>
@@ -143,6 +149,8 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
               method: 'POST',
               body: {
                 method: d.get('method'),
+                shippingNote: d.get('shippingNote') ?? undefined,
+                address: d.get('address') ?? undefined,
                 note: d.get('note') ?? '',
                 results: Object.fromEntries(o.items.map((k) => [k, d.get(k)])),
               },
@@ -150,6 +158,12 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
             reload();
           }}
         >
+          {action === 'handover' && o.region !== 'LOCAL' && (
+            <>
+              <label>Địa chỉ nhận hàng<input name="address" defaultValue={o.address} maxLength={1000} /></label>
+              <label>Vận chuyển / mã vận đơn<input name="shippingNote" defaultValue={o.shippingNote} maxLength={1000} /></label>
+            </>
+          )}
           {(action === 'handover' || out) && (
             <>
               {o.lines.map((p) => (
@@ -189,6 +203,7 @@ export default function Orders() {
   const auth = useAuth(),
     [params] = useSearchParams(),
     [id, M] = useState(params.get('id') ?? ''),
+    [status, setStatus] = useState(''),
     [search, Q] = useState(''),
     [day, D] = useState(''),
     [page, P] = useState(1),
@@ -197,8 +212,9 @@ export default function Orders() {
     rows =
       r.data?.filter(
         (o) =>
+          (!status || state(o) === status) &&
           (!day || (o.start <= day && day <= o.due)) &&
-          [o.fullName, o.phone, ...o.lines.map((x) => x.code + ' ' + x.name)]
+          [o.fullName, o.phone, o.shippingNote, ...o.lines.map((x) => x.code + ' ' + x.name)]
             .join(' ')
             .toLowerCase()
             .includes(search.toLowerCase()),
@@ -206,7 +222,7 @@ export default function Orders() {
     selected = r.data?.find((x) => x._id === id);
   return (
     <>
-      <PageTitle title="Lịch thuê váy" description="Theo dõi từ khi nhận đơn đến khi hoàn cọc.">
+      <PageTitle title="Lịch thuê trang phục" description="Theo dõi từ khi nhận đơn đến khi hoàn cọc.">
         {auth.hasPermission('rentals.create') && (
           <Link className="button primary" to="/rentals/new">
             Tạo đơn thuê
@@ -215,10 +231,17 @@ export default function Orders() {
       </PageTitle>
       <div className="panel form-grid">
         <label>
+          Trạng thái
+          <select value={status} onChange={(e) => { setStatus(e.target.value); P(1); }}>
+            <option value="">Tất cả</option>
+            {['Cần chuẩn bị', 'Chờ giao', 'Đang thuê', 'Quá hạn', 'Chờ hoàn cọc', 'Hoàn tất'].map((s) => <option key={s}>{s}</option>)}
+          </select>
+        </label>
+        <label>
           Tìm đơn
           <input
             type="search"
-            placeholder="Tên, điện thoại, mã váy"
+            placeholder="Tên, điện thoại, mã sản phẩm"
             onChange={(e) => {
               Q(e.target.value.replace(/^0/, '+84'));
               P(1);

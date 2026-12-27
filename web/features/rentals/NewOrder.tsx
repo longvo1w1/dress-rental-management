@@ -6,6 +6,9 @@ import { PageTitle, Field, Form, State, useResource } from '../../shared/ui/comp
 import { Thumbnail } from '../wardrobe/Images';
 import {
   cash,
+  categories,
+  matchesProduct,
+  isGarment,
   date,
   dispatch,
   displayDate,
@@ -34,6 +37,8 @@ export default function NewOrder() {
     [pickup, S] = useState(''),
     [due, D] = useState(''),
     [search, Q] = useState(''),
+    [category, setCategory] = useState(''),
+    [size, setSize] = useState(''),
     [items, I] = useState<string[]>(params.getAll('item')),
     [name, N] = useState(''),
     [phone, F] = useState('');
@@ -44,8 +49,9 @@ export default function NewOrder() {
     auth.user?.activeBranch,
   );
   const selected = r.data?.filter((p) => items.includes(p._id)) ?? [],
-    dresses = selected.filter((p) => p.category === 'Váy'),
-    rule = dresses.length === 1 ? policy(dresses[0], region) : null;
+    garments = selected.filter(isGarment),
+    rule = garments.length === 1 ? policy(garments[0], region) : null,
+    visible = r.data?.filter((p) => matchesProduct(p, search, category, size)) ?? [];
   const matches = useResource<{ fullName: string; phone: string }[]>(
     phone.length >= 8 && auth.hasPermission('customers.create')
       ? '/customers/duplicates?phone=' + encodeURIComponent(phone)
@@ -60,7 +66,11 @@ export default function NewOrder() {
         <Form
           disabled={
             !rule ||
+            !wear ||
             !start ||
+            start > wear ||
+            due < wear ||
+            !!r.error ||
             start < today() ||
             !due ||
             selected.length !== items.length ||
@@ -133,24 +143,49 @@ export default function NewOrder() {
           </div>
           {wear && (
             <>
+              {region !== 'LOCAL' && (
+                <div className="form-grid">
+                  <Field name="address" label="Địa chỉ nhận hàng" />
+                  <Field name="shippingNote" label="Đơn vị vận chuyển, mã vận đơn hoặc ghi chú" />
+                </div>
+              )}
+              {start && start < today() && <p>Đã qua ngày giao hoặc gửi hàng. Vui lòng kiểm tra ngày mặc.</p>}
+              <div className="form-grid">
               <label>
-                Tìm váy và phụ kiện
+                Tìm trang phục và phụ kiện
                 <input type="search" value={search} onChange={(e) => Q(e.target.value)} />
               </label>
+              <label>
+                Loại sản phẩm
+                <select value={category} onChange={(e) => setCategory(e.target.value)}>
+                  <option value="">Tất cả</option>
+                  {categories.map((c) => <option key={c}>{c}</option>)}
+                </select>
+              </label>
+              <label>
+                Size
+                <input value={size} onChange={(e) => setSize(e.target.value)} placeholder="M, XL, 38…" />
+              </label>
+              </div>
+              {selected.length > 0 && (
+                <div>
+                  <strong>Đã chọn · {cash(selected.reduce((sum, p) => sum + p.price, 0))}</strong>
+                  {selected.map((p) => (
+                    <p key={p._id}>
+                      {p.code} · {p.name} {p.size} {p.color} · {cash(p.price)}{' '}
+                      <button type="button" onClick={() => I(items.filter((x) => x !== p._id))}>Bỏ</button>
+                    </p>
+                  ))}
+                </div>
+              )}
               <State
                 {...r}
                 retry={r.reload}
-                empty={!r.data?.length}
+                empty={!visible.length}
                 emptyTitle="Không có món trống"
               >
                 <div className="form-grid">
-                  {r.data
-                    ?.filter((p) =>
-                      (p.code + p.name + p.size + p.color)
-                        .toLowerCase()
-                        .includes(search.toLowerCase()),
-                    )
-                    .map((p) => (
+                  {visible.map((p) => (
                       <label className="panel" key={p._id}>
                         <Thumbnail id={p.images[0]} />
                         <input
@@ -159,7 +194,7 @@ export default function NewOrder() {
                           onChange={(e) =>
                             I(
                               e.target.checked
-                                ? [...items, p._id]
+                                ? [...(isGarment(p) ? items.filter((x) => !garments.some((g) => g._id === x)) : items), p._id]
                                 : items.filter((x) => x !== p._id),
                             )
                           }
@@ -170,16 +205,18 @@ export default function NewOrder() {
                 </div>
               </State>
               {items.length !== selected.length && (
-                <button type="button" onClick={() => I([])}>
-                  Lịch thay đổi · Chọn lại
+                <button type="button" onClick={() => I(selected.map((p) => p._id))}>
+                  Lịch thay đổi · Bỏ món không còn trống
                 </button>
               )}
               <p>
                 {rule
                   ? rule.identity
                     ? 'Cần ảnh hai mặt CCCD trước khi giao'
-                    : 'Cọc lúc giao ' + cash(rule.deposit)
-                  : 'Chọn một váy. Giá đúng 300.000đ và nhiều váy đang chờ chính sách.'}
+                    : (region === 'LOCAL' ? 'Cọc lúc giao ' : 'Cọc ngày gửi hàng ') + cash(rule.deposit)
+                  : garments.length === 1
+                    ? 'Giá thuê đúng 300.000đ đang chờ xác nhận chính sách.'
+                    : 'Chọn một trang phục chính hoặc một bộ. Chọn mẫu khác để đổi, vẫn giữ phụ kiện.'}
               </p>
               <div className="form-grid">
                 <label>

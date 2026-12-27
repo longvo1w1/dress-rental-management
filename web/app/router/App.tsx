@@ -65,7 +65,7 @@ function Login() {
           <br />
           <em>chuyên nghiệp.</em>
         </h1>
-        <p>Không gian làm việc dành cho đội ngũ Dress Rental.</p>
+        <p>Quản lý trang phục, đơn thuê và lịch giao nhận.</p>
         <svg aria-hidden="true" width="210" viewBox="0 0 210 105" fill="none"
           stroke="currentColor" opacity=".22" strokeWidth="2">
           <path d="M94 20a11 11 0 1 1 16 10q-5 3-5 10L22 82q-9 7 2 7h162q11 0 2-7l-83-42" />

@@ -1,6 +1,7 @@
 ﻿import { z } from 'zod';
 import { Temporal } from '@js-temporal/polyfill';
-export const categories = ['Váy', 'Giày', 'Túi', 'Phụ kiện'] as const;
+export const garments = ['Váy', 'Áo', 'Quần', 'Chân váy', 'Áo dài', 'Vest', 'Bộ trang phục'] as const;
+export const categories = [...garments, 'Giày', 'Túi', 'Phụ kiện'] as const;
 export const conditions = ['Sẵn sàng', 'Bẩn', 'Hư hỏng', 'Thiếu'] as const;
 export const date = z.iso.date(),
   money = z.number().int().positive().max(1000000000000),
@@ -28,10 +29,24 @@ export const reservation = z.object({
   channel: z.enum(['Online', 'Tại cửa hàng']),
   fullName: z.string().trim().min(1),
   phone: z.string().trim().min(1),
+  address: note.optional(),
+  shippingNote: note.optional(),
   alteration: note,
   wash: note,
   method,
 });
+export function isGarment(p: Product) {
+  return garments.some((category) => category === p.category);
+}
+function normalize(value: string) {
+  return value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+}
+export function matchesProduct(p: Product, query: string, category: string, size: string) {
+  if (category && p.category !== category) return false;
+  if (size && normalize(p.size) !== normalize(size)) return false;
+  const text = normalize([p.code, p.name, p.category, p.color, p.size].join(' '));
+  return normalize(query).split(/\s+/).every((word) => text.includes(word));
+}
 export const shift = (date: string, days: number) =>
   Temporal.PlainDate.from(date).add({ days }).toString();
 export const today = () => Temporal.Now.plainDateISO('Asia/Ho_Chi_Minh').toString();

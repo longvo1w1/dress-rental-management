@@ -51,7 +51,7 @@ export const navigationSections: NavigationSection[] = [
     name: 'Đơn thuê',
     icon: ShoppingCart,
     items: [
-      item('/orders', 'Lịch thuê váy', 'rentals.view', CalendarDays),
+      item('/orders', 'Lịch thuê trang phục', 'rentals.view', CalendarDays),
       item('/rentals/new', 'Tạo đơn thuê', 'rentals.create', ShoppingCart),
     ],
   },

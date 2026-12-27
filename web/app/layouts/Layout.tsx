@@ -150,7 +150,7 @@ export function Layout() {
           </button>
         )}
         <div className="club-tag">
-          <span className="club-tag-label">DRESS RENTAL</span>
+          <span className="club-tag-label">THUÊ TRANG PHỤC</span>
           <b>
             {workspace === 'ADMIN'
               ? 'Quản trị'
@@ -255,7 +255,7 @@ export function Layout() {
         )}
         <div className="sidebar-foot">
           <span className="live-dot" /> Nền tảng vận hành cửa hàng
-          <small>Dress Rental · Quản lý cửa hàng</small>
+          <small>Quản lý cửa hàng cho thuê</small>
         </div>
       </aside>
       <div className="workspace">
@@ -324,7 +324,7 @@ export function Layout() {
           </Suspense>
         </main>
         <footer>
-          DRESS RENTAL <span>Hệ thống quản lý cửa hàng chuyên nghiệp</span>
+          THUÊ TRANG PHỤC <span>Quản lý đơn thuê và kho đồ</span>
         </footer>
       </div>
     </div>

@@ -156,6 +156,22 @@ it('reserves once across two users, enforces inspection, image permissions and s
       results: { [product]: 'OK' },
     }).expect(200);
   }
+  const shirt = await add(240000, 'Áo'),
+    shoes = await add(100000, 'Giày');
+  await post('rentals', order([shoes])).expect(409);
+  await post('rentals', order([shirt, await add(120000, 'Quần')])).expect(409);
+  const local = await post('rentals', order([shirt, shoes])).expect(200);
+  expect(local.body).toMatchObject({ identity: true, deposit: 0, amount: 340000 });
+  const set = await add(390000, 'Bộ trang phục');
+  const shipment = await post('rentals', {
+    ...order([set]), region: 'NORTH', address: 'Điểm giao thử',
+    wear: shift(day, 4), due: shift(day, 5),
+  }).expect(200);
+  expect(shipment.body).toMatchObject({ start: day, deposit: 1500000 });
+  const sent = await post('rentals/' + shipment.body._id + '/handover', {
+    method: 'TRANSFER', results: { [set]: 'OK' }, shippingNote: 'TEST-001',
+  }).expect(200);
+  expect(sent.body).toMatchObject({ address: 'Điểm giao thử', shippingNote: 'TEST-001' });
   const tomorrow = shift(day, 1);
   const t = await post('rentals', {
     ...order([await add(250000)]),

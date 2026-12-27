@@ -13,12 +13,15 @@ import {
   useResource,
   useToast,
 } from '../../shared/ui/components';
-import { cash, conditions, categories, type Product } from '../../../shared/rentals';
+import { cash, conditions, categories, matchesProduct, type Product } from '../../../shared/rentals';
 import { Thumbnail, Upload } from './Images';
 export default function Wardrobe() {
   const auth = useAuth(),
     edit = auth.hasPermission('rentals.catalog'),
     [search, Q] = useState(''),
+    [category, setCategory] = useState(''),
+    [size, setSize] = useState(''),
+    [condition, setCondition] = useState(''),
     [day, D] = useState(''),
     [page, P] = useState(1),
     [modal, M] = useState(''),
@@ -29,7 +32,7 @@ export default function Wardrobe() {
   );
   const rows =
       r.data?.filter((p) =>
-        [p.code, p.name, p.color, p.size].join(' ').toLowerCase().includes(search.toLowerCase()),
+        matchesProduct(p, search, category, size) && (!condition || p.condition === condition),
       ) ?? [],
     selected = r.data?.find((p) => p._id === modal);
   async function update(path: string, method: string, body?: unknown) {
@@ -58,6 +61,7 @@ export default function Wardrobe() {
           Tìm sản phẩm
           <input
             type="search"
+            value={search}
             placeholder="Mã, tên, màu hoặc size"
             onChange={(e) => {
               Q(e.target.value);
@@ -66,12 +70,32 @@ export default function Wardrobe() {
           />
         </label>
         <label>
+          Loại sản phẩm
+          <select value={category} onChange={(e) => { setCategory(e.target.value); P(1); }}>
+            <option value="">Tất cả</option>
+            {categories.map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </label>
+        <label>
+          Size
+          <input placeholder="Ví dụ M, XL, 38" value={size} onChange={(e) => { setSize(e.target.value); P(1); }} />
+        </label>
+        <label>
+          Tình trạng
+          <select disabled={!!day} value={day ? 'Sẵn sàng' : condition}
+            onChange={(e) => { setCondition(e.target.value); P(1); }}>
+            <option value="">Tất cả</option>
+            {conditions.map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </label>
+        <label>
           Còn trống ngày
           <input
             type="date"
             value={day}
             onChange={(e) => {
               D(e.target.value);
+              setCondition('');
               P(1);
             }}
           />
@@ -106,7 +130,7 @@ export default function Wardrobe() {
                   <td>{cash(p.price)}</td>
                   <td>{p.condition}</td>
                   <td>
-                    {auth.hasPermission('rentals.create') && (
+                    {p.condition === 'Sẵn sàng' && auth.hasPermission('rentals.create') && (
                       <Link className="button" to={'/rentals/new?item=' + p._id + '&wear=' + day}>
                         Chọn thuê
                       </Link>
@@ -134,6 +158,10 @@ export default function Wardrobe() {
               });
               D('');
               Q('');
+              setSize('');
+              setCondition('');
+              setCategory('');
+              P(1);
               M(row._id);
               r.reload();
             }}

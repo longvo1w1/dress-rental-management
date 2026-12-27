@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import {
   conditions,
+  isGarment,
   dispatch,
   method,
   note,
@@ -36,12 +37,12 @@ export function registerOrders(app: Express, db: Database, core: Core) {
           .find({ branchId, _id: { $in: a.items }, condition: 'Sẵn sàng' }, { session })
           .toArray();
         ensure(lines.length === a.items.length, 'Sản phẩm chưa sẵn sàng');
-        const dresses = lines.filter((p) => p.category === 'Váy');
+        const garments = lines.filter(isGarment);
         ensure(
-          dresses.length === 1,
-          'Chỉ xử lý đơn có một váy khi chưa xác nhận chính sách nhiều váy',
+          garments.length === 1,
+          'Chọn một trang phục chính hoặc một bộ, có thể kèm giày, túi và phụ kiện.',
         );
-        const rule = policy(dresses[0], a.region);
+        const rule = policy(garments[0], a.region);
         ensure(rule, 'Giá 300.000đ đang chờ chính sách');
         const unavailable = await busy(branchId, a.start, a.due, session);
         ensure(
@@ -160,6 +161,10 @@ export function registerOrders(app: Express, db: Database, core: Core) {
                   'Cần đủ hai mặt CCCD',
                 );
               if (o.deposit) await pay('deposit');
+              if (o.region !== 'LOCAL') {
+                if (req.body.address !== undefined) o.address = note.parse(req.body.address);
+                if (req.body.shippingNote !== undefined) o.shippingNote = note.parse(req.body.shippingNote);
+              }
               o.state = 'out';
               o.handover = note.parse(req.body.note);
             } else {
