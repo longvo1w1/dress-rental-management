@@ -1,0 +1,51 @@
+.wardrobe-preview {
+  margin-block: 10px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.wardrobe-preview img {
+  border-radius: 8px;
+  background: var(--surface, #f5f7f6);
+}
+.wardrobe-preview [aria-pressed='true'] {
+  background: var(--primary, #165443);
+  color: white;
+}
+.wardrobe-table td:first-child button {
+  display: grid;
+  margin-block: 4px;
+}
+@media (max-width: 767px) {
+  .wardrobe-table table,
+  .wardrobe-table tbody {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  .wardrobe-table thead {
+    display: none;
+  }
+  .wardrobe-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 112px) minmax(0, 1fr);
+    gap: 6px;
+    padding: 12px;
+    border-bottom: 1px solid var(--border, #dde6df);
+  }
+  .wardrobe-table tr td {
+    display: block;
+    padding: 0;
+    white-space: normal;
+    border: 0;
+    min-width: 0;
+  }
+  .wardrobe-table tr td:first-child {
+    grid-row: 1 / span 4;
+  }
+  .wardrobe-table td button,
+  .wardrobe-table td small {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
+}

@@ -5,15 +5,20 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readFileSync, existsSync, writeFileSync, mkdirSync } from 'node:fs';
 const reference = process.argv.includes('--reference');
+const qa = !reference && process.argv.includes('--qa');
+if (!reference) {
+  const { loadCloud } = await import('./cloud-local.mjs');
+  loadCloud();
+}
 const root = resolve(reference ? '.local/reference' : '.');
-const port = reference ? 5174 : 5173,
-  backend = reference ? 4101 : 4100;
-const folder = resolve('.local', reference ? 'reference-db' : 'shop-db');
+const port = reference ? 5174 : qa ? 5175 : 5173,
+  backend = reference ? 4101 : qa ? 4102 : 4100;
+const folder = resolve('.local', reference ? 'reference-db' : qa ? 'qa-db' : 'shop-db');
 mkdirSync(folder, { recursive: true });
-const secret = resolve('.local', reference ? 'reference.secret' : 'shop.secret');
+const secret = resolve('.local', reference ? 'reference.secret' : qa ? 'qa.secret' : 'shop.secret');
 if (!existsSync(secret))
   writeFileSync(secret, 'Local!9' + randomBytes(22).toString('hex'), { mode: 0o600 });
-const key = resolve('.local/shop.key');
+const key = resolve(qa ? '.local/qa.key' : '.local/shop.key');
 if (!existsSync(key)) writeFileSync(key, randomBytes(32).toString('hex'), { mode: 0o600 });
 process.env.RENTAL_IMAGE_KEY = readFileSync(key, 'utf8').trim();
 const load = (name: string) => import(pathToFileURL(resolve(root, 'server', name + '.ts')).href);
@@ -23,14 +28,14 @@ const { Database } = await load('db'),
   { configSchema } = await load('config');
 const repl = await MongoMemoryReplSet.create({
   binary: { version: '7.0.24' },
-  instanceOpts: [{ dbPath: folder, port: reference ? 27981 : 27982 }],
+  instanceOpts: [{ dbPath: folder, port: reference ? 27981 : qa ? 27983 : 27982 }],
   replSet: { count: 1, storageEngine: 'wiredTiger', ip: '127.0.0.1' },
 });
 try {
   const config = configSchema.parse({
     NODE_ENV: 'development',
     MONGODB_URI: repl.getUri(),
-    MONGODB_DB: reference ? 'reference_test' : 'dress_dev',
+    MONGODB_DB: reference ? 'reference_test' : qa ? 'dress_qa' : 'dress_dev',
     FRONTEND_URL: 'http://127.0.0.1:' + port,
     PORT: backend,
   });
@@ -63,13 +68,15 @@ try {
     setInterval(() => void cycle(), 60000).unref();
   }
   if (!reference) {
-    const { scheduleImageCleanup, cloudConfig } = await import('../server/modules/rentals/cloudinary.js');
+    const { scheduleImageCleanup, cloudConfig } =
+      await import('../server/modules/rentals/cloudinary.js');
     console.log('Product images:', cloudConfig() ? 'Cloudinary' : 'MongoDB');
     scheduleImageCleanup(db);
   }
   const server = createApp(db, config).listen(backend, '127.0.0.1');
   const vite = await createServer({
     root,
+    ...(qa ? { cacheDir: 'node_modules/.vite-qa' } : {}),
     configFile: resolve(root, 'vite.config.ts'),
     server: {
       host: '127.0.0.1',

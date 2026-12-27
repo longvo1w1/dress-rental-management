@@ -1,4 +1,4 @@
-﻿import type { Express } from 'express';
+import type { Express } from 'express';
 import type { Database } from '../../db.js';
 import type { Core } from '../../shared/core-contract.js';
 import { randomUUID } from 'node:crypto';
@@ -20,7 +20,14 @@ export function catalog(app: Express, db: Database, core: Core) {
   app.post('/api/wardrobe', async (req, res) =>
     res.json(
       await change(req, 'rentals.catalog', 'CREATE', async (session, branchId) => {
-        const row = { ...product.parse(req.body), _id: randomUUID(), branchId, images: [] };
+        const _id = z.uuid().optional().parse(req.body.id) ?? randomUUID();
+        const values = product.parse(req.body);
+        const previous = await products.findOne({ _id, branchId }, { session });
+        if (previous) {
+          ensure(previous.code === values.code, 'Mã yêu cầu đã sử dụng');
+          return previous;
+        }
+        const row = { ...values, _id, branchId, images: [] };
         await products.insertOne(row, { session });
         return row;
       }),
@@ -35,6 +42,17 @@ export function catalog(app: Express, db: Database, core: Core) {
         if (req.body.cover) {
           ensure(row.images.includes(req.body.cover));
           row.images = [req.body.cover, ...row.images.filter((id) => id !== req.body.cover)];
+        } else if (req.body.images) {
+          const images = z.array(z.uuid()).parse(req.body.images);
+          ensure(
+            images.length === row.images.length &&
+              new Set(images).size === images.length &&
+              images.every((id) => row.images.includes(id)),
+            'Danh sách ảnh đã thay đổi. Vui lòng tải lại.',
+          );
+          row.images = images;
+        } else if (req.body.product) {
+          Object.assign(row, product.parse(req.body.product));
         } else row.condition = z.enum(conditions).parse(req.body.condition);
         await products.replaceOne({ _id }, row, { session });
         return row;

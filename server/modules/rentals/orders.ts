@@ -22,7 +22,11 @@ export function registerOrders(app: Express, db: Database, core: Core) {
   const { orders, products, photos, ledger, change, branch, busy } = storeFor(db, core);
   app.get('/api/rentals', core.guard('rentals.view'), async (req, res) => {
     const branchId = await branch(req);
-    res.json(await orders.find({ branchId }).sort({ start: -1 }).toArray());
+    const list = await orders.find({ branchId }).sort({ start: -1 }).toArray();
+    const catalog = await products.find({branchId},{projection:{images:1}}).toArray();
+    const images = new Map(catalog.map(p=>[p._id,p.images]));
+    for(const order of list) for(const line of order.lines) line.images=images.get(line._id) ?? [];
+    res.json(list);
   });
   app.post('/api/rentals', async (req, res) =>
     res.json(

@@ -1,8 +1,8 @@
-﻿import type { Database } from '../../db.js';
+import type { Database } from '../../db.js';
 import type { Product, Rental, Movement } from '../../../shared/rentals.js';
 import type { Binary, ClientSession } from 'mongodb';
 import { today } from '../../../shared/rentals.js';
-type Photo = { _id: string; branchId: string; subject: string; kind: string; bytes?: Binary; asset?: { cloud: string; publicId: string } };
+type Photo = { _id: string; branchId: string; subject: string; kind: string; bytes?: Binary; asset?: import('../../modules/rentals/cloudinary.js').Asset };
 export function rentalStore(db: Database) {
   const products = db.db.collection<Product>('wardrobe'),
     orders = db.db.collection<Rental>('rentals'),

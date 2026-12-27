@@ -1,4 +1,4 @@
-﻿import express, { type Express } from 'express';
+import express, { type Express } from 'express';
 import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from 'node:crypto';
 import { Binary } from 'mongodb';
 import sharp from 'sharp';
@@ -30,45 +30,72 @@ export function registerImages(app: Express, db: Database, core: Core) {
   app.post(
     '/api/rental-images/:id/:kind',
     (req, res, next) => {
-      const permission = req.params.kind === 'product' ? 'catalog' :
-        req.params.kind === 'in' ? 'inspect' : 'handover';
+      const permission =
+        req.params.kind === 'product'
+          ? 'catalog'
+          : ['in', 'damage'].includes(req.params.kind)
+            ? 'inspect'
+            : 'handover';
       core.guard('rentals.' + permission)(req, res, next);
     },
     express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '8mb' }),
     async (req, res) => {
       const subject = z.uuid().parse(req.params.id),
-        kind = z.enum(['product', 'front', 'back', 'out', 'in']).parse(req.params.kind);
-      const perm = kind === 'product' ? 'catalog' : kind === 'in' ? 'inspect' : 'handover';
+        kind = z.enum(['product', 'front', 'back', 'out', 'in', 'damage']).parse(req.params.kind);
+      const perm =
+        kind === 'product' ? 'catalog' : ['in', 'damage'].includes(kind) ? 'inspect' : 'handover';
       ensure(Buffer.isBuffer(req.body) && req.body.length, 'Chọn ảnh JPG, PNG hoặc WebP.');
       const image = sharp(req.body, { limitInputPixels: 25000000 });
       const metadata = await image.metadata().catch(() => null);
-      ensure(metadata && req.is('image/' + metadata.format) &&
-        ['jpeg', 'png', 'webp'].includes(metadata.format), 'Định dạng ảnh không hợp lệ.');
+      ensure(
+        metadata &&
+          req.is('image/' + metadata.format) &&
+          ['jpeg', 'png', 'webp'].includes(metadata.format),
+        'Định dạng ảnh không hợp lệ.',
+      );
+      const format =
+        kind === 'product' && (metadata.format === 'png' || metadata.format === 'webp')
+          ? metadata.format
+          : 'jpeg';
       const data = await image
         .rotate()
         .resize(1800, 1800, { fit: 'inside', withoutEnlargement: true })
-        .jpeg({ quality: 88 })
+        .toFormat(format, { quality: 88 })
         .toBuffer()
         .catch(() => null);
       ensure(data, 'Ảnh không hợp lệ');
       const _id = randomUUID();
       const scope = await branch(req);
       if (kind === 'product') {
-        ensure(await products.findOne({ _id: subject, branchId: scope }), 'Không tìm thấy sản phẩm');
+        ensure(
+          await products.findOne({ _id: subject, branchId: scope }),
+          'Không tìm thấy sản phẩm',
+        );
       }
-      const asset = kind === 'product' ? await uploadProduct(db, _id, data) : null;
+      const asset = kind === 'product' ? await uploadProduct(db, _id, data, format) : null;
       let bytes: Binary | undefined;
       if (!asset) {
         const iv = randomBytes(12);
         const cipher = createCipheriv('aes-256-gcm', key(), iv);
-        bytes = new Binary(Buffer.concat([iv, cipher.update(data), cipher.final(), cipher.getAuthTag()]));
+        bytes = new Binary(
+          Buffer.concat([
+            iv,
+            cipher.update(
+              format === 'jpeg' ? data : await sharp(data).jpeg({ quality: 88 }).toBuffer(),
+            ),
+            cipher.final(),
+            cipher.getAuthTag(),
+          ]),
+        );
       }
       res.json(
         await change(req, 'rentals.' + perm, 'UPLOAD', async (session, branchId) => {
           ensure(scope === branchId);
-          if (asset) ensure((await pendingImages(db).deleteOne(
-            { _id, after: { $gt: new Date() } }, { session },
-          )).deletedCount);
+          if (asset)
+            ensure(
+              (await pendingImages(db).deleteOne({ _id, after: { $gt: new Date() } }, { session }))
+                .deletedCount,
+            );
           if (kind === 'product')
             ensure(
               (
@@ -81,10 +108,13 @@ export function registerImages(app: Express, db: Database, core: Core) {
             );
           else {
             const o = await orders.findOne({ _id: subject, branchId }, { session });
-            ensure(o && o.state === (kind === 'in' ? 'out' : 'reserved'));
+            ensure(o && o.state === (['in', 'damage'].includes(kind) ? 'out' : 'reserved'));
             if (kind === 'front' || kind === 'back') ensure(o.identity);
           }
-          await photos.insertOne({ _id, branchId, subject, kind, ...(asset ? { asset } : { bytes }) }, { session });
+          await photos.insertOne(
+            { _id, branchId, subject, kind, ...(asset ? { asset } : { bytes }) },
+            { session },
+          );
           return { _id };
         }),
       );
@@ -113,7 +143,10 @@ export function registerImages(app: Express, db: Database, core: Core) {
           ensure(img);
           if (verb === 'delete') {
             if (img.asset && img.kind === 'product')
-              await pendingImages(db).insertOne({ _id, ...img.asset, after: new Date() }, { session });
+              await pendingImages(db).insertOne(
+                { _id, ...img.asset, after: new Date() },
+                { session },
+              );
             await photos.deleteOne({ _id }, { session });
             if (p.kind === 'product')
               await products.updateOne({ _id: p.subject }, { $pull: { images: _id } }, { session });
@@ -122,10 +155,13 @@ export function registerImages(app: Express, db: Database, core: Core) {
         },
       );
       if (verb === 'delete') {
-        if (row.asset) await cleanImages(db, _id).catch(() => console.warn('Image cleanup deferred'));
+        if (row.asset)
+          await cleanImages(db, _id).catch(() => console.warn('Image cleanup deferred'));
         return res.json({ _id });
       }
-      if (row.asset && row.kind === 'product') return res.type('jpeg').send(await readProduct(row.asset));
+      res.set('Cache-Control', 'private, no-store');
+      if (row.asset && row.kind === 'product')
+        return res.type(row.asset.format ?? 'jpeg').send(await readProduct(row.asset));
       ensure(row.bytes, 'Không tìm thấy dữ liệu ảnh');
       const data = Buffer.from(row.bytes.buffer),
         c = createDecipheriv('aes-256-gcm', key(), data.subarray(0, 12));

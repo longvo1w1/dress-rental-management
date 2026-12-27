@@ -2,78 +2,208 @@ import { chromium, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import sharp from 'sharp';
-const browser = await chromium.launch({ channel: 'chrome' });
-const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date()),
-  base = 'http://127.0.0.1:5173',
-  code = 'TEST-' + randomUUID().slice(0, 6);
-const errors = [];
-page.on('pageerror', (e) => errors.push(e.message));
-page.on('response', (r) => {
-  if (r.status() >= 400 && !r.url().endsWith('/auth/me'))
-    errors.push([r.status(), new URL(r.url()).pathname]);
+import { verifyCloud } from './cloud.mjs';
+const verify = process.argv.includes('--cloud') ? await verifyCloud() : null;
+const browser = await chromium.launch({
+  channel: 'chrome',
+  env: Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !/^CLOUDINARY_|^RENTAL_IMAGE_KEY$/i.test(name)),
+  ),
 });
-page.setDefaultTimeout(9000);
-const click = (name) => page.getByRole('button', { name, exact: true }).click();
-const fill = (name, v) => page.locator('[name="' + name + '"]').fill(v);
-const width = async () =>
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+const qa = process.argv.includes('--qa');
+const base = 'http://127.0.0.1:' + (qa ? 5175 : 5173);
 try {
-  await page.goto(base + '/login');
-  await fill('username', 'admin');
-  await fill('password', readFileSync('.local/shop.secret', 'utf8').trim());
-  await page.click('form button.primary');
-  await page.locator('.responsive-shell').waitFor();
-  await page.goto(base + '/products');
-  await click('Thêm sản phẩm');
-  for (const [k, v] of Object.entries({
-    code,
-    name: 'Váy thử nghiệm',
-    price: '450000',
-    value: '1800000',
-  }))
-    await fill(k, v);
-  await click('Lưu và thêm ảnh');
-  await page.locator('dialog input[type=file]').setInputFiles({
-    name: 'sample.png',
-    mimeType: 'image/png',
-    buffer: await sharp({ create: { width: 120, height: 180, channels: 3, background: '#965682' } })
-      .png()
-      .toBuffer(),
-  });
-  await expect(page.locator('dialog img')).toBeVisible();
-  await click('Đóng');
-  await page.getByRole('button', { name: 'Quản lý ảnh ' + code, exact: true }).click();
-  await expect(page.locator('dialog img')).toBeVisible();
-  await click('Đóng');
-  await page.locator('tr').filter({ hasText: code }).getByText('Chọn thuê').click();
-  for (const k of ['Ngày mặc', 'Ngày giao', 'Hẹn trả'])
-    await page.getByLabel(k, { exact: true }).fill(day);
-  await expect(
-    page.locator('label').filter({ hasText: code }).locator('input[type=checkbox]'),
-  ).toBeChecked();
-  await page.getByLabel('Số điện thoại', { exact: true }).fill('0900' + String(Date.now()).slice(-6));
-  await page.getByLabel('Tên khách', { exact: true }).fill('Khách thử nghiệm');
-  await width();
-  await page.screenshot({ path: '.local/visual/create-order.png', fullPage: true });
-  await click('Đã thu 450.000đ · Xác nhận đơn');
-  await page.locator('dialog input[type=checkbox]').check();
-  await width();
-  await click('Đã thu cọc và giao đủ');
-  const row = page.locator('tr').filter({ hasText: code });
-  await row.getByText('Đang thuê').click();
-  await page.locator('dialog select').first().selectOption('Sẵn sàng');
-  await click('Hoàn tất kiểm tra');
-  await row.getByText('Chờ hoàn cọc').click();
-  await click('Xác nhận hoàn cọc');
-  await expect(row).toContainText('Hoàn tất');
-  await width();
-  expect(errors).toEqual([]);
-  console.log('E2E shop OK');
-} catch (e) {
-  console.log(errors, await page.locator('[role=alert]').allTextContents());
-  await page.screenshot({ path: '.local/visual/failed.png' });
-  throw e;
+  const context = await browser.newContext();
+  for (const size of [390, 768, 1440]) {
+    const page = await context.newPage();
+    await page.setViewportSize({ width: size, height: size === 390 ? 844 : 960 });
+    const snap = async (name) => {
+      await width();
+      await page.screenshot({
+        path: '.local/qa/screenshots/' + size + '-' + name + '.png',
+        fullPage: true,
+      });
+    };
+    let product,
+      started = false;
+    const headers = { Origin: base, 'X-Requested-With': '79sports' };
+    const api = async (path, opts = {}) => {
+      const res = await page.request.fetch(base + '/api/' + path, { headers, ...opts });
+      expect(res.ok(), path + ' ' + res.status()).toBeTruthy();
+      return res.json();
+    };
+
+    const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(
+        new Date(),
+      ),
+      code = 'TEST-' + randomUUID().slice(0, 6);
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('response', (r) => {
+      if (r.status() >= 400 && !r.url().endsWith('/auth/me'))
+        errors.push([r.status(), new URL(r.url()).pathname]);
+    });
+    page.setDefaultTimeout(30000);
+    const click = (name) => page.getByRole('button', { name, exact: true }).click();
+    const fill = (name, v) => page.locator('[name="' + name + '"]').fill(v);
+    const width = async () =>
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(size);
+    try {
+      if (size === 390) {
+        await page.goto(base + '/login');
+        await fill('username', 'admin');
+        await fill(
+          'password',
+          readFileSync(qa ? '.local/qa.secret' : '.local/shop.secret', 'utf8').trim(),
+        );
+        await page.click('form button.primary');
+        await page.locator('.responsive-shell').waitFor();
+      }
+      await page.goto(base + '/products');
+      await click('Thêm sản phẩm');
+      started = true;
+      for (const [k, v] of Object.entries({
+        code,
+        name: 'Váy thử nghiệm',
+        price: '450000',
+        value: '1800000',
+      }))
+        await fill(k, v);
+      const files = await Promise.all(
+        ['jpeg', 'png', 'webp'].map(async (format, index) => ({
+          name: 'sample.' + format,
+          mimeType: 'image/' + format,
+          buffer: await sharp({
+            create: {
+              width: 240,
+              height: 320,
+              channels: 3,
+              background: ['#965682', '#428477', '#315581'][index],
+            },
+          })
+            .toFormat(format)
+            .toBuffer(),
+        })),
+      );
+      await page.locator('dialog input[multiple]').setInputFiles(files);
+      await page.getByText('Chọn làm đại diện').last().click();
+      await snap('preview');
+      if (size === 390)
+        await page.route('**/api/rental-images/*/product', (route) => route.abort(), { times: 1 });
+      await click('Lưu sản phẩm');
+      if (size === 390) {
+        await expect(page.locator('dialog [role=alert]').first()).toBeVisible({ timeout: 60000 });
+        await click('Thử lại ảnh chưa lưu');
+      }
+      const gallery = page.getByAltText('Xem ảnh lớn');
+      await expect(gallery).toBeVisible({ timeout: 90000 });
+      const find = async () => (await api('wardrobe')).filter((p) => p.code === code);
+      const matches = await find();
+      expect(matches.length).toBe(1);
+      product = matches[0];
+      expect(product.images.length).toBe(3);
+      if (verify) await verify(product.images);
+      for (const id of product.images) {
+        const response = await page.request.get(base + '/api/rental-images/' + id);
+        expect(response.ok()).toBeTruthy();
+        const info = await sharp(await response.body()).metadata();
+        expect(info.width).toBe(240);
+      }
+      await click('Ảnh sau');
+      await page.getByText('Dịch lên').last().click();
+      await expect.poll(async () => (await find())[0].images[1]).toBe(product.images[2]);
+      await expect(page.getByLabel('Xem ảnh 3', { exact: true }).locator('img')).toHaveAttribute(
+        'src',
+        '/api/rental-images/' + product.images[1],
+      );
+      await page.getByText('Đưa lên đầu').last().click();
+      await expect.poll(async () => (await find())[0].images[0]).toBe(product.images[1]);
+      await click('Sửa sản phẩm và thêm ảnh');
+      await fill('color', 'Đỏ');
+      await click('Lưu thay đổi');
+      await expect(gallery).toBeVisible();
+      await page.reload();
+      await page.getByLabel('Tìm sản phẩm').fill(code);
+      await page.getByLabel('Còn trống ngày').fill(day);
+      await page.getByRole('button', { name: 'Quản lý ảnh ' + code, exact: true }).click();
+      await expect(gallery).toHaveAttribute('src', '/api/rental-images/' + product.images[1]);
+      await expect.poll(() => gallery.evaluate((el) => el.naturalWidth)).toBe(240);
+      await snap('gallery');
+      await click('Đóng');
+      await snap('available');
+      const bag = await api('wardrobe', {
+        method: 'POST',
+        data: {
+          name: 'Túi thử',
+          code: 'BAG-' + randomUUID().slice(0, 8),
+          price: 50000,
+          value: 200000,
+          category: 'Túi',
+          condition: 'Sẵn sàng',
+        },
+      });
+      await page.locator('tr').filter({ hasText: code }).getByText('Chọn thuê').click();
+      for (const k of ['Ngày mặc', 'Ngày giao', 'Hẹn trả'])
+        await page.getByLabel(k, { exact: true }).fill(day);
+      await expect(
+        page.locator('label').filter({ hasText: code }).locator('input[type=checkbox]'),
+      ).toBeChecked();
+      await page
+        .locator('label')
+        .filter({ hasText: bag.code })
+        .locator('input[type=checkbox]')
+        .check();
+      await fill('alteration', 'Sửa eo');
+      await fill('wash', 'Giặt lại');
+      await page
+        .getByLabel('Số điện thoại', { exact: true })
+        .fill('0900' + String(Date.now()).slice(-6));
+      await page.getByLabel('Tên khách', { exact: true }).fill('Khách thử nghiệm');
+      await width();
+      await snap('create-order');
+      await click('Đã thu 500.000đ · Xác nhận đơn');
+      await expect(page.getByRole('dialog', { name: 'Cần chuẩn bị' })).toBeVisible();
+      await snap('prepare');
+      await click('Đã chuẩn bị xong');
+      await page.getByLabel('Tìm đơn').fill(code);
+      const row = page.locator('tr').filter({ hasText: code });
+      await row.getByText('Chờ giao').click();
+      await expect(page.locator('dialog input[type=checkbox]')).toHaveCount(2);
+      for (const box of await page.locator('dialog input[type=checkbox]').all()) await box.check();
+      await snap('handover');
+      await click('Đã thu cọc và giao đủ');
+      await row.getByText('Đang thuê').click();
+      await expect(page.locator('dialog select')).toHaveCount(2);
+      for (const select of await page.locator('dialog select').all())
+        await select.selectOption('Sẵn sàng');
+      await snap('inspect');
+      await click('Hoàn tất kiểm tra');
+      await row.getByText('Chờ hoàn cọc').click();
+      await expect(page.getByRole('dialog', { name: 'Chờ hoàn cọc' })).toBeVisible();
+      await snap('refund');
+      await click('Xác nhận hoàn cọc');
+      await expect(row).toContainText('Hoàn tất');
+      const order = (await api('rentals')).find((o) => o.items.includes(product._id));
+      const moves = (await api('rental-ledger')).filter((m) => m.order === order._id);
+      expect(moves.map((m) => m.kind).sort()).toEqual(['deposit', 'refund', 'rent']);
+      expect(moves.every((m) => m.amount === 500000)).toBeTruthy();
+      await page.goto(base + '/reports', { waitUntil: 'networkidle' });
+      await expect(page.getByText('Doanh thu thuê', { exact: true })).toBeVisible();
+      await snap('reports');
+      expect(errors).toEqual([]);
+      console.log('E2E shop OK', size);
+    } catch (e) {
+      console.log(errors);
+      await page.screenshot({ path: '.local/qa/failed.png' });
+      throw e;
+    } finally {
+      const current = started && (await api('wardrobe')).find((p) => p.code === code);
+      if (current)
+        for (const id of current.images) await api('rental-images/' + id, { method: 'DELETE' });
+      if (verify && current?.images.length) await verify(current.images, true);
+      await page.close();
+    }
+  }
 } finally {
   await browser.close();
 }

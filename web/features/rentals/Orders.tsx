@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../app/providers/AuthProvider';
 import { api } from '../../infrastructure/api';
@@ -105,6 +105,7 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
               reload={photos.reload}
             />
           ))}
+      {out && can('rentals.inspect') && <Upload subject={o._id} kind="damage" label="Ảnh hư hỏng" reload={photos.reload} />}
       {((reserved && can('rentals.handover')) || (out && can('rentals.inspect'))) && (
         <Upload
           subject={o._id}
@@ -115,7 +116,7 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
       )}
       {photos.data?.map((p) => (
         <div className="actions" key={p._id}>
-          {{ front: 'CCCD trước', back: 'CCCD sau', in: 'Ảnh trả', out: 'Ảnh giao' }[p.kind]} ✓
+          {{ front: 'CCCD trước', back: 'CCCD sau', damage: 'Ảnh hư hỏng', in: 'Ảnh trả', out: 'Ảnh giao' }[p.kind]} ✓
           {can(['front', 'back'].includes(p.kind) ? 'rentals.identity' : 'rentals.evidence') && (
             <>
               <button onClick={() => V(show === p._id ? '' : p._id)}>Xem / ẩn</button>

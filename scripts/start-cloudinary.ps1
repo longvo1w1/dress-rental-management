@@ -1,29 +1,22 @@
+param([switch]$SaveOnly)
 $ErrorActionPreference = 'Stop'
+if ($env:OS -ne 'Windows_NT') { throw 'Windows DPAPI required' }
 Push-Location (Join-Path $PSScriptRoot '..')
-$names = @('CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET')
-$previous = @{}
-foreach ($name in $names) { $previous[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
 try {
-    foreach ($name in $names) {
-        if ([string]::IsNullOrWhiteSpace($previous[$name])) {
-            if ($name -eq 'CLOUDINARY_CLOUD_NAME') {
-                $value = Read-Host 'Cloud name'
-            } else {
-                $secure = Read-Host $name -AsSecureString
-                $value = [System.Net.NetworkCredential]::new('', $secure).Password
-                $secure.Dispose()
-            }
-            if ([string]::IsNullOrWhiteSpace($value)) { throw "Missing $name" }
-            [Environment]::SetEnvironmentVariable($name, $value.Trim(), 'Process')
-            $value = $null
-        }
+    $path = Join-Path $env:LOCALAPPDATA 'DressRentalManagement'
+    [void][IO.Directory]::CreateDirectory($path)
+    $cloud = Read-Host 'Cloud name [dyizzirrs]'
+    if (!$cloud) { $cloud = 'dyizzirrs' }
+    if ($cloud.Trim() -cne 'dyizzirrs') { throw 'Unexpected cloud name' }
+    $data = @{ CLOUDINARY_CLOUD_NAME = $cloud.Trim() }
+    foreach ($name in 'CLOUDINARY_API_KEY','CLOUDINARY_API_SECRET') {
+        $secure = Read-Host $name -AsSecureString
+        try {
+            if (!$secure.Length) { throw "Missing $name" }
+            $data[$name] = ConvertFrom-SecureString $secure
+        } finally { $secure.Dispose() }
     }
-    & npm.cmd run dev
-    if ($LASTEXITCODE -ne 0) { throw 'Shop failed to start' }
-} finally {
-    foreach ($name in $names) {
-        [Environment]::SetEnvironmentVariable($name, $previous[$name], 'Process')
-    }
-    $previous.Clear()
-    Pop-Location
-}
+    $data | ConvertTo-Json | Set-Content -Encoding ASCII -LiteralPath (Join-Path $path 'cloud.dpapi')
+    Write-Host 'Saved for this Windows user.'
+    if (!$SaveOnly) { & npm.cmd run dev }
+} finally { Pop-Location }

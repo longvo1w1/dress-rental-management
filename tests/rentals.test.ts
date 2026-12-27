@@ -85,16 +85,39 @@ it('reserves once across two users, enforces inspection, image permissions and s
     high = await add(450000),
     bag = await add(120000, 'Túi');
   const cover = await photo(low, 'product');
-  await b.get('/api/rental-images/' + cover).expect('Content-Type', /image\/jpeg/).expect(200);
+  await b
+    .get('/api/rental-images/' + cover)
+    .expect('Content-Type', /image\/jpeg/)
+    .expect(200);
   const uploadPath = '/api/rental-images/' + low + '/product';
   await request(app).post(uploadPath).set(headers).type('image/png').send(image).expect(401);
   await a.post(uploadPath).set(headers).type('image/jpeg').send(image).expect(409);
   await a.post(uploadPath).set(headers).type('image/png').send(Buffer.from('invalid')).expect(409);
-  const { body: { _id: second } } = await b.post(uploadPath).set(headers)
-    .type('image/png').send(image).expect(200);
-  await a.patch('/api/wardrobe/' + low).set(headers).send({ cover: second }).expect(200);
+  const {
+    body: { _id: second },
+  } = await b.post(uploadPath).set(headers).type('image/png').send(image).expect(200);
+  await a
+    .patch('/api/wardrobe/' + low)
+    .set(headers)
+    .send({ cover: second })
+    .expect(200);
   expect((await rentalStore(db).products.findOne({ _id: low }))?.images).toEqual([second, cover]);
-  await a.delete('/api/rental-images/' + second).set(headers).expect(200);
+  const patch = (body: object) =>
+    a
+      .patch('/api/wardrobe/' + low)
+      .set(headers)
+      .send(body);
+  await patch({ images: [cover, cover] }).expect(409);
+  await patch({ images: [randomUUID(), cover] }).expect(409);
+  await patch({ images: [cover, second] }).expect(200);
+  const sample = await rentalStore(db).products.findOne({ _id: low });
+  const changed = await patch({ product: { ...sample, color: 'Đỏ', images: [] } }).expect(200);
+  expect(changed.body.images).toEqual([cover, second]);
+  expect(changed.body.color).toBe('Đỏ');
+  await a
+    .delete('/api/rental-images/' + second)
+    .set(headers)
+    .expect(200);
   expect((await rentalStore(db).products.findOne({ _id: low }))?.images).toEqual([cover]);
   const order = (items: string[]) => ({
     id: randomUUID(),
@@ -128,7 +151,7 @@ it('reserves once across two users, enforces inspection, image permissions and s
       remoteId = String(body.get('public_id'));
       expect(body.get('type')).toBe('authenticated');
       expect(body.get('signature')).toMatch(/^[a-f0-9]{64}$/);
-      expect((body.get('file') as Blob).type).toBe('image/jpeg');
+      expect((body.get('file') as Blob).type).toBe('image/png');
       return Response.json({ type: 'authenticated', public_id: remoteId });
     }
     if (url.endsWith('/destroy')) {
@@ -136,8 +159,10 @@ it('reserves once across two users, enforces inspection, image permissions and s
       return Response.json({ result: 'ok' });
     }
     expect(url).toContain('/image/authenticated/s--');
-    expect(url.endsWith(remoteId + '.jpg')).toBe(true);
-    return new Response(new Uint8Array([255, 216, 255]), { headers: { 'Content-Type': 'image/jpeg' } });
+    expect(url.endsWith(remoteId + '.png')).toBe(true);
+    return new Response(new Uint8Array([255, 216, 255]), {
+      headers: { 'Content-Type': 'image/png' },
+    });
   });
   vi.stubGlobal('fetch', cloud);
   const remote = await photo(high, 'product');
@@ -145,7 +170,10 @@ it('reserves once across two users, enforces inspection, image permissions and s
   expect(doc?.asset?.publicId).toBe('dress-rental/products/' + remote);
   expect(doc?.bytes).toBeUndefined();
   await b.get('/api/rental-images/' + remote).expect(200);
-  await a.delete('/api/rental-images/' + remote).set(headers).expect(200);
+  await a
+    .delete('/api/rental-images/' + remote)
+    .set(headers)
+    .expect(200);
   await b.get('/api/rental-images/' + cover).expect(200);
   expect(cloud).toHaveBeenCalledTimes(3);
   const front = await photo(o._id, 'front');
@@ -163,6 +191,11 @@ it('reserves once across two users, enforces inspection, image permissions and s
     .expect(200);
   expect(await rentalStore(db).photos.findOne({ _id: front })).toBeNull();
   await photo(o._id, 'in');
+  const damage = await photo(o._id, 'damage');
+  const damageDoc = await rentalStore(db).photos.findOne({ _id: damage });
+  expect(damageDoc?.asset).toBeUndefined();
+  expect(damageDoc?.bytes).toBeDefined();
+  expect(cloud).toHaveBeenCalledTimes(3);
   await post(path + 'inspect', { results: { [low]: 'Bẩn' } }).expect(409);
   await post(path + 'inspect', { results: { [low]: 'Bẩn', [bag]: 'Thiếu' } }).expect(200);
   const premium = order([high]),
@@ -210,12 +243,17 @@ it('reserves once across two users, enforces inspection, image permissions and s
   expect(local.body).toMatchObject({ identity: true, deposit: 0, amount: 340000 });
   const set = await add(390000, 'Bộ trang phục');
   const shipment = await post('rentals', {
-    ...order([set]), region: 'NORTH', address: 'Điểm giao thử',
-    wear: shift(day, 4), due: shift(day, 5),
+    ...order([set]),
+    region: 'NORTH',
+    address: 'Điểm giao thử',
+    wear: shift(day, 4),
+    due: shift(day, 5),
   }).expect(200);
   expect(shipment.body).toMatchObject({ start: day, deposit: 1500000 });
   const sent = await post('rentals/' + shipment.body._id + '/handover', {
-    method: 'TRANSFER', results: { [set]: 'OK' }, shippingNote: 'TEST-001',
+    method: 'TRANSFER',
+    results: { [set]: 'OK' },
+    shippingNote: 'TEST-001',
   }).expect(200);
   expect(sent.body).toMatchObject({ address: 'Điểm giao thử', shippingNote: 'TEST-001' });
   const tomorrow = shift(day, 1);
@@ -235,4 +273,49 @@ it('reserves once across two users, enforces inspection, image permissions and s
   expect(
     await db.audits.countDocuments({ module: 'rentals', action: 'VIEW_IMAGE' }),
   ).toBeGreaterThan(0);
+});
+
+it('retries cleanup after a failed remote delete and refuses foreign branch images', async () => {
+  const a = await agent('admin');
+  const id = randomUUID();
+  const body = {
+    id,
+    code: id,
+    name: 'QA',
+    condition: 'Sẵn sàng',
+    category: 'Áo',
+    price: 100000,
+    value: 1500000,
+  };
+  for (let attempt = 0; attempt < 2; attempt++)
+    await a.post('/api/wardrobe').set(headers).send(body).expect(200);
+  const { products, photos } = rentalStore(db);
+  expect(await products.countDocuments({ _id: id })).toBe(1);
+  const _id = randomUUID(),
+    branchId = randomUUID();
+  const asset = { cloud: 'shop-test', publicId: 'dress-rental/products/' + _id };
+  await photos.insertOne({ _id, branchId, subject: id, kind: 'product', asset });
+  const fetchMock = vi
+    .fn()
+    .mockRejectedValueOnce(Error('offline'))
+    .mockResolvedValueOnce(Response.json({ result: 'ok' }));
+  vi.stubGlobal('fetch', fetchMock);
+  vi.stubEnv('CLOUDINARY_CLOUD_NAME', 'shop-test');
+  vi.stubEnv('CLOUDINARY_API_KEY', randomUUID());
+  vi.stubEnv('CLOUDINARY_API_SECRET', randomUUID());
+  await a.get('/api/rental-images/' + _id).expect(409);
+  await a
+    .delete('/api/rental-images/' + _id)
+    .set(headers)
+    .expect(409);
+  expect(fetchMock).not.toHaveBeenCalled();
+  const { pendingImages, cleanImages } = await import('../server/modules/rentals/cloudinary');
+  const queue = pendingImages(db);
+  await queue.insertOne({ _id, ...asset, after: new Date(0) });
+  await cleanImages(db, _id);
+  expect((await queue.findOne({ _id }))!.after.getTime()).toBeGreaterThan(Date.now());
+  await queue.updateOne({ _id }, { $set: { after: new Date(0) } });
+  await cleanImages(db, _id);
+  expect(await queue.findOne({ _id })).toBeNull();
+  expect(fetchMock).toHaveBeenCalledTimes(2);
 });
