@@ -49,3 +49,57 @@
     max-width: 100%;
   }
 }
+
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 215px), 1fr));
+  gap: 14px;
+}
+.catalog-grid article {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.catalog-photo {
+  width: 100%;
+  height: 240px;
+  background: #f3f6f4;
+  padding: 0;
+  overflow: hidden;
+}
+.catalog-photo img {
+  width: 100% !important;
+  height: 100% !important;
+}
+.rental-calendar th:first-child {
+  position: sticky;
+  left: 0;
+  background: white;
+  z-index: 1;
+  min-width: 135px;
+  white-space: normal;
+}
+.rental-calendar td {
+  white-space: nowrap;
+}
+
+.catalog-modes {
+  margin-block: 12px;
+}
+.catalog-filters {
+  grid-column: 1 / -1;
+}
+.catalog-filters summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding-block: 8px;
+}
+.rental-calendar th small {
+  display: block;
+  margin-top: 6px;
+  text-transform: none;
+}
+.rental-calendar th[aria-current='date'],
+.rental-calendar .selected-date {
+  background: #e1f3eb;
+  color: #15483b;
+}

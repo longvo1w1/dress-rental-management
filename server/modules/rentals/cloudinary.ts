@@ -123,6 +123,7 @@ export function scheduleImageCleanup(db: Database) {
       running = false;
     }
   };
+  void run();
   const timer = setInterval(run, 60000);
   timer.unref();
   return timer;

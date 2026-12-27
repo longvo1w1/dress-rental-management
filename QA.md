@@ -1,3 +1,23 @@
+# Kiểm tra nghiệp vụ ngày 28/12/2026
+
+Mốc trước thay đổi là 34f52c9. Đã đối chiếu Issue #1, CONVERSION.md, README.md, báo cáo trước và yêu cầu ngày 28/12.
+
+| Phát hiện | Thay đổi và kiểm tra |
+|---|---|
+| Mỗi lần chỉ nhập được một chiếc, danh mục cố định | Tạo số lượng theo size và màu trong transaction. Tạo 2 S, 3 M, 1 L rồi giữ một M, còn hai M trong cùng khoảng. Chạy lại migration hai lần. Đổi tên và ngừng danh mục giữ lịch sử |
+| Màn hình kho dài và thiếu lịch từng chiếc | Bảng, lưới, lịch ngày, 7 ngày và tháng trong Kho. Bộ lọc nâng cao thu gọn. Lịch tháng cuộn đến ngày đang xem |
+| Mất lựa chọn khi thay mẫu và có thể ghi tiền theo giá mới | Xác nhận đổi mẫu, giữ phụ kiện. API từ chối thiếu xác nhận thanh toán hoặc tổng tiền không khớp. Chống trùng bằng giao dịch có khóa ghi và chỉ mục bút toán |
+| Giặt và sửa cùng hoàn thành sau một lần bấm | Tách việc theo món và người hoàn thành. Chặn giao khi còn việc. Kiểm tra từng món tại thời điểm bàn giao |
+| Có thể hoàn cọc dù còn hàng thiếu hoặc hỏng | Tách xử lý sự cố khỏi kiểm tra, yêu cầu ghi cách xử lý và quyền hoàn cọc. Không áp phí tự động |
+| Điều hướng KPI chưa lọc, thiếu lịch sử và báo cáo theo món | Liên kết theo việc và khách hàng. Báo cáo dùng giá lúc thuê, doanh thu theo ngày thu, tỷ lệ ngày có lịch. Tỷ lệ này không đo thời gian sử dụng thực tế theo giờ |
+
+- Lint, typecheck và build đạt. Vitest đạt 246/246 trong 25 tệp, gồm bộ hồi quy HR và quyền. Lần chạy đầu phát hiện fixture kiểm thử gọi chuẩn bị phụ kiện lặp, đã kiểm tra lần lặp bị từ chối 409 và chạy lại toàn bộ.
+- Chrome với dữ liệu giả ở 390, 768 và 1440 px đã kiểm tra tạo biến thể, album, sắp ảnh, thử lại, kiểm tra lịch, lập đơn kèm túi, tiền thuê, giặt, sửa, giao nhận, hoàn cọc và báo cáo. Thêm lượt kiểm tra quản lý danh mục, mã tự sinh, tải lại và lọc giá trên 390 px.
+- 60 lượt chụp trang không có lỗi trình duyệt hoặc tràn ngang được bộ kiểm tra ghi nhận. Tổng 90 ảnh trong .local/qa/screenshots/. Các màn hình HR ở trạng thái dữ liệu thử, không thay cho nghiệm thu bảng lương thật.
+- MongoDB QA sau lượt chạy không có ảnh hoặc hàng đợi xóa còn lại, không có dòng trùng theo đơn và loại tiền. Backend biên dịch trả 200 ở /api/readiness và 401 với kho chưa đăng nhập.
+- Render CLI xác nhận Blueprint hợp lệ. Đã kiểm tra cấu hình sinh cho Vercel có rewrite API trước SPA. Nhóm Hobby không phù hợp vận hành thương mại. Thiếu quyền quản lý Atlas và khóa Cloudinary. Chưa deploy, chưa kiểm thử trên hosting. Không dùng dữ liệu thật.
+- Phạm vi còn thiếu gồm xác minh upload thật, camera thiết bị thật, kiểm tra sau sleep của Render, phân quyền runtime Atlas, rà từng endpoint ít dùng và các chính sách chưa duyệt. Giữ chặn giá đúng 300.000đ và nhiều trang phục chính.
+
 # Kiểm tra ảnh và nghiệp vụ ngày 27/12/2026
 
 Nguồn đồng bộ bằng fast-forward đến 770306dc9f402ca6f66e818dddfb9e7880e8e5d5. Không thay đổi ứng dụng thể thao.

@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../app/providers/AuthProvider';
 import { PageTitle, State, useResource } from '../../shared/ui/components';
 import { cash, today, shift, displayDate, type Rental } from '../../../shared/rentals';
-import { state, Summary } from '../rentals/Orders';
+import { Thumbnail } from '../wardrobe/Images';
+import { state, Summary, matchesJob } from '../rentals/Orders';
 import { totals, useLedger } from '../finance/Ledger';
 export default function Dashboard() {
   const auth = useAuth(),
@@ -21,6 +22,10 @@ export default function Dashboard() {
     'Cần giao': pending.filter((o) => o.region === 'LOCAL').length,
     'Gửi tỉnh': pending.filter((o) => o.region !== 'LOCAL').length,
     'Cần chuẩn bị': pending.filter((o) => !o.prepared).length,
+    'Cần giặt': rows.filter((o) => matchesJob(o, 'Cần giặt')).length,
+    'Cần sửa': rows.filter((o) => matchesJob(o, 'Cần sửa')).length,
+    'Chờ hoàn cọc': rows.filter((o) => state(o) === 'Chờ hoàn cọc').length,
+    'Chờ xử lý': rows.filter((o) => state(o) === 'Chờ xử lý').length,
     'Hẹn trả': returns.filter((o) => o.due === now).length,
     'Quá hạn': returns.filter((o) => o.due < now).length,
     ...(l.data
@@ -45,7 +50,15 @@ export default function Dashboard() {
       <State {...r} retry={r.reload}>
         <div className="finance-kpis">
           {Object.entries(metrics).map(([label, value]) => (
-            <Link key={label} to="/orders" className="finance-kpi">
+            <Link
+              key={label}
+              to={
+                label === 'Tiền thuê hôm nay' || label === 'Cọc đang giữ'
+                  ? '/expenses'
+                  : '/orders?job=' + encodeURIComponent(label)
+              }
+              className="finance-kpi"
+            >
               <span>{label}</span>
               <strong>{value}</strong>
             </Link>
@@ -55,10 +68,15 @@ export default function Dashboard() {
           {[now, next].map((d) => {
             const list =
               d === now
-                ? [...pending, ...returns, ...rows.filter((o) => o.state === 'returned')]
-                : rows.filter((o) =>
-                    (o.state === 'reserved' && o.start === next) ||
-                    (o.state === 'out' && o.due === next),
+                ? [
+                    ...pending,
+                    ...returns,
+                    ...rows.filter((o) => o.state === 'returned' || state(o) === 'Chờ xử lý'),
+                  ]
+                : rows.filter(
+                    (o) =>
+                      (o.state === 'reserved' && o.start === next) ||
+                      (o.state === 'out' && o.due === next),
                   );
             return (
               <section key={d} className="panel">
@@ -76,7 +94,15 @@ export default function Dashboard() {
                   <div className="list">
                     {list.map((o) => (
                       <Link key={o._id} to={'/orders?id=' + o._id}>
+                        {o.lines.map((p) => (
+                          <Thumbnail key={p._id} id={p.images[0]} />
+                        ))}
                         <Summary o={o} />
+                        {o.work?.map((w) => (
+                          <small key={w.id}>
+                            {w.label} · {w.doneBy || 'Chưa xong'}
+                          </small>
+                        ))}
                         {state(o)}
                       </Link>
                     ))}

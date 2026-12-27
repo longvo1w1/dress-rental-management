@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { useAuth } from '../../app/providers/AuthProvider';
 import { api } from '../../infrastructure/api';
 import {
@@ -10,6 +10,7 @@ import {
   Pagination,
   useResource,
 } from '../../shared/ui/components';
+import { Money, parseMoney } from '../wardrobe/Categories';
 import { Payment } from '../rentals/NewOrder';
 import { cash, displayDate, type Movement } from '../../../shared/rentals';
 export function useLedger() {
@@ -92,7 +93,7 @@ export default function Ledger() {
             onSave={async (d) => {
               await api('/rental-ledger', {
                 method: 'POST',
-                body: { ...Object.fromEntries(d), _id: id, amount: Number(d.get('amount')) },
+                body: { ...Object.fromEntries(d), _id: id, amount: parseMoney(d.get('amount')) },
               });
               M('');
               r.reload();
@@ -110,7 +111,7 @@ export default function Ledger() {
               </select>
             </label>
             <Field label="Nội dung" name="note" required />
-            <Field label="Số tiền" name="amount" type="number" required />
+            <Money label="Số tiền" name="amount" required />
             <Payment />
           </Form>
         </Modal>

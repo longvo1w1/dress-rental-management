@@ -69,6 +69,10 @@ try {
         value: '1800000',
       }))
         await fill(k, v);
+      await expect(page.locator('[name=price]')).toHaveValue('450.000');
+      await click('+ Thêm size hoặc màu');
+      await page.getByLabel('Size bổ sung').fill('M');
+      await page.getByLabel('Số chiếc').last().fill('2');
       const files = await Promise.all(
         ['jpeg', 'png', 'webp'].map(async (format, index) => ({
           name: 'sample.' + format,
@@ -101,6 +105,7 @@ try {
       const matches = await find();
       expect(matches.length).toBe(1);
       product = matches[0];
+      expect((await api('wardrobe')).filter((p) => p.modelId === product._id)).toHaveLength(3);
       expect(product.images.length).toBe(3);
       if (verify) await verify(product.images);
       for (const id of product.images) {
@@ -131,6 +136,22 @@ try {
       await snap('gallery');
       await click('Đóng');
       await snap('available');
+      await click('Lưới ảnh');
+      await expect(page.locator('.catalog-grid article')).toHaveCount(3);
+      await snap('grid');
+      await click('Lịch');
+      for (const [period, count] of [
+        ['1', 1],
+        ['7', 7],
+        ['month', new Date(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 0).getDate()],
+      ]) {
+        await page.getByLabel('Khoảng lịch').selectOption(period);
+        await expect(page.locator('.rental-calendar tbody tr').first().locator('td')).toHaveCount(
+          count,
+        );
+      }
+      await snap('timeline');
+      await click('Bảng');
       const bag = await api('wardrobe', {
         method: 'POST',
         data: {
@@ -142,11 +163,18 @@ try {
           condition: 'Sẵn sàng',
         },
       });
-      await page.locator('tr').filter({ hasText: code }).getByText('Chọn thuê').click();
+      await page
+        .locator('tr')
+        .filter({ hasText: code + ' ·' })
+        .getByText('Chọn thuê')
+        .click();
       for (const k of ['Ngày mặc', 'Ngày giao', 'Hẹn trả'])
         await page.getByLabel(k, { exact: true }).fill(day);
       await expect(
-        page.locator('label').filter({ hasText: code }).locator('input[type=checkbox]'),
+        page
+          .locator('label')
+          .filter({ hasText: code + ' ·' })
+          .locator('input[type=checkbox]'),
       ).toBeChecked();
       await page
         .locator('label')
@@ -164,7 +192,14 @@ try {
       await click('Đã thu 500.000đ · Xác nhận đơn');
       await expect(page.getByRole('dialog', { name: 'Cần chuẩn bị' })).toBeVisible();
       await snap('prepare');
-      await click('Đã chuẩn bị xong');
+      for (const label of ['Giặt: Giặt lại', 'Sửa: Sửa eo', 'Chuẩn bị phụ kiện']) {
+        await click('Hoàn thành · ' + label);
+        await expect(page.locator('dialog')).toHaveCount(0);
+        if (label !== 'Chuẩn bị phụ kiện') {
+          await page.getByLabel('Tìm đơn').fill(code);
+          await page.locator('tr').filter({ hasText: code }).getByText('Cần chuẩn bị').click();
+        }
+      }
       await page.getByLabel('Tìm đơn').fill(code);
       const row = page.locator('tr').filter({ hasText: code });
       await row.getByText('Chờ giao').click();
@@ -189,7 +224,10 @@ try {
       expect(moves.every((m) => m.amount === 500000)).toBeTruthy();
       await page.goto(base + '/reports', { waitUntil: 'networkidle' });
       await expect(page.getByText('Doanh thu thuê', { exact: true })).toBeVisible();
+      await expect(page.locator('tr').filter({ hasText: code + ' ·' })).toContainText('450.000');
       await snap('reports');
+      await page.goto(base + '/dashboard', { waitUntil: 'networkidle' });
+      await expect(page.getByText('Chờ hoàn cọc', { exact: true }).first()).toBeVisible();
       expect(errors).toEqual([]);
       console.log('E2E shop OK', size);
     } catch (e) {

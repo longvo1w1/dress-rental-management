@@ -1,9 +1,10 @@
 import { useEffect, useState, useRef } from 'react';
 import { Field, Form } from '../../shared/ui/components';
 import { api } from '../../infrastructure/api';
-import { conditions, categories, type Product } from '../../../shared/rentals';
+import { conditions, type Product } from '../../../shared/rentals';
 import { useAuth } from '../../app/providers/AuthProvider';
 
+import { Money, parseMoney, useCategories } from './Categories';
 type Pick = { file: File; url: string; id?: string; error?: string };
 export function ProductEditor({
   item,
@@ -15,6 +16,10 @@ export function ProductEditor({
   lock: (busy: boolean) => void;
 }) {
   const [id] = useState(() => item?._id ?? crypto.randomUUID());
+  const categories = useCategories()
+    .rows.filter((c) => c.active || c.name === item?.category)
+    .map((c) => c.name);
+  const [variants, setVariants] = useState<string[]>([]);
   const [files, setFiles] = useState<Pick[]>([]);
   const [progress, setProgress] = useState('');
   const [saved, setSaved] = useState(false);
@@ -35,14 +40,21 @@ export function ProductEditor({
     setFiles([...files, ...next]);
     input.value = '';
   }
-  async function save(d: FormData) {
+  async function save(d: FormData, only?: string) {
     lock(true);
     try {
       if (!saved) {
         const values = {
           ...Object.fromEntries(d),
-          price: Number(d.get('price')),
-          value: Number(d.get('value')),
+          price: parseMoney(d.get('price')),
+          value: parseMoney(d.get('value')),
+          cost: d.get('cost') ? parseMoney(d.get('cost')) : undefined,
+          quantity: Number(d.get('quantity') || 1),
+          variants: variants.map((k) => ({
+            size: d.get(k + 'size'),
+            color: d.get(k + 'color') || d.get('color'),
+            quantity: Number(d.get(k + 'qty')),
+          })),
         };
         await api(item ? '/wardrobe/' + id : '/wardrobe', {
           method: item ? 'PATCH' : 'POST',
@@ -53,7 +65,7 @@ export function ProductEditor({
       }
       const queue = files.map((f) => ({ ...f }));
       for (const [i, f] of queue.entries()) {
-        if (f.id) continue;
+        if (f.id || (only && f.url !== only)) continue;
         setProgress('Đang tải ảnh ' + (i + 1) + '/' + queue.length);
         try {
           if (
@@ -96,7 +108,12 @@ export function ProductEditor({
     >
       <fieldset disabled={saved}>
         <div className="form-grid">
-          <Field value={item?.code} name="code" label="Mã" required />
+          <Field
+            value={item?.code ?? 'SP-' + id.slice(0, 8).toUpperCase()}
+            name="code"
+            label="Mã"
+            required
+          />
           <Field value={item?.name} name="name" label="Tên sản phẩm" required />
           <label>
             Loại
@@ -108,8 +125,8 @@ export function ProductEditor({
           </label>
           <Field value={item?.size} name="size" label="Size" />
           <Field value={item?.color} name="color" label="Màu" />
-          <Field value={item?.price} name="price" label="Giá thuê" type="number" required />
-          <Field value={item?.value} name="value" label="Giá trị" type="number" required />
+          <Money value={item?.price} name="price" label="Giá thuê (đ)" required />
+          <Money value={item?.value} name="value" label="Giá trị cọc tỉnh (đ)" required />
           <label>
             Tình trạng
             <select defaultValue={item?.condition} name="condition">
@@ -118,8 +135,48 @@ export function ProductEditor({
               ))}
             </select>
           </label>
-          <Field value={item?.note} name="note" label="Ghi chú" />
+          {!item && (
+            <label>
+              Số chiếc
+              <input type="number" min="1" max="100" name="quantity" defaultValue="1" required />
+            </label>
+          )}
         </div>
+        {!item && (
+          <>
+            {variants.map((k) => (
+              <section className="panel form-grid" key={k}>
+                <Field name={k + 'size'} label="Size bổ sung" required />
+                <Field name={k + 'color'} label="Màu khác" />
+                <label>
+                  Số chiếc
+                  <input
+                    name={k + 'qty'}
+                    required
+                    type="number"
+                    defaultValue="1"
+                    min="1"
+                    max="100"
+                  />
+                </label>
+                <button type="button" onClick={() => setVariants(variants.filter((x) => x !== k))}>
+                  Bỏ biến thể
+                </button>
+              </section>
+            ))}
+            <button type="button" onClick={() => setVariants([...variants, crypto.randomUUID()])}>
+              + Thêm size hoặc màu
+            </button>
+          </>
+        )}
+        <details>
+          <summary>Giá nhập, vị trí kho và ghi chú</summary>
+          <div className="form-grid">
+            <Money value={item?.cost} name="cost" label="Giá nhập (đ)" />
+            <Field name="location" label="Vị trí kho" value={item?.location} />
+            <Field value={item?.note} name="note" label="Ghi chú" />
+          </div>
+        </details>
       </fieldset>
       <label>
         Chọn ảnh sản phẩm
@@ -166,6 +223,15 @@ export function ProductEditor({
               }}
             >
               Bỏ ảnh
+            </button>
+          )}
+          {f.error && (
+            <button
+              disabled={!!progress}
+              type="button"
+              onClick={() => void save(new FormData(), f.url).catch(() => setProgress(''))}
+            >
+              Thử lại ảnh này
             </button>
           )}
           {f.error && (

@@ -15,19 +15,50 @@ import {
 } from '../../shared/ui/components';
 import { Payment } from './NewOrder';
 import { Thumbnail, Upload } from '../wardrobe/Images';
-import { cash, displayDate, conditions, today, type Rental } from '../../../shared/rentals';
+import {
+  cash,
+  displayDate,
+  inspectionResults as conditions,
+  pendingDamage,
+  today,
+  type Rental,
+} from '../../../shared/rentals';
+export function matchesJob(o: Rental, job: string) {
+  const now = today(),
+    pending = o.state === 'reserved' && o.start <= now;
+  switch (job) {
+    case 'Cần giao':
+      return pending && o.region === 'LOCAL';
+    case 'Gửi tỉnh':
+      return pending && o.region !== 'LOCAL';
+    case 'Cần chuẩn bị':
+      return pending && !o.prepared;
+    case 'Cần giặt':
+    case 'Cần sửa':
+      return (
+        o.state === 'reserved' &&
+        o.work?.some((w) => !w.doneAt && w.label.startsWith(job === 'Cần giặt' ? 'Giặt' : 'Sửa'))
+      );
+    case 'Hẹn trả':
+      return o.state === 'out' && o.due === now;
+    default:
+      return state(o) === job;
+  }
+}
 export function state(o: Rental) {
-  return o.state === 'reserved'
-    ? o.prepared
-      ? 'Chờ giao'
-      : 'Cần chuẩn bị'
-    : o.state === 'out'
-      ? o.due < today()
-        ? 'Quá hạn'
-        : 'Đang thuê'
-      : o.state === 'returned'
-        ? 'Chờ hoàn cọc'
-        : 'Hoàn tất';
+  return pendingDamage(o)
+    ? 'Chờ xử lý'
+    : o.state === 'reserved'
+      ? o.prepared
+        ? 'Chờ giao'
+        : 'Cần chuẩn bị'
+      : o.state === 'out'
+        ? o.due < today()
+          ? 'Quá hạn'
+          : 'Đang thuê'
+        : o.state === 'returned'
+          ? 'Chờ hoàn cọc'
+          : 'Hoàn tất';
 }
 export function Summary({ o }: { o: Rental }) {
   return (
@@ -35,7 +66,9 @@ export function Summary({ o }: { o: Rental }) {
       <strong>
         {o.fullName} · {o.phone}
       </strong>
-      <small>{o.lines.map((p) => [p.code, p.name, p.size, p.color].filter(Boolean).join(' ')).join(', ')}</small>
+      <small>
+        {o.lines.map((p) => [p.code, p.name, p.size, p.color].filter(Boolean).join(' ')).join(', ')}
+      </small>
       <p>
         {o.region === 'LOCAL'
           ? 'Giao'
@@ -60,17 +93,20 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
   const [show, V] = useState(''),
     reserved = o.state === 'reserved',
     out = o.state === 'out';
-  const action = reserved
-    ? o.prepared
-      ? 'handover'
-      : 'prepare'
-    : out
-      ? 'inspect'
-      : o.state === 'returned'
-        ? 'refund'
-        : '';
+  const action = pendingDamage(o)
+    ? 'resolve'
+    : reserved
+      ? o.prepared
+        ? 'handover'
+        : 'prepare'
+      : out
+        ? 'inspect'
+        : o.state === 'returned'
+          ? 'refund'
+          : '';
   const labels = {
-    prepare: 'Đã chuẩn bị xong',
+    prepare: 'Hoàn thành công việc',
+    resolve: 'Xác nhận đã xử lý',
     handover: o.deposit ? 'Đã thu cọc và giao đủ' : 'Đã giao đủ',
     inspect: 'Hoàn tất kiểm tra',
     refund: 'Xác nhận hoàn cọc',
@@ -105,7 +141,9 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
               reload={photos.reload}
             />
           ))}
-      {out && can('rentals.inspect') && <Upload subject={o._id} kind="damage" label="Ảnh hư hỏng" reload={photos.reload} />}
+      {out && can('rentals.inspect') && (
+        <Upload subject={o._id} kind="damage" label="Ảnh hư hỏng" reload={photos.reload} />
+      )}
       {((reserved && can('rentals.handover')) || (out && can('rentals.inspect'))) && (
         <Upload
           subject={o._id}
@@ -116,7 +154,16 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
       )}
       {photos.data?.map((p) => (
         <div className="actions" key={p._id}>
-          {{ front: 'CCCD trước', back: 'CCCD sau', damage: 'Ảnh hư hỏng', in: 'Ảnh trả', out: 'Ảnh giao' }[p.kind]} ✓
+          {
+            {
+              front: 'CCCD trước',
+              back: 'CCCD sau',
+              damage: 'Ảnh hư hỏng',
+              in: 'Ảnh trả',
+              out: 'Ảnh giao',
+            }[p.kind]
+          }{' '}
+          ✓
           {can(['front', 'back'].includes(p.kind) ? 'rentals.identity' : 'rentals.evidence') && (
             <>
               <button onClick={() => V(show === p._id ? '' : p._id)}>Xem / ẩn</button>
@@ -141,7 +188,53 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
           )}
         </div>
       ))}
-      {action && can('rentals.' + action) ? (
+      {o.work?.map((task) => (
+        <div key={task.id} className="panel">
+          <Thumbnail id={o.lines.find((p) => p._id === task.item)?.images[0]} />
+          <strong>
+            {o.lines.find((p) => p._id === task.item)?.code} · {task.label}
+          </strong>
+          {task.doneAt ? (
+            <p>Đã xong · {task.doneBy}</p>
+          ) : (
+            can('rentals.prepare') && (
+              <Form
+                submit={'Hoàn thành · ' + task.label}
+                onSave={async () => {
+                  await api('/rentals/' + o._id + '/prepare', {
+                    method: 'POST',
+                    body: { task: task.id },
+                  });
+                  reload();
+                }}
+              >
+                <span />
+              </Form>
+            )
+          )}
+        </div>
+      ))}
+      {o.deliveredAt && (
+        <p>
+          Giao · {o.deliveredBy} · {new Date(o.deliveredAt).toLocaleString('vi-VN')}
+        </p>
+      )}
+      {o.receivedAt && (
+        <p>
+          Nhận · {o.receivedBy} · {new Date(o.receivedAt).toLocaleString('vi-VN')}
+        </p>
+      )}
+      {pendingDamage(o) && (
+        <p role="alert">Còn món thiếu hoặc hư hỏng. Cần xử lý trước khi hoàn cọc.</p>
+      )}
+      {o.resolution && (
+        <p>
+          Đã xử lý · {o.resolution} · {o.resolvedBy}
+        </p>
+      )}
+      {action &&
+      action !== 'prepare' &&
+      can('rentals.' + (action === 'resolve' ? 'refund' : action)) ? (
         <Form
           submit={labels[action]}
           disabled={action === 'handover' && o.start !== today()}
@@ -159,10 +252,22 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
             reload();
           }}
         >
+          {action === 'resolve' && (
+            <>
+              <p>{o.lines.map((p) => p.code + ' · ' + o.results?.[p._id]).join(', ')}</p>
+              <Field name="note" label="Cách xử lý" required />
+            </>
+          )}
           {action === 'handover' && o.region !== 'LOCAL' && (
             <>
-              <label>Địa chỉ nhận hàng<input name="address" defaultValue={o.address} maxLength={1000} /></label>
-              <label>Vận chuyển / mã vận đơn<input name="shippingNote" defaultValue={o.shippingNote} maxLength={1000} /></label>
+              <label>
+                Địa chỉ nhận hàng
+                <input name="address" defaultValue={o.address} maxLength={1000} />
+              </label>
+              <label>
+                Vận chuyển / mã vận đơn
+                <input name="shippingNote" defaultValue={o.shippingNote} maxLength={1000} />
+              </label>
             </>
           )}
           {(action === 'handover' || out) && (
@@ -204,7 +309,7 @@ export default function Orders() {
   const auth = useAuth(),
     [params] = useSearchParams(),
     [id, M] = useState(params.get('id') ?? ''),
-    [status, setStatus] = useState(''),
+    [status, setStatus] = useState(params.get('status') ?? ''),
     [search, Q] = useState(''),
     [day, D] = useState(''),
     [page, P] = useState(1),
@@ -213,6 +318,8 @@ export default function Orders() {
     rows =
       r.data?.filter(
         (o) =>
+          (!params.get('customer') || params.get('customer') === o.customerId) &&
+          (!params.get('job') || matchesJob(o, params.get('job')!)) &&
           (!status || state(o) === status) &&
           (!day || (o.start <= day && day <= o.due)) &&
           [o.fullName, o.phone, o.shippingNote, ...o.lines.map((x) => x.code + ' ' + x.name)]
@@ -223,19 +330,43 @@ export default function Orders() {
     selected = r.data?.find((x) => x._id === id);
   return (
     <>
-      <PageTitle title="Lịch thuê trang phục" description="Theo dõi từ khi nhận đơn đến khi hoàn cọc.">
+      <PageTitle
+        title="Lịch thuê trang phục"
+        description="Theo dõi từ khi nhận đơn đến khi hoàn cọc."
+      >
         {auth.hasPermission('rentals.create') && (
           <Link className="button primary" to="/rentals/new">
             Tạo đơn thuê
           </Link>
         )}
       </PageTitle>
+      {(params.has('customer') || params.has('job')) && (
+        <Link className="button" to="/orders">
+          {params.get('job') ?? 'Lịch sử khách hàng'} · Xem tất cả đơn
+        </Link>
+      )}
       <div className="panel form-grid">
         <label>
           Trạng thái
-          <select value={status} onChange={(e) => { setStatus(e.target.value); P(1); }}>
+          <select
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              P(1);
+            }}
+          >
             <option value="">Tất cả</option>
-            {['Cần chuẩn bị', 'Chờ giao', 'Đang thuê', 'Quá hạn', 'Chờ hoàn cọc', 'Hoàn tất'].map((s) => <option key={s}>{s}</option>)}
+            {[
+              'Chờ xử lý',
+              'Cần chuẩn bị',
+              'Chờ giao',
+              'Đang thuê',
+              'Quá hạn',
+              'Chờ hoàn cọc',
+              'Hoàn tất',
+            ].map((s) => (
+              <option key={s}>{s}</option>
+            ))}
           </select>
         </label>
         <label>

@@ -39,3 +39,18 @@ Bộ ảnh đối chiếu chỉ dùng nội bộ. Cần bản tham chiếu đã 
 - Các lượt kiểm thử tạo sản phẩm, khách, bút toán và đơn giả trong database đang chọn. Ảnh sản phẩm được dọn sau lượt chạy. Không chạy với hệ thống production.
 
 Cloudinary chỉ nhận ảnh sản phẩm ở dạng JPEG, PNG hoặc WebP đã xử lý. CCCD, bàn giao, nhận trả và hư hỏng luôn lưu mã hóa trong MongoDB. Không đưa nội dung khóa, URL đã ký, ảnh hoặc database vào Git.
+
+## Kho và lịch thuê
+
+Mỗi chiếc có mã riêng. Khi thêm mẫu, chọn số chiếc của size đầu, sau đó thêm từng size, màu và số lượng. Các chiếc chung modelId dùng ảnh mẫu khi chưa có album riêng. Migration gán modelId bằng mã định danh hiện có cho các bản ghi cũ chưa có trường này. Mỗi lần khởi động chỉ cập nhật các bản ghi còn thiếu.
+
+Quản trị danh mục dùng quyền settings.update. Ngừng danh mục ngăn tạo sản phẩm mới trong nhóm đó. Để ngừng cho thuê một chiếc, chọn trạng thái tương ứng khi không có đơn đang giữ chiếc đó. Tên và giá ở đơn đã thu tiền giữ theo thời điểm tạo.
+
+Tạo đơn yêu cầu xác nhận đã thu tiền và gửi tổng tiền nguyên kèm danh sách mã từng chiếc. Khi giá thay đổi, máy chủ từ chối tổng cũ. Việc giặt, sửa và chuẩn bị phụ kiện được xác nhận riêng. Danh sách kiểm tra từng chiếc là bước cuối trước giao. Khi có món thiếu hoặc hỏng, người có quyền hoàn cọc cần ghi nhận kết quả xử lý trước khi xác nhận hoàn. Không tự khấu trừ phí.
+
+## Triển khai
+
+1. Tạo project Atlas riêng, tài khoản runtime chỉ có readWrite trên dress_rental_production. Giới hạn IP theo dải outbound của service, không mở truy cập toàn mạng. Cần replica set hỗ trợ transaction. Không dùng URI hay database thể thao.
+2. Render Blueprint dùng render.yaml, Node 22, gói Free, health check /api/readiness và không tự deploy khi push. Chỉ triển khai commit đã kiểm tra. Nhập các biến sync=false ở kho bí mật của Render. FRONTEND_URL là origin HTTPS chính xác không có dấu / cuối. RENTAL_IMAGE_KEY là khóa độc lập 32 byte dạng 64 ký tự hex được lưu bền vững. Không thay khóa của database đã có ảnh.
+3. Trên DB trống, dùng BOOTSTRAP_USER và BOOTSTRAP_PASSWORD ngẫu nhiên trong môi trường backend để tạo quản trị đầu tiên. Đổi mật khẩu ở lần đăng nhập đầu, xóa hai biến sau khi khởi tạo. Không seed dữ liệu mẫu. Khởi động chạy kiểm tra công việc lương, thông báo, công việc nội bộ và ảnh chờ xóa. Khi máy chủ ngủ không đảm bảo chạy đúng phút.
+4. Chỉ khi có nhóm Vercel cho phép thương mại và đã kiểm tra tên miền backend thuộc đúng service, chạy `node scripts/vercel-config.mjs <origin-Render-HTTPS>` tại repo. File vercel.json sinh trên máy dùng rewrite API trước SPA. Dùng Vercel CLI từ thư mục này để áp dụng file sinh ra. Không đưa khóa backend vào Vercel. Kiểm tra lại đường dẫn trực tiếp, cookie Secure, refresh, proxy IP và quyền trên môi trường QA riêng trước khi vận hành.

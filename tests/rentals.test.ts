@@ -8,7 +8,7 @@ import { seed } from '../server/seed';
 import { configSchema } from '../server/config';
 import { createApp } from '../server/app';
 import { today, shift } from '../shared/rentals';
-import { rentalStore } from '../server/infrastructure/mongodb/rentals';
+import { rentalStore, initializeRentals } from '../server/infrastructure/mongodb/rentals';
 let db: Database, repl: MongoMemoryReplSet, app: ReturnType<typeof createApp>;
 const password = randomUUID(),
   headers = { Origin: 'http://127.0.0.1:5173', 'X-Requested-With': '79sports' };
@@ -53,13 +53,19 @@ it('reserves once across two users, enforces inspection, image permissions and s
   const a = await agent('admin'),
     b = await agent('desk'),
     day = today();
-  const post = (path: string, body: object, actor = a) =>
-    actor
+  const prices = new Map<string, number>();
+  const post = (path: string, body: object, actor = a) => {
+    if (path === 'rentals') {
+      const items = (body as { items: string[] }).items;
+      body = { paid: true, total: items.reduce((sum, id) => sum + prices.get(id)!, 0), ...body };
+    }
+    return actor
       .post('/api/' + path)
       .set(headers)
       .send(body);
-  const add = async (price: number, category = 'Váy') =>
-    (
+  };
+  const add = async (price: number, category = 'Váy') => {
+    const id = (
       await post('wardrobe', {
         price,
         category,
@@ -69,6 +75,9 @@ it('reserves once across two users, enforces inspection, image permissions and s
         value: 1500000,
       }).expect(200)
     ).body._id;
+    prices.set(id, price);
+    return id;
+  };
   const image = await sharp({ create: { width: 20, height: 40, channels: 3, background: 'red' } })
     .png()
     .toBuffer();
@@ -140,6 +149,7 @@ it('reserves once across two users, enforces inspection, image permissions and s
   expect(o).toMatchObject({ amount: 370000, identity: true, deposit: 0 });
   const hand = { results: { [low]: 'OK', [bag]: 'OK' } },
     path = 'rentals/' + o._id + '/';
+  await post(path + 'prepare', { task: o.work[0].id }).expect(200);
   await post(path + 'handover', hand).expect(409);
   vi.stubEnv('CLOUDINARY_CLOUD_NAME', 'shop-test');
   vi.stubEnv('CLOUDINARY_API_KEY', 'mock-key');
@@ -177,6 +187,7 @@ it('reserves once across two users, enforces inspection, image permissions and s
   await b.get('/api/rental-images/' + cover).expect(200);
   expect(cloud).toHaveBeenCalledTimes(3);
   const front = await photo(o._id, 'front');
+  await post(path + 'prepare', { task: o.work[0].id }).expect(409);
   await post(path + 'handover', hand).expect(409);
   await photo(o._id, 'back');
   await b.get('/api/rental-images/' + front).expect(403);
@@ -203,7 +214,11 @@ it('reserves once across two users, enforces inspection, image permissions and s
   await post('rentals', { ...premium, alteration: 'Sửa eo', wash: 'Giặt lại' }).expect(200);
   const delivery = { method: 'TRANSFER', results: { [high]: 'OK' } };
   await post(p + 'handover', delivery).expect(409);
-  await post(p + 'prepare', {}).expect(200);
+  await post(p + 'prepare', {}).expect(409);
+  const first = await post(p + 'prepare', { task: high + '-0' }).expect(200);
+  expect(first.body.prepared).toBe(false);
+  await post(p + 'handover', delivery).expect(409);
+  await post(p + 'prepare', { task: high + '-1' }).expect(200);
   await post(p + 'handover', delivery).expect(200);
   await post(p + 'handover', delivery).expect(409);
   await post(p + 'refund', delivery).expect(409);
@@ -318,4 +333,150 @@ it('retries cleanup after a failed remote delete and refuses foreign branch imag
   await cleanImages(db, _id);
   expect(await queue.findOne({ _id })).toBeNull();
   expect(fetchMock).toHaveBeenCalledTimes(2);
+});
+
+it('creates independent variants, protects the full interval and blocks unresolved refunds', async () => {
+  const a = await agent('admin');
+  const post = (path: string, data: object) =>
+    a
+      .post('/api/' + path)
+      .set(headers)
+      .send(data);
+  const id = randomUUID(),
+    category = 'QA-' + id.slice(0, 6);
+  const created = await post('wardrobe/categories', {
+    name: category,
+    main: true,
+    active: true,
+  }).expect(200);
+  const data = {
+    id,
+    category,
+    name: 'Helen',
+    price: 410000,
+    cost: 700000,
+    value: 1300000,
+    condition: 'Sẵn sàng',
+    size: 'S',
+    color: 'Đỏ',
+    quantity: 2,
+    variants: [
+      { size: 'M', color: 'Đỏ', quantity: 3 },
+      { size: 'L', quantity: 1 },
+    ],
+  };
+  await post('wardrobe', data).expect(200);
+  await post('wardrobe', data).expect(200);
+  const store = rentalStore(db);
+  const all = await store.products.find({ modelId: id }).toArray();
+  expect(all).toHaveLength(6);
+  const m = all.filter((p) => p.size === 'M');
+  expect(m).toHaveLength(3);
+  const first = m[0]._id,
+    day = today();
+  const order = {
+    id: randomUUID(),
+    items: [first],
+    start: day,
+    wear: shift(day, 1),
+    due: shift(day, 3),
+    phone: '0900000000',
+    fullName: 'Khách QA',
+    channel: 'Online',
+    region: 'LOCAL',
+    method: 'CASH',
+    total: 410000,
+    paid: true,
+  };
+  await post('rentals', { ...order, paid: false }).expect(409);
+  await post('rentals', { ...order, total: 1 }).expect(409);
+  expect(await store.ledger.countDocuments({ order: order.id })).toBe(0);
+  await post('rentals', order).expect(200);
+  await post('rentals', { ...order, id: randomUUID(), wear: order.due, start: order.due }).expect(
+    409,
+  );
+  const free = await a.get('/api/wardrobe?start=' + day + '&due=' + order.due).expect(200);
+  expect(
+    free.body.filter((p: { modelId: string; size: string }) => p.modelId === id && p.size === 'M'),
+  ).toHaveLength(2);
+  const path = 'rentals/' + order.id + '/';
+  await post(path + 'handover', { method: 'CASH', results: { [first]: 'OK' } }).expect(200);
+  await a
+    .patch('/api/wardrobe/' + first)
+    .set(headers)
+    .send({ condition: 'Đang giặt' })
+    .expect(409);
+  await post(path + 'inspect', { results: { [first]: 'Hư hỏng' } }).expect(200);
+  await post(path + 'refund', { method: 'CASH' }).expect(409);
+  await post(path + 'resolve', { note: 'Đã xử lý' }).expect(200);
+  await post(path + 'refund', { method: 'CASH' }).expect(200);
+  await post('wardrobe/categories', {
+    ...created.body,
+    name: category + 'X',
+    active: false,
+  }).expect(200);
+  await post('wardrobe', { ...data, id: randomUUID(), category: category + 'X' }).expect(409);
+  expect((await store.orders.findOne({ _id: order.id }))?.lines[0].category).toBe(category);
+});
+
+it('replays model migration safely and preserves future reservations across condition edits', async () => {
+  const a = await agent('admin');
+  const post = (path: string, data: object) =>
+    a
+      .post('/api/' + path)
+      .set(headers)
+      .send(data);
+  const id = randomUUID(),
+    code = 'OLD-' + id.slice(0, 6);
+  const fields = {
+    id,
+    code,
+    category: 'Váy',
+    name: 'Váy QA',
+    price: 420000,
+    cost: 120000,
+    value: 1100000,
+    condition: 'Sẵn sàng',
+  };
+  await post('wardrobe', { ...fields, price: 1.5 }).expect(400);
+  await post('wardrobe', fields).expect(200);
+  const { products, ledger } = rentalStore(db);
+  await products.updateOne({ _id: id }, { $unset: { modelId: '' } });
+  await initializeRentals(db);
+  await initializeRentals(db);
+  expect((await products.findOne({ _id: id }))?.modelId).toBe(id);
+  const day = today(),
+    next = shift(day, 7);
+  const data = {
+    id: randomUUID(),
+    items: [id],
+    start: next,
+    wear: next,
+    due: next,
+    phone: '0900000000',
+    fullName: 'Khách QA',
+    channel: 'Tại cửa hàng',
+    region: 'LOCAL',
+    method: 'TRANSFER',
+    total: 420000,
+    paid: true,
+  };
+  const sent = await Promise.all([post('rentals', data), post('rentals', data)]);
+  expect(sent.map((x) => x.status).sort()).toEqual([200, 409]);
+  expect(await ledger.countDocuments({ order: data.id })).toBe(1);
+  const change = (condition: string) =>
+    a
+      .patch('/api/wardrobe/' + id)
+      .set(headers)
+      .send({ condition });
+  await change('Ngừng cho thuê').expect(409);
+  await change('Đang giặt').expect(200);
+  const available = async (d: string) =>
+    (await a.get('/api/wardrobe?start=' + d + '&due=' + d).expect(200)).body.some(
+      (p: { _id: string }) => p._id === id,
+    );
+  expect(await available(day)).toBe(false);
+  await change('Sẵn sàng').expect(200);
+  expect(await available(day)).toBe(true);
+  expect(await available(next)).toBe(false);
 });

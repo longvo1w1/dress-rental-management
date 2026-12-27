@@ -2,7 +2,14 @@ import type { Database } from '../../db.js';
 import type { Product, Rental, Movement } from '../../../shared/rentals.js';
 import type { Binary, ClientSession } from 'mongodb';
 import { today } from '../../../shared/rentals.js';
-type Photo = { _id: string; branchId: string; subject: string; kind: string; bytes?: Binary; asset?: import('../../modules/rentals/cloudinary.js').Asset };
+type Photo = {
+  _id: string;
+  branchId: string;
+  subject: string;
+  kind: string;
+  bytes?: Binary;
+  asset?: import('../../modules/rentals/cloudinary.js').Asset;
+};
 export function rentalStore(db: Database) {
   const products = db.db.collection<Product>('wardrobe'),
     orders = db.db.collection<Rental>('rentals'),
@@ -29,6 +36,8 @@ export function rentalStore(db: Database) {
 export async function initializeRentals(db: Database) {
   const { products, orders, ledger, photos } = rentalStore(db);
   await products.createIndex({ branchId: 1, code: 1 }, { unique: true });
+  await products.updateMany({ modelId: { $exists: false } }, [{ $set: { modelId: '$_id' } }]);
+  await products.createIndex({ branchId: 1, modelId: 1, size: 1, color: 1 });
   await orders.createIndex({ branchId: 1, items: 1, state: 1, start: 1, due: 1 });
   await ledger.createIndex(
     { order: 1, kind: 1 },

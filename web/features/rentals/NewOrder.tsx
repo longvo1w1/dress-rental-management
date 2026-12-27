@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../../infrastructure/api';
 import { useAuth } from '../../app/providers/AuthProvider';
@@ -6,7 +6,6 @@ import { PageTitle, Field, Form, State, useResource } from '../../shared/ui/comp
 import { Thumbnail } from '../wardrobe/Images';
 import {
   cash,
-  categories,
   matchesProduct,
   isGarment,
   date,
@@ -16,6 +15,7 @@ import {
   today,
   type Product,
 } from '../../../shared/rentals';
+import { useCategories } from '../wardrobe/Categories';
 export function Payment() {
   return (
     <label>
@@ -28,20 +28,21 @@ export function Payment() {
   );
 }
 export default function NewOrder() {
+  const categories = useCategories().rows.map((c) => c.name);
   const auth = useAuth(),
     [params] = useSearchParams(),
     go = useNavigate(),
     [id] = useState(() => crypto.randomUUID());
   const [wear, W] = useState(params.get('wear') || ''),
     [region, R] = useState('LOCAL'),
-    [pickup, S] = useState(''),
-    [due, D] = useState(''),
+    [pickup, S] = useState(params.get('start') || ''),
+    [due, D] = useState(params.get('due') || ''),
     [search, Q] = useState(''),
     [category, setCategory] = useState(''),
     [size, setSize] = useState(''),
     [items, I] = useState<string[]>(params.getAll('item')),
     [name, N] = useState(''),
-    [phone, F] = useState('');
+    [phone, F] = useState(params.get('phone') ?? '');
   const start =
     region === 'LOCAL' ? pickup : date.safeParse(wear).success ? dispatch(wear, region) : '';
   const r = useResource<Product[]>(
@@ -84,6 +85,8 @@ export default function NewOrder() {
                 ...Object.fromEntries(d),
                 id,
                 items,
+                paid: true,
+                total: selected.reduce((n, p) => n + p.price, 0),
                 wear,
                 region,
                 start,
@@ -149,23 +152,31 @@ export default function NewOrder() {
                   <Field name="shippingNote" label="Đơn vị vận chuyển, mã vận đơn hoặc ghi chú" />
                 </div>
               )}
-              {start && start < today() && <p>Đã qua ngày giao hoặc gửi hàng. Vui lòng kiểm tra ngày mặc.</p>}
+              {start && start < today() && (
+                <p>Đã qua ngày giao hoặc gửi hàng. Vui lòng kiểm tra ngày mặc.</p>
+              )}
               <div className="form-grid">
-              <label>
-                Tìm trang phục và phụ kiện
-                <input type="search" value={search} onChange={(e) => Q(e.target.value)} />
-              </label>
-              <label>
-                Loại sản phẩm
-                <select value={category} onChange={(e) => setCategory(e.target.value)}>
-                  <option value="">Tất cả</option>
-                  {categories.map((c) => <option key={c}>{c}</option>)}
-                </select>
-              </label>
-              <label>
-                Size
-                <input value={size} onChange={(e) => setSize(e.target.value)} placeholder="M, XL, 38…" />
-              </label>
+                <label>
+                  Tìm trang phục và phụ kiện
+                  <input type="search" value={search} onChange={(e) => Q(e.target.value)} />
+                </label>
+                <label>
+                  Loại sản phẩm
+                  <select value={category} onChange={(e) => setCategory(e.target.value)}>
+                    <option value="">Tất cả</option>
+                    {categories.map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Size
+                  <input
+                    value={size}
+                    onChange={(e) => setSize(e.target.value)}
+                    placeholder="M, XL, 38…"
+                  />
+                </label>
               </div>
               {selected.length > 0 && (
                 <div>
@@ -173,7 +184,9 @@ export default function NewOrder() {
                   {selected.map((p) => (
                     <p key={p._id}>
                       {p.code} · {p.name} {p.size} {p.color} · {cash(p.price)}{' '}
-                      <button type="button" onClick={() => I(items.filter((x) => x !== p._id))}>Bỏ</button>
+                      <button type="button" onClick={() => I(items.filter((x) => x !== p._id))}>
+                        Bỏ
+                      </button>
                     </p>
                   ))}
                 </div>
@@ -186,26 +199,49 @@ export default function NewOrder() {
               >
                 <div className="form-grid">
                   {visible.map((p) => (
-                      <label className="panel" key={p._id}>
-                        <Thumbnail id={p.images[0]} />
-                        <input
-                          type="checkbox"
-                          checked={items.includes(p._id)}
-                          onChange={(e) =>
-                            I(
-                              e.target.checked
-                                ? [...(isGarment(p) ? items.filter((x) => !garments.some((g) => g._id === x)) : items), p._id]
-                                : items.filter((x) => x !== p._id),
+                    <label className="panel" key={p._id}>
+                      <Thumbnail id={p.images[0] ?? p.modelImages?.[0]} />
+                      <input
+                        type="checkbox"
+                        checked={items.includes(p._id)}
+                        onChange={(e) => {
+                          if (
+                            e.target.checked &&
+                            isGarment(p) &&
+                            garments.length &&
+                            !confirm(
+                              'Thay ' +
+                                garments[0].code +
+                                ' bằng ' +
+                                p.code +
+                                '? Phụ kiện được giữ nguyên.',
                             )
-                          }
-                        />
-                        {p.code} · {p.name} {p.size} {p.color} · {cash(p.price)}
-                      </label>
-                    ))}
+                          )
+                            return;
+                          I(
+                            e.target.checked
+                              ? [
+                                  ...(isGarment(p)
+                                    ? items.filter((x) => !garments.some((g) => g._id === x))
+                                    : items),
+                                  p._id,
+                                ]
+                              : items.filter((x) => x !== p._id),
+                          );
+                        }}
+                      />
+                      {p.code} · {p.name} {p.size} {p.color} · {cash(p.price)}
+                    </label>
+                  ))}
                 </div>
               </State>
               {items.length !== selected.length && (
-                <button type="button" onClick={() => I(selected.map((p) => p._id))}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (confirm('Bỏ các món không còn trống?')) I(selected.map((p) => p._id));
+                  }}
+                >
                   Lịch thay đổi · Bỏ món không còn trống
                 </button>
               )}
@@ -213,7 +249,8 @@ export default function NewOrder() {
                 {rule
                   ? rule.identity
                     ? 'Cần ảnh hai mặt CCCD trước khi giao'
-                    : (region === 'LOCAL' ? 'Cọc lúc giao ' : 'Cọc ngày gửi hàng ') + cash(rule.deposit)
+                    : (region === 'LOCAL' ? 'Cọc lúc giao ' : 'Cọc ngày gửi hàng ') +
+                      cash(rule.deposit)
                   : garments.length === 1
                     ? 'Giá thuê đúng 300.000đ đang chờ xác nhận chính sách.'
                     : 'Chọn một trang phục chính hoặc một bộ. Chọn mẫu khác để đổi, vẫn giữ phụ kiện.'}

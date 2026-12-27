@@ -13,3 +13,6 @@ playwright-report/
 .local/
 logs/
 artifacts/
+
+.vercel/
+vercel.json

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate,Link } from 'react-router-dom';
 import { api, HttpError } from "../../infrastructure/api";
 import { useAuth } from "../../app/providers/AuthProvider";
 import {
@@ -137,6 +137,7 @@ export default function Customers() {
                   </td>
                   <td>
                     <button onClick={() => setQuick(c._id)}>Hồ sơ</button>
+{auth.hasPermission('rentals.view')&&<Link className="button" to={'/orders?customer='+c._id}>Lịch sử thuê</Link>}
                   </td>
                 </tr>
               ))}
