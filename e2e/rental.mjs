@@ -43,6 +43,9 @@ try {
   });
   await expect(page.locator('dialog img')).toBeVisible();
   await click('Đóng');
+  await page.getByRole('button', { name: 'Quản lý ảnh ' + code, exact: true }).click();
+  await expect(page.locator('dialog img')).toBeVisible();
+  await click('Đóng');
   await page.locator('tr').filter({ hasText: code }).getByText('Chọn thuê').click();
   for (const k of ['Ngày mặc', 'Ngày giao', 'Hẹn trả'])
     await page.getByLabel(k, { exact: true }).fill(day);

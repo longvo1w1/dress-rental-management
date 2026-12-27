@@ -23,6 +23,7 @@ export default function Wardrobe() {
     [size, setSize] = useState(''),
     [condition, setCondition] = useState(''),
     [day, D] = useState(''),
+    [missingOnly, setMissingOnly] = useState(false),
     [page, P] = useState(1),
     [modal, M] = useState(''),
     toast = useToast();
@@ -32,8 +33,10 @@ export default function Wardrobe() {
   );
   const rows =
       r.data?.filter((p) =>
+        (!missingOnly || !p.images.length) &&
         matchesProduct(p, search, category, size) && (!condition || p.condition === condition),
       ) ?? [],
+    currentPage = Math.min(page, Math.max(1, Math.ceil(rows.length / 20))),
     selected = r.data?.find((p) => p._id === modal);
   async function update(path: string, method: string, body?: unknown) {
     try {
@@ -100,6 +103,13 @@ export default function Wardrobe() {
             }}
           />
         </label>
+        <label>
+          <input type="checkbox" checked={missingOnly} onChange={(e) => {
+            setMissingOnly(e.target.checked);
+            P(1);
+          }} />
+          Chỉ hiện sản phẩm chưa có ảnh
+        </label>
       </section>
       <State {...r} retry={r.reload} empty={!rows.length}>
         <div className="table-wrap">
@@ -114,10 +124,17 @@ export default function Wardrobe() {
               </tr>
             </thead>
             <tbody>
-              {rows.slice((page - 1) * 20, page * 20).map((p) => (
+              {rows.slice((currentPage - 1) * 20, currentPage * 20).map((p) => (
                 <tr key={p._id}>
                   <td>
-                    <Thumbnail id={p.images[0]} />
+                    {edit ? (
+                      <button type="button" onClick={() => M(p._id)}
+                        aria-label={(p.images.length ? 'Quản lý ảnh ' : 'Thêm ảnh ') + p.code}>
+                        {p.images.length ? (
+                          <><Thumbnail id={p.images[0]} /><small>{p.images.length} ảnh</small></>
+                        ) : '+ Thêm ảnh'}
+                      </button>
+                    ) : p.images.length ? <Thumbnail id={p.images[0]} /> : 'Chưa có ảnh'}
                   </td>
                   <td>
                     <button onClick={() => M(p._id)}>
@@ -142,7 +159,7 @@ export default function Wardrobe() {
           </table>
         </div>
       </State>
-      <Pagination page={page} total={rows.length} setPage={P} />
+      <Pagination page={currentPage} total={rows.length} setPage={P} />
       {modal === 'new' && (
         <Modal title="Thêm sản phẩm" close={() => M('')}>
           <Form
@@ -162,6 +179,7 @@ export default function Wardrobe() {
               setCondition('');
               setCategory('');
               P(1);
+              setMissingOnly(false);
               M(row._id);
               r.reload();
             }}
@@ -201,7 +219,8 @@ export default function Wardrobe() {
           </p>
           {edit && (
             <>
-              <Upload subject={selected._id} kind="product" label="Thêm ảnh" reload={r.reload} />
+              <Upload key={selected._id} subject={selected._id} kind="product" label="Thêm ảnh trang phục hoặc phụ kiện" reload={r.reload} />
+              <small>Chọn nhiều ảnh cùng lúc. Ảnh đầu tiên là ảnh đại diện.</small>
               <label>
                 Tình trạng
                 <select
@@ -222,10 +241,13 @@ export default function Wardrobe() {
               <Thumbnail id={id} />
               {edit && (
                 <>
-                  <button onClick={() => void update('/wardrobe/' + modal, 'PATCH', { cover: id })}>
+                  <button disabled={i === 0} onClick={() => void update('/wardrobe/' + modal, 'PATCH', { cover: id })}>
                     {i ? 'Đưa lên đầu' : 'Ảnh đại diện'}
                   </button>
-                  <button onClick={() => void update('/rental-images/' + id, 'DELETE')}>
+                  <button onClick={() => {
+                    if (confirm('Xóa ảnh này khỏi ' + selected.code + '?'))
+                      void update('/rental-images/' + id, 'DELETE');
+                  }}>
                     Xóa ảnh
                   </button>
                 </>

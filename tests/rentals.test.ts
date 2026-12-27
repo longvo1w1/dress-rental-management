@@ -81,7 +81,17 @@ it('reserves once across two users, enforces inspection, image permissions and s
     high = await add(450000),
     bag = await add(120000, 'Túi');
   const cover = await photo(low, 'product');
-  await b.get('/api/rental-images/' + cover).expect(200);
+  await b.get('/api/rental-images/' + cover).expect('Content-Type', /image\/jpeg/).expect(200);
+  const uploadPath = '/api/rental-images/' + low + '/product';
+  await request(app).post(uploadPath).set(headers).type('image/png').send(image).expect(401);
+  await a.post(uploadPath).set(headers).type('image/jpeg').send(image).expect(409);
+  await a.post(uploadPath).set(headers).type('image/png').send(Buffer.from('invalid')).expect(409);
+  const { body: { _id: second } } = await b.post(uploadPath).set(headers)
+    .type('image/png').send(image).expect(200);
+  await a.patch('/api/wardrobe/' + low).set(headers).send({ cover: second }).expect(200);
+  expect((await rentalStore(db).products.findOne({ _id: low }))?.images).toEqual([second, cover]);
+  await a.delete('/api/rental-images/' + second).set(headers).expect(200);
+  expect((await rentalStore(db).products.findOne({ _id: low }))?.images).toEqual([cover]);
   const order = (items: string[]) => ({
     id: randomUUID(),
     items,

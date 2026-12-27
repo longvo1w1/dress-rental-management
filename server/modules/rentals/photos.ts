@@ -28,13 +28,22 @@ export function registerImages(app: Express, db: Database, core: Core) {
   );
   app.post(
     '/api/rental-images/:id/:kind',
+    (req, res, next) => {
+      const permission = req.params.kind === 'product' ? 'catalog' :
+        req.params.kind === 'in' ? 'inspect' : 'handover';
+      core.guard('rentals.' + permission)(req, res, next);
+    },
     express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '8mb' }),
     async (req, res) => {
       const subject = z.uuid().parse(req.params.id),
         kind = z.enum(['product', 'front', 'back', 'out', 'in']).parse(req.params.kind);
       const perm = kind === 'product' ? 'catalog' : kind === 'in' ? 'inspect' : 'handover';
-      ensure(Buffer.isBuffer(req.body));
-      const data = await sharp(req.body, { limitInputPixels: 25000000 })
+      ensure(Buffer.isBuffer(req.body) && req.body.length, 'Chọn ảnh JPG, PNG hoặc WebP.');
+      const image = sharp(req.body, { limitInputPixels: 25000000 });
+      const metadata = await image.metadata().catch(() => null);
+      ensure(metadata && req.is('image/' + metadata.format) &&
+        ['jpeg', 'png', 'webp'].includes(metadata.format), 'Định dạng ảnh không hợp lệ.');
+      const data = await image
         .rotate()
         .resize(1800, 1800, { fit: 'inside', withoutEnlargement: true })
         .jpeg({ quality: 88 })
