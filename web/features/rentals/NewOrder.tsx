@@ -3,7 +3,7 @@ import { duration } from '../../../shared/pricing/duration';
 import type { Config } from '../../../shared/pricing/config';
 import { useQuote, Breakdown, type Offer } from './Pricing';
 import type { Choice } from '../../../shared/pricing/types';
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../../infrastructure/api';
 import { useAuth } from '../../app/providers/AuthProvider';
@@ -65,6 +65,13 @@ export default function NewOrder() {
     wear ? '/wardrobe?start=' + (start || wear) + '&due=' + (due || wear) : '',
     auth.user?.activeBranch,
   );
+  const refreshStock = useEffectEvent(() => r.reload());
+  useEffect(() => {
+    if (!wear) return;
+    const refresh = () => refreshStock();
+    window.addEventListener('focus', refresh);
+    return () => window.removeEventListener('focus', refresh);
+  }, [wear]);
   const [code, setCode] = useState(''),
     [choice, choose] = useState<Choice>('NONE');
   const input = {
@@ -85,8 +92,9 @@ export default function NewOrder() {
   );
   const q = offer.data,
     rule = q?.rule;
-  const selected = r.data?.filter((p) => items.includes(p._id)) ?? [],
-    visible = r.data?.filter((p) => matchesProduct(p, search, category, size)) ?? [];
+  const ready = r.data?.filter((p) => p.condition === 'Sẵn sàng') ?? [];
+  const selected = ready.filter((p) => items.includes(p._id)),
+    visible = ready.filter((p) => matchesProduct(p, search, category, size));
   const matches = useResource<
     { _id: string; customerCode: string; fullName: string; phone: string }[]
   >(

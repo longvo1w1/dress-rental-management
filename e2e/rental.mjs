@@ -150,9 +150,16 @@ try {
       await snap('gallery');
       await click('Đóng');
       await snap('available');
+      const productRow = page.locator('tbody tr').filter({ hasText: code + ' ·' });
+      await productRow.locator('td').nth(2).click();
+      await expect(gallery).toBeVisible();
+      await click('Đóng');
       await click('Lưới ảnh');
       await expect(page.locator('.catalog-grid article')).toHaveCount(3);
       await snap('grid');
+      await page.locator('.catalog-grid article h3').first().click();
+      await expect(gallery).toBeVisible();
+      await click('Đóng');
       await expect(page.locator('.catalog-modes')).not.toContainText('Lịch');
       await page.goto(base + '/orders');
       await click('Lịch thuê');
@@ -206,6 +213,16 @@ try {
         .filter({ hasText: bag.code })
         .locator('input[type=checkbox]')
         .check();
+      const variant = (await api('wardrobe')).find(
+        (p) => p.modelId === product._id && p._id !== product._id,
+      );
+      const tile = page.locator('.cv-items label').filter({ hasText: variant.code });
+      await expect(tile).toBeVisible();
+      for (const condition of ['Đang sửa', 'Ngừng cho thuê', 'Sẵn sàng']) {
+        await api('wardrobe/' + variant._id, { method: 'PATCH', data: { condition } });
+        await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+        await expect(tile).toHaveCount(condition === 'Sẵn sàng' ? 1 : 0);
+      }
       await fill('alteration', 'Sửa eo');
       await fill('wash', 'Giặt lại');
       await page

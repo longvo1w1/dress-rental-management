@@ -117,3 +117,12 @@
 #root .item-info summary{cursor:pointer;font-weight:600}
 #root .item-info button.primary{display:flex;gap:10px;align-items:center;justify-content:center;min-height:46px;font-size:14px}
 @media(max-width:740px){#root .item-detail .item-content{grid-template-columns:minmax(0,1fr);padding:16px;gap:18px}#root .item-detail .modal-head{padding:16px}#root .item-detail .modal-head h2{font-size:18px}#root .item-detail .item-stage{height:32svh;min-height:210px}#root .item-prices strong{font-size:16px}}
+
+#root .product-surface, #root .cv-items label.panel { cursor: pointer; }
+#root main .catalog-grid article.product-surface:is(:hover,:focus-within) {
+  border-color: #83aea6;
+  box-shadow: 0 5px 18px #123f3614;
+}
+#root .wardrobe-table tr.product-surface:is(:hover,:focus-within) > td {
+  background-color: #f0f8f6;
+}

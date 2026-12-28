@@ -98,6 +98,43 @@ it('reserves once across two users, enforces inspection, image permissions and s
     .get('/api/rental-images/' + cover)
     .expect('Content-Type', /image\/jpeg/)
     .expect(200);
+  const model = (
+    await post('wardrobe', {
+      price: 350000,
+      category: 'Váy',
+      condition: 'Sẵn sàng',
+      name: 'Ảnh mẫu',
+      code: randomUUID(),
+      value: 900000,
+      quantity: 2,
+    }).expect(200)
+  ).body;
+  const modelCover = await photo(model._id, 'product');
+  const family = async (path: string) =>
+    (await a.get('/api/wardrobe' + path).expect(200)).body.filter(
+      (p: { modelId: string }) => p.modelId === model._id,
+    );
+  const dates = '?start=' + day + '&due=' + day;
+  for (const condition of ['Đang sửa', 'Ngừng cho thuê', 'Chờ sửa']) {
+    await a
+      .patch('/api/wardrobe/' + model._id)
+      .set(headers)
+      .send({ condition })
+      .expect(200);
+    const stock = await family('');
+    expect(stock).toHaveLength(2);
+    expect(stock[1].modelImages).toEqual([modelCover]);
+    const available = await family(dates);
+    expect(available).toHaveLength(1);
+    expect(available[0].condition).toBe('Sẵn sàng');
+    expect(available[0].modelImages).toBeUndefined();
+  }
+  await a
+    .patch('/api/wardrobe/' + model._id)
+    .set(headers)
+    .send({ condition: 'Sẵn sàng' })
+    .expect(200);
+  expect((await family(dates))[1].modelImages).toEqual([modelCover]);
   const uploadPath = '/api/rental-images/' + low + '/product';
   await a.post(uploadPath).set(headers).type('image/png').send(Buffer.alloc(8388609)).expect(413);
   const thumb = await b.get('/api/rental-images/' + cover + '?w=96').expect(200);

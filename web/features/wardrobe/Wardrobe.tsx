@@ -24,7 +24,13 @@ import {
 import { Thumbnail } from './Images';
 import './wardrobe.css';
 import { useCategories, CategoryManager } from './Categories';
-import { availability, album, ProductHistory, ProductCard } from './Availability';
+import {
+  availability,
+  album,
+  ProductHistory,
+  ProductCard,
+  openProductFromSurface,
+} from './Availability';
 import { ProductEditor } from './ProductEditor';
 export default function Wardrobe() {
   const cats = useCategories(),
@@ -371,7 +377,11 @@ export default function Wardrobe() {
               </thead>
               <tbody>
                 {rows.slice((currentPage - 1) * 20, currentPage * 20).map((p) => (
-                  <tr key={p._id}>
+                  <tr
+                    key={p._id}
+                    className="product-surface"
+                    onClick={(e) => openProductFromSurface(e.target, () => M(p._id))}
+                  >
                     <td>
                       {edit ? (
                         <button

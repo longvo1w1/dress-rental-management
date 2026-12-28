@@ -50,6 +50,10 @@ export function ProductHistory({ p, orders }: { p: Product; orders: Rental[] }) 
     </details>
   );
 }
+export function openProductFromSurface(target: EventTarget, open: () => void) {
+  if (target instanceof Element && !target.closest('button, a, input, select, textarea, label'))
+    open();
+}
 export function ProductCard({
   p,
   open,
@@ -65,7 +69,10 @@ export function ProductCard({
 }) {
   const can = useAuth().hasPermission('rentals.create');
   return (
-    <article className="panel">
+    <article
+      className="panel product-surface"
+      onClick={(e) => openProductFromSurface(e.target, open)}
+    >
       <button aria-label={'Xem ' + p.code} className="catalog-photo" onClick={open}>
         {album(p).length ? <Thumbnail id={album(p)[0]} /> : 'Chưa có ảnh'}
       </button>
