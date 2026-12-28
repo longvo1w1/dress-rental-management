@@ -1,50 +1,34 @@
-# RENT BY CHOUVIE — nghiệm thu tính giá
+# Nghiệm thu giá thuê · 28/12/2026
 
-Mốc so sánh `0cadb3d5de10314139ac97e8070e165627eb7b08`. Chỉ kiểm thử trên dữ liệu giả. Chưa phê duyệt triển khai production.
+Nhánh `feat/chouvie-premium-saas` từ `281cd872df7f5e85abd783c102397940be08a6b8`. Commit nghiệp vụ `1288a3b`, giao diện và E2E `a1fbc78`. [PR #4](https://github.com/longvo1w1/dress-rental-management/pull/4).
 
-## Chạy lại
+[Đối chiếu 19/19 quy tắc và ví dụ](pricing-policies.md) · [Hướng dẫn quản trị](pricing-policy-admin-guide.md)
 
-`npm run dev -- --pricing` mở http://127.0.0.1:5177 với API 4104, MongoDB replica set trên loopback 27985 và database pricing_preview. Ảnh dùng MongoDB. Không dùng biến Cloudinary của cửa hàng. Đăng nhập bằng tài khoản QA của máy. URL này chỉ truy cập được trên máy chạy preview.
+## Kết quả trên QA độc lập
 
-Chạy `npm run lint`, `npm run typecheck`, `npm run build`, `npm test`. Để chạy riêng nhóm giá và API dùng `npm test -- tests/pricing.test.ts tests/rentals.test.ts`. Khi preview đang chạy, lần lượt chạy `npm run test:e2e -- --pricing`, `node e2e/pricing.mjs`, `node e2e/settlement.mjs`, `node e2e/receipt.mjs`. Script cuối dùng một đơn QA đã đóng. Script quyết toán chỉ thay đổi mốc ngày của đơn giả do chính nó tạo ở database pricing_preview.
+Chạy `npm run dev -- --pricing` tại http://127.0.0.1:5178 với MongoDB replica set loopback, database `policy_preview`. Dữ liệu giả, lưu ảnh local. Không dùng dữ liệu production.
 
-## Mô hình và luồng
+| Phép kiểm tra | Kết quả |
+|---|---|
+| npm run lint, npm run typecheck, npm run build | Đạt |
+| npm test -- --fileParallelism --maxWorkers=3 | 286/286, 28 tệp, gồm các bộ HR và phân quyền hiện có |
+| npm run test:e2e -- --pricing | Đạt luồng cửa hàng ở 390, 768, 1366, 1440 và 1920px |
+| node e2e/pricing.mjs | 17 tình huống, mỗi tình huống chụp 5 kích thước |
+| node e2e/policies.mjs | 5 kích thước, kiểm tra biểu phí sai, lưu nháp, so sánh và tính thử. Đã chạy thêm --publish để thử phát hành rồi khôi phục trên QA trước khi chuyển mặc định thuê thêm sang theo đơn |
+| node e2e/settlement.mjs | 7/7 tình huống lấy sớm, trễ và thu từng phần ở 5 kích thước. Đã kiểm tra phản hồi nhận trả và số dư trước khi ghi thu |
+| node e2e/receipt.mjs | Đạt hóa đơn và coupon. PDF một trang có tên cửa hàng, 520.000 và 500.000, không có chữ CCCD |
 
-- `shared/pricing` nhận ngày địa phương, giá VND nguyên, lựa chọn ưu đãi và chính sách. Dùng BigInt khi nhân phần trăm. Không làm tròn số lẻ chưa duyệt. Ghép hai nhóm đông nhất trước, sắp ID để tái lập kết quả.
-- `wardrobe.pricingType` và `borrowable` độc lập với danh mục. Khi khởi tạo chỉ gán nhóm còn thiếu theo Váy, Giày, Túi, Nón và Trang sức. Nhóm khác vào bộ lọc Cần kiểm tra nhóm giá. Không cập nhật giá đơn lịch sử.
-- `POST /api/pricing/quote` nhận items, days, start, wear, due, region, choice và code tùy chọn. Trả về chi tiết, rule, issues và token. Không tạo giao dịch. Chọn NONE, TRIPLE hoặc COUPON. Số ngày phải nhập độc lập với vận chuyển.
-- `POST /api/rentals` kiểm tra token và tổng trên báo giá mới trong transaction. Khóa các bản ghi sản phẩm, kiểm tra trùng lịch, chốt pricing, ghi rent và tăng lượt coupon cùng transaction. Nếu sai giá trả 409 và giao diện tải lại báo giá. Mã đơn UUID ngăn tạo hai lần.
-- `GET/POST /api/coupons`, `PATCH /api/coupons/:id` dành cho quyền settings.update. rentalCoupons có unique theo branchId và code, revision kiểm soát chỉnh sửa, uses chỉ tăng khi đặt thành công. Danh sách đơn sử dụng lấy từ snapshot.
-- `POST /api/rentals/:id/handover-quote` và `return-quote` kiểm tra mốc thực tế theo Asia/Ho_Chi_Minh. Bước return-quote nhận items. Bước handover và inspect xác minh lại phí và lịch. Tracking lưu theo ID chiếc. Đơn cũ không có pricing tiếp tục quy trình cũ, không tính lại phụ thu.
-- `POST /api/rentals/:id/payments` thu phụ phí nhiều lần theo paymentId, số dư kỳ vọng, amount và method. rentalLedger giữ nguyên unique order/kind cho rent, deposit, refund. Surcharge dùng rentalId, unique _id, fees theo từng món và sự kiện. Thu phụ phí sớm trong handover, thu trễ sau inspect. Không cấn cọc. Refund đòi hỏi đã trả đủ, hết công nợ và xử lý xong sự cố. Lịch sử thao tác nằm trong audit rentals.
-- `GET /api/rentals`, `GET /api/rental-ledger` cung cấp dữ liệu cho lịch, phiếu, báo cáo. Báo cáo doanh thu theo ngày thu, phụ thu là thành phần doanh thu. Không cộng thêm giá trị combo vào doanh thu. Không phân bổ tiền giảm toàn đơn theo món khi chưa duyệt.
-- Cọc phụ thuộc chính sách chưa duyệt trả về rule null. Kho rentalCollateralApprovals chỉ đọc xác nhận khớp chi nhánh, nhóm, từng ID, giá, kỳ hạn, khu vực, lựa chọn và số tiền. Không seed chính sách. Xác nhận giả trong kiểm thử chỉ nằm ở replica tạm thời. Chưa có UI duyệt chính sách. Không sử dụng giao dịch thật để thử.
+Ảnh QA giữ tại máy trong `.local/qa/policies` với tên như `390-rates.png`, `1440-discount.png`, `1920-simulator.png`. Có 45 ảnh cho 8 nhóm và trang đối soát. Các ảnh giá và giao nhận ở `.local/qa/pricing` và `.local/qa/screenshots`. Không đưa dữ liệu chạy thử vào Git.
 
-## Bảng đối chiếu
+## Phạm vi API và dữ liệu
 
-Các mã ảnh bên dưới là tên sau tiền tố chiều rộng trong `.local/qa/pricing/`. Ảnh thao tác ở `.local/qa/screenshots/`. Ảnh và PDF giữ trên máy. Dấu — chỉ trường hợp không có kiểm thử riêng ở lớp đó.
+- Bộ policies-api kiểm tra quyền xem và ghi, tạo và sửa nháp, lỗi 400 cho cấu hình sai, xung đột 409 khi hai quản trị viên sửa, phát hành lặp, lịch hiệu lực, lịch sử, nhật ký, khôi phục và báo giá cũ. UI so sánh trực tiếp các phiên bản trả về từ history.
+- Tính thử không đổi số bản ghi nghiệp vụ. Thử ba váy giá 350.000 khi tăng giảm giá từ 10% lên 15% cho kết quả 945.000 và 892.500. Kiểm tra đơn tỉnh có phí giao 38.000 riêng, lưu biểu phí cũ sau khi phát hành. Kiểm tra cọc tỉnh với 1–4 váy và thuê thêm chỉ tính một lần trên cả đơn.
+- API đối soát chặn hoàn cọc khi còn phí, từ chối lý do trống và yêu cầu lặp. Sau khi ghi thu riêng, kiểm tra hoàn đúng 500.000. Không trừ cọc tự động.
+- Khởi tạo lại hai lần trên DB thử nghiệm. Phiên bản 1.0 được thêm khi thiếu, có chỉ mục duy nhất theo chi nhánh. Quyền hệ thống được bổ sung một lần. Không chuyển đổi lại đơn Excel hoặc thay đổi dữ liệu production.
 
-| Quy tắc | Mong đợi | Thực tế | API | UI | Trạng thái | Bằng chứng |
-|---|---|---|---|---|---|---|
-| BR01 TC01–03,36 | Váy 350k, 1/2/3 ngày | 310/330/350k | quote | 5 cỡ | Đạt | one, two, three |
-| BR02 TC04–06,37 | Sớm 1/3/4 ngày, chặn trùng | 20/60/70k, trùng trả 409 | handover | 5 cỡ | Đạt | early1, early3, early4 |
-| BR03 TC07 | Váy trễ 5 ngày | 80k, thêm giày 25k | return-quote | 5 cỡ | Đạt | late5 |
-| BR04 TC08–10 | Ba váy 3/2 ngày, ba váy kèm giày | 945/891/1120k | quote | 5 cỡ | Đạt | triple, short-triple, with-shoe |
-| BR05 TC21–22,34–35 | Đến ngày 5 miễn váy, giày vẫn trễ | 0 và 10k, không đổi lịch | cảnh báo đơn sau | — | Đạt ở engine | pricing.test.ts, rentals.test.ts |
-| BR06 TC11–15 | Cặp khác loại 100k, cùng loại 140k, ba loại 170k | Đúng, thử 216 tổ hợp | quote | 5 cỡ | Đạt | combo, bag-hat, shoe-hat, two-bags, combo-extra |
-| BR07 TC16–17 | Mượn hai món với váy, thuê lẻ ba món | 0 và 60k | quote | 5 cỡ | Đạt | borrow, jewels |
-| BR08 TC18–20 | Trễ hai ngày một/hai phụ kiện | 10/20k | inspect | phí theo món | Đạt | pricing.test.ts, late2 |
-| BR09 TC31 | Trả riêng, cấm trả hai lần | món đã trả không tính thêm, trùng 409 | inspect, refund | 390 | Đạt | 390-partial-return, rentals.test.ts |
-| BR10 TC23–26 | Không cộng dồn, 50k, 15%, chặn âm | 1000k, 280k, 340k trên 400k, 0 | quote, coupons | 5 cỡ, 15% trên 350k | Đạt | coupon, fixed, percent, cap |
-| BR11 TC27–30,32–33 | Từ chối giá cũ, không thu trùng, cọc riêng | 409 khi cũ, thu 4k + 6k đúng 2 bút toán | payments | 5 cỡ | Đạt | balance2, balance5, rentals.test.ts |
-| TC38–40 | Qua năm, năm nhuận, không cộng vận chuyển | UTC+7, 2 ngày qua 29/02, 2 ngày thuê vẫn 330k | gửi tỉnh | — | Đạt | pricing.test.ts, rentals.test.ts |
-| Phiếu và hoàn cọc | In được và không có CCCD | PDF có tiền thuê và cọc | refund | Chrome | Đạt | receipt.pdf, receipt.mjs |
+## Giới hạn nghiệm thu
 
-## Chờ quyết định
+Kiểm tra hẹn giờ bằng cách truy vấn thời điểm trước và sau hiệu lực. Chưa chạy chu kỳ sleep thật trên Render hoặc đối chiếu dữ liệu Excel thật. Chưa có backend và database cloud QA riêng được xác minh. Chưa deploy production.
 
-- Cọc đúng 300k, khi giá qua ngưỡng sau giảm, nhiều váy và chỉ phụ kiện. Cho xem báo giá, chưa chốt khi thiếu căn cứ cọc.
-- Giá trên 3 ngày, cách suy ra thời hạn từ lịch, làm tròn phần trăm, cộng dồn nhiều combo. Không tự động chọn ưu đãi.
-- Hạn mức trang sức khi nhiều váy, món thứ ba, phí trễ món mượn. Không nhân quyền lợi theo số váy.
-- Phụ thu nhiều váy, miễn từ bốn váy, bậc phí sau ngày năm, phí vận chuyển tỉnh, kết hợp sớm và trễ. Món trả mà phí chưa duyệt vẫn ghi nhận nhận hàng, giữ chờ đối soát và chưa hoàn cọc. Chưa có luồng duyệt lại khoản treo.
-- Báo cáo từng món chờ duyệt cách phân bổ combo và giảm toàn đơn. Phiếu PDF dùng chức năng lưu PDF của trình duyệt.
-- Không có backend hoặc MongoDB QA công khai đã xác minh. Chưa phát hành bản Preview cloud và chưa đổi production.
+Thời điểm thu cọc khi bàn giao và điều kiện hoàn sau khi nhận đủ, kiểm tra, xử lý sự cố và thanh toán vẫn là quy tắc cố định. Màn hình mô tả các điều kiện này. Chưa có phương án thay thế được xác nhận để cho phép thay đổi. VND, làm tròn một đồng và tính cả ngày đầu, ngày cuối theo quy tắc đã duyệt. Chênh lệch ngày do vận chuyển cần đối soát trách nhiệm.
