@@ -119,7 +119,21 @@ export type Rental = Omit<z.infer<typeof reservation>, 'id' | 'channel' | 'regio
   _id: string;
   branchId: string;
   customerId: string;
-  excel?: { key: string; batch: string; sheet: string; row: number; deposit: string; extra: string; paid: string };
+  excel?: {
+    key: string;
+    batch: string;
+    sheet: string;
+    row: number;
+    deposit: string;
+    extra: string;
+    paid: string;
+    review?: string[];
+    originalStatus?: string;
+    rawTotal?: string;
+    missingTotal?: boolean;
+    originalDates?: string[];
+    main?: string;
+  };
   lines: Product[];
   work?: Work[];
   resolution?: string;
@@ -133,7 +147,7 @@ export type Rental = Omit<z.infer<typeof reservation>, 'id' | 'channel' | 'regio
   amount: number;
   deposit: number;
   identity: boolean;
-  state: 'reserved' | 'out' | 'returned' | 'closed';
+  state: 'reserved' | 'out' | 'returned' | 'closed' | 'review';
   results?: Record<string, string>;
   handover?: string;
   inspection?: string;

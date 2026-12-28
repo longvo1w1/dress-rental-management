@@ -125,10 +125,16 @@ export default function Customers() {
                         const list = rentals.data.filter((o) => o.customerId === c._id);
                         return (
                           <small>
-                            {list.filter((o) => o.state !== 'closed').length} đơn mở
+                            {
+                              list.filter((o) => o.state !== 'closed' && o.state !== 'review')
+                                .length
+                            }{' '}
+                            đơn mở
                             {auth.hasPermission('finance.view') &&
                               ' · Thuê ' +
-                                list.reduce((s, o) => s + o.amount, 0).toLocaleString('vi-VN') +
+                                list
+                                  .reduce((s, o) => s + (o.state === 'review' ? 0 : o.amount), 0)
+                                  .toLocaleString('vi-VN') +
                                 'đ · Cọc ' +
                                 list
                                   .filter((o) => o.state === 'out' || o.state === 'returned')

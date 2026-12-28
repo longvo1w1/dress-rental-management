@@ -86,9 +86,18 @@ export function registerOrders(app: Express, db: Database, core: Core) {
         );
         const input = customerInput.parse({ fullName: a.fullName, phone: a.phone, branchId });
         ensure(input.phone, 'Nhập số điện thoại');
-        const existing = await businessStore(db).customers.findOne(
-          { branchId, normalizedPhone: input.phone, status: { $ne: 'MERGED' } },
-          { session },
+        const matches = await businessStore(db)
+          .customers.find(
+            { branchId, normalizedPhone: input.phone, status: { $ne: 'MERGED' } },
+            { session },
+          )
+          .toArray();
+        const selectedId = z.uuid().optional().parse(req.body.customerId);
+        const existing = selectedId ? matches.find((c) => c._id === selectedId) : matches[0];
+        ensure(!selectedId || existing, 'Mã khách không khớp số điện thoại hoặc chi nhánh');
+        ensure(
+          selectedId || matches.length < 2,
+          'Số điện thoại có nhiều khách. Chọn đúng mã khách.',
         );
         ensure(!existing || existing.status === 'ACTIVE', 'Kiểm tra trạng thái khách hàng');
         if (!existing)

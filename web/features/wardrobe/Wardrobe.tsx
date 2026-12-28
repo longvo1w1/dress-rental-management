@@ -393,7 +393,7 @@ export default function Wardrobe() {
                         {p.category} {p.size} {p.color}
                       </small>
                     </td>
-                    <td>{cash(p.price)}</td>
+                    <td>{p.price ? cash(p.price) : 'Chưa có giá'}</td>
                     <td>
                       {status(p)}
                       <small>Còn {counts(p)} chiếc</small>

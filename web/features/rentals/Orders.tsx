@@ -49,6 +49,7 @@ export function matchesJob(o: Rental, job: string) {
   }
 }
 export function state(o: Rental) {
+  if (o.state === 'review') return 'Chờ đối soát';
   return pendingDamage(o)
     ? 'Chờ xử lý'
     : o.state === 'reserved'
@@ -67,7 +68,8 @@ export function Summary({ o }: { o: Rental }) {
   return (
     <>
       <strong>
-        {o.fullName} · {o.phone}
+        {o.fullName}
+        {o.phone && ' · ' + o.phone}
       </strong>
       <small>
         {o.lines.map((p) => [p.code, p.name, p.size, p.color].filter(Boolean).join(' ')).join(', ')}
@@ -79,7 +81,7 @@ export function Summary({ o }: { o: Rental }) {
             ? 'Giao'
             : 'Gửi ' +
               { NORTH: 'miền Bắc', CENTRAL: 'miền Trung', SOUTH: 'miền Nam' }[o.region]}{' '}
-        {displayDate(o.start)} · Trả {displayDate(o.due)}
+        {displayDate(o.start) || 'Chưa rõ'} · Trả {displayDate(o.due) || 'Chưa rõ'}
       </p>
       {!o.prepared && (
         <b>
@@ -127,7 +129,7 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
       </small>
       <p>
         {[
-          o.excel ? 'Đã giao' : 'Đã đặt',
+          o.excel ? (o.excel.originalStatus ?? 'Đã giao') : 'Đã đặt',
           o.work?.length ? 'Chuẩn bị' : '',
           o.prepared && !o.excel ? 'Sẵn sàng giao' : '',
           o.deliveredAt ? 'Đã giao' : '',
@@ -142,12 +144,22 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
       {o.excel ? (
         <>
           <p>
-            Tổng bill {cash(o.amount)} · Phí thuê theo file: {o.excel.paid || 'Chưa ghi'}
+            Tổng bill {o.excel.missingTotal ? o.excel.rawTotal || 'Chưa ghi' : cash(o.amount)} · Phí
+            thuê theo file: {o.excel.paid || 'Chưa ghi'}
           </p>
           <p>
-            Cọc theo file: {o.excel.deposit}
+            Cọc theo file: {o.excel.deposit || 'Chưa ghi'}
             {o.deposit > 0 && o.state !== 'closed' ? ' · Đang giữ ' + cash(o.deposit) : ''}
           </p>
+          {o.excel.review?.length ? (
+            <p>
+              <strong>Cần kiểm tra</strong> · {o.excel.review.join(' · ')}
+            </p>
+          ) : null}
+          {o.excel.originalDates && (
+            <p>Ngày gốc trong file · {o.excel.originalDates.join(' – ')}</p>
+          )}
+          {o.excel.main && <p>Mã trong file · {o.excel.main}</p>}
           {o.excel.extra && <p>Phụ kiện: {o.excel.extra}</p>}
           {o.alteration && <p>Chỉnh sửa: {o.alteration}</p>}
         </>
@@ -363,7 +375,11 @@ export default function Orders() {
           (!params.get('customer') || params.get('customer') === o.customerId) &&
           (!params.get('job') || matchesJob(o, params.get('job')!)) &&
           (!status || state(o) === status) &&
-          (calendar || !day || (o.start <= day && day <= o.due)) &&
+          (calendar ||
+            !day ||
+            (o.start && o.due && o.start <= o.due
+              ? o.start <= day && day <= o.due
+              : day === (o.start || o.due))) &&
           [
             o._id,
             '#' + o._id.slice(-8),
@@ -371,6 +387,7 @@ export default function Orders() {
             o.phone,
             o.phone.replace(/^\+84/, '0'),
             o.shippingNote,
+            o.excel?.main,
             o.excel?.extra,
             ...o.lines.map((x) => x.code + ' ' + x.name),
           ]
@@ -430,6 +447,7 @@ export default function Orders() {
           >
             <option value="">Tất cả</option>
             {[
+              'Chờ đối soát',
               'Chờ xử lý',
               'Cần chuẩn bị',
               'Chờ giao',
@@ -494,7 +512,7 @@ export default function Orders() {
                         <Summary o={o} />
                       </td>
                       <td>{o.excel ? 'Chưa ghi' : displayDate(o.wear)}</td>
-                      <td>{cash(o.amount)}</td>
+                      <td>{o.excel?.missingTotal ? 'Chưa rõ' : cash(o.amount)}</td>
                       <td>
                         <button onClick={() => M(o._id)}>{state(o)}</button>
                       </td>

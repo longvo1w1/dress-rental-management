@@ -498,3 +498,47 @@ it('replays model migration safely and preserves future reservations across cond
   expect(await available(day)).toBe(true);
   expect(await available(next)).toBe(false);
 });
+
+it('requires a matching customer ID when two customers share a phone', async () => {
+  const client = await agent('admin');
+  const post = (path: string, body: object) =>
+    client
+      .post('/api/' + path)
+      .set(headers)
+      .send(body);
+  const phone = '0900007754';
+  await post('customers', { phone, fullName: 'A' }).expect(201);
+  const other = (
+    await post('customers', { phone, fullName: 'B', allowDuplicate: true }).expect(201)
+  ).body;
+  const item = (
+    await post('wardrobe', {
+      price: 200000,
+      value: 900000,
+      category: 'Váy',
+      condition: 'Sẵn sàng',
+      code: randomUUID(),
+      name: 'Mẫu',
+    }).expect(200)
+  ).body;
+  const day = today();
+  const data = {
+    id: randomUUID(),
+    items: [item._id],
+    phone,
+    fullName: 'B',
+    channel: 'Online',
+    method: 'CASH',
+    region: 'LOCAL',
+    wear: day,
+    start: day,
+    due: day,
+    paid: true,
+    total: item.price,
+  };
+  await post('rentals', data).expect(409);
+  await post('rentals', { ...data, customerId: randomUUID() }).expect(409);
+  const order = (await post('rentals', { ...data, customerId: other._id }).expect(200)).body;
+  expect(order.customerId).toBe(other._id);
+  expect(order.fullName).toBe('B');
+});

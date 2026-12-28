@@ -42,6 +42,7 @@ export default function NewOrder() {
     [size, setSize] = useState(''),
     [items, I] = useState<string[]>(params.getAll('item')),
     [name, N] = useState(''),
+    [customerId, selectCustomer] = useState(''),
     [phone, F] = useState(params.get('phone') ?? '');
   const start =
     region === 'LOCAL' ? pickup : date.safeParse(wear).success ? dispatch(wear, region) : '';
@@ -53,19 +54,24 @@ export default function NewOrder() {
     garments = selected.filter(isGarment),
     rule = garments.length === 1 ? policy(garments[0], region) : null,
     visible = r.data?.filter((p) => matchesProduct(p, search, category, size)) ?? [];
-  const matches = useResource<{ fullName: string; phone: string }[]>(
+  const matches = useResource<
+    { _id: string; customerCode: string; fullName: string; phone: string }[]
+  >(
     phone.length >= 8 && auth.hasPermission('customers.create')
       ? '/customers/duplicates?phone=' + encodeURIComponent(phone)
       : '',
     auth.user?.activeBranch,
   );
-  const known = phone.length >= 8 ? matches.data?.[0] : null;
+  const options = phone.length >= 8 ? (matches.data ?? []) : [];
+  const known = options.length > 1 ? options.find((c) => c._id === customerId) : options[0];
   return (
     <>
       <PageTitle title="Tạo đơn thuê" description="Chọn ngày mặc để xem những món còn trống." />
       <section className="panel cv-checkout">
         <Form
           disabled={
+            matches.loading ||
+            (options.length > 1 && !known) ||
             !rule ||
             !wear ||
             !start ||
@@ -95,6 +101,7 @@ export default function NewOrder() {
                 region,
                 start,
                 due,
+                customerId: known?._id,
                 fullName: known?.fullName ?? name,
                 phone,
               },
@@ -281,8 +288,33 @@ export default function NewOrder() {
                 <div className="form-grid">
                   <label>
                     Số điện thoại
-                    <input type="tel" required value={phone} onChange={(e) => F(e.target.value)} />
+                    <input
+                      type="tel"
+                      required
+                      value={phone}
+                      onChange={(e) => {
+                        selectCustomer('');
+                        F(e.target.value);
+                      }}
+                    />
                   </label>
+                  {options.length > 1 && (
+                    <label>
+                      Chọn mã khách
+                      <select
+                        required
+                        value={customerId}
+                        onChange={(e) => selectCustomer(e.target.value)}
+                      >
+                        <option value="">Chọn khách trùng số điện thoại</option>
+                        {options.map((c) => (
+                          <option key={c._id} value={c._id}>
+                            {c.customerCode} · {c.fullName}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                   <label>
                     Tên khách
                     <input

@@ -94,7 +94,11 @@ export function OrderCalendar({
       >
         {days.map((d, i) => {
           const list = orders
-            .filter((o) => o.start <= d && d <= o.due)
+            .filter((o) =>
+              o.start && o.due && o.start <= o.due
+                ? o.start <= d && d <= o.due
+                : d === (o.start || o.due),
+            )
             .sort((a, b) => Number(a.state === 'closed') - Number(b.state === 'closed'));
           const limit = month ? (mobile ? 0 : 3) : list.length;
           const weekday = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][
@@ -133,19 +137,24 @@ export function OrderCalendar({
                 >
                   <b>{o.fullName}</b>
                   <small>
-                    {o.start === d && o.due === d
-                      ? 'Giao và trả'
-                      : o.start === d
-                        ? 'Giao'
-                        : o.due === d
-                          ? 'Hẹn trả'
-                          : 'Trong kỳ thuê'}
+                    {!o.start || !o.due || o.start > o.due
+                      ? 'Kiểm tra ngày'
+                      : o.start === d && o.due === d
+                        ? 'Giao và trả'
+                        : o.start === d
+                          ? 'Giao'
+                          : o.due === d
+                            ? 'Hẹn trả'
+                            : 'Trong kỳ thuê'}
                   </small>
                   <small>
-                    {displayDate(o.start).slice(0, 5)}
-                    {o.start !== o.due && ' – ' + displayDate(o.due).slice(0, 5)}
+                    {displayDate(o.start).slice(0, 5) || '?'}
+                    {o.start !== o.due && ' – ' + (displayDate(o.due).slice(0, 5) || '?')}
                     {o.wear && ' · Mặc ' + displayDate(o.wear).slice(0, 5)}
                   </small>
+                  {!o.lines.length && (
+                    <span className="booked-item">{o.excel?.main || 'Chưa ghi mã trang phục'}</span>
+                  )}
                   {o.lines.map((item) => (
                     <span className="booked-item" key={item._id}>
                       <span>{item.name}</span>
@@ -159,6 +168,9 @@ export function OrderCalendar({
                   )}
                   <small>#{o._id.slice(-8).toUpperCase()}</small>
                   <small>{status(o)}</small>
+                  {o.state === 'review' && o.excel?.originalStatus && (
+                    <small>{o.excel.originalStatus}</small>
+                  )}
                 </button>
               ))}
               {month && !mobile && list.length > limit && (

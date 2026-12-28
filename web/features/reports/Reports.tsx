@@ -43,7 +43,9 @@ export default function Reports() {
   const paid = new Set(
     r.data?.filter((x) => x.kind === 'rent' && x.day >= from && x.day <= to).map((x) => x.order),
   );
-  const sorted = [...(orders.data ?? [])].sort((a, b) => a.start.localeCompare(b.start));
+  const sorted = (orders.data ?? [])
+    .filter((o) => o.state !== 'review' && o.start && o.due)
+    .sort((a, b) => a.start.localeCompare(b.start));
   const items = (inventory.data ?? [])
     .map((p) => {
       let amount = 0,

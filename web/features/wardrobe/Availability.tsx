@@ -77,7 +77,7 @@ export function ProductCard({
       <p>
         {p.code} · {p.size} {p.color}
       </p>
-      <strong>{cash(p.price)}</strong>
+      <strong>{p.price ? cash(p.price) : 'Chưa có giá'}</strong>
       <p className="cv-badge">
         {status} · Còn {count}
       </p>
