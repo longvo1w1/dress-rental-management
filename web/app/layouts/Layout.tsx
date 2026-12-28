@@ -1,5 +1,6 @@
+import { Tools } from './Tools';
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { ChevronDown, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
+import { Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../providers/AuthProvider';
 import { visibleNavigation, isNavigationItemActive } from '../navigation';
@@ -22,20 +23,6 @@ export function Layout() {
       const preference = localStorage.getItem('79-sidebar-collapsed');
       return preference === null ? location.pathname === '/rentals/new' : preference === 'true';
     }),
-    [groups, setGroups] = useState<Record<string, boolean>>(() => {
-      try {
-        const saved: unknown = JSON.parse(
-          localStorage.getItem(`79-nav-groups:${auth.user?._id ?? 'anonymous'}`) ?? '{}',
-        );
-        return saved && typeof saved === 'object' && !Array.isArray(saved)
-          ? Object.fromEntries(
-              Object.entries(saved).filter(([, value]) => typeof value === 'boolean'),
-            )
-          : {};
-      } catch {
-        return {};
-      }
-    }),
     [error, setError] = useState('');
   const sidebar = useRef<HTMLElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -51,7 +38,10 @@ export function Layout() {
   }, []);
   useEffect(() => {
     setOpen(false);
-    if (location.pathname === '/rentals/new' && localStorage.getItem('79-sidebar-collapsed') === null)
+    if (
+      location.pathname === '/rentals/new' &&
+      localStorage.getItem('79-sidebar-collapsed') === null
+    )
       setCollapsed(true);
   }, [location.pathname, location.search, location.hash]);
   useEffect(() => {
@@ -122,23 +112,9 @@ export function Layout() {
         aria-modal={compact && open ? true : undefined}
         aria-label="Menu điều hướng"
       >
-        <Link className="brand" to="/">
-          {auth.user?.preferences.logo ? (
-            <img
-              className="club-logo"
-              src={auth.user.preferences.logo}
-              alt={auth.user.preferences.clubName}
-            />
-          ) : (
-            <>
-              <strong>
-                DR<span>●</span>
-              </strong>
-              <div>
-                RENTAL<small>STORE MANAGEMENT</small>
-              </div>
-            </>
-          )}
+        <Link className="wordmark" to="/">
+          {collapsed && !compact ? 'C' : 'Chouvie'}
+          <i>.</i>
         </Link>
         {compact && open && (
           <button
@@ -149,106 +125,49 @@ export function Layout() {
             <X size={20} aria-hidden="true" />
           </button>
         )}
-        <div className="club-tag">
-          <span className="club-tag-label">THUÊ TRANG PHỤC</span>
-          <b>
-            {workspace === 'ADMIN'
-              ? 'Quản trị'
-              : workspace === 'MANAGER'
-                ? 'Quản lý'
-                : 'Cửa hàng'}
-          </b>
-        </div>
         <nav aria-label="Điều hướng chính">
-          {sections.map((section) => {
-            const active = section.items.some((item) =>
-              isNavigationItemActive(item.path, location.pathname, location.search, location.hash),
-            );
-            return (
-              <details
-                className={`nav-section ${active ? 'active-parent' : ''}`}
-                key={section.name}
-                open={groups[section.name] ?? active}
-              >
-                <summary
-                  title={section.name}
-                  aria-label={section.name}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    if (!compact && collapsed) {
-                      setCollapsed(false);
-                      localStorage.setItem('79-sidebar-collapsed', 'false');
+          {sections.map((section) => (
+            <section className="cv-section" key={section.name}>
+              {(!collapsed || compact) && <h3>{section.name}</h3>}
+              <div>
+                {section.items.map((item) => (
+                  <Link
+                    title={item.name}
+                    aria-label={item.name}
+                    key={item.path}
+                    to={item.path}
+                    aria-current={
+                      isNavigationItemActive(
+                        item.path,
+                        location.pathname,
+                        location.search,
+                        location.hash,
+                      )
+                        ? 'page'
+                        : undefined
                     }
-                    setGroups((previous) => {
-                      const next = {
-                        ...previous,
-                        [section.name]: !(previous[section.name] ?? active),
-                      };
-                      localStorage.setItem(
-                        `79-nav-groups:${auth.user?._id ?? 'anonymous'}`,
-                        JSON.stringify(next),
-                      );
-                      return next;
-                    });
-                  }}
-                >
-                  <span className="nav-icon">
-                    <section.icon aria-hidden="true" strokeWidth={1.8} />
-                  </span>
-                  {(!collapsed || compact) && (
-                    <>
-                      <span className="nav-label">{section.name}</span>
-                      <ChevronDown
-                        className="nav-chevron"
-                        size={14}
-                        strokeWidth={2}
-                        aria-hidden="true"
-                      />
-                    </>
-                  )}
-                </summary>
-                <div>
-                  {section.items.map((item) => (
-                    <Link
-                      title={item.name}
-                      aria-label={item.name}
-                      key={item.path}
-                      to={item.path}
-                      aria-current={
-                        isNavigationItemActive(
-                          item.path,
-                          location.pathname,
-                          location.search,
-                          location.hash,
-                        )
-                          ? 'page'
-                          : undefined
-                      }
-                      className={
-                        isNavigationItemActive(
-                          item.path,
-                          location.pathname,
-                          location.search,
-                          location.hash,
-                        )
-                          ? 'active'
-                          : undefined
-                      }
-                      onClick={() => setOpen(false)}
-                    >
-                      <span className="nav-icon">
-                        <item.icon aria-hidden="true" strokeWidth={1.8} />
-                      </span>
-                      {(!collapsed || compact) && <span className="nav-label">{item.name}</span>}
-                    </Link>
-                  ))}
-                  {section.name === 'Nhân sự' && (!collapsed || compact) && (
-                    <PayrollApprovalBadge />
-                  )}
-                </div>
-              </details>
-            );
-          })}
+                    className={
+                      isNavigationItemActive(
+                        item.path,
+                        location.pathname,
+                        location.search,
+                        location.hash,
+                      )
+                        ? 'active'
+                        : undefined
+                    }
+                    onClick={() => setOpen(false)}
+                  >
+                    <span className="nav-icon">
+                      <item.icon aria-hidden="true" strokeWidth={1.8} />
+                    </span>
+                    {(!collapsed || compact) && <span className="nav-label">{item.name}</span>}
+                  </Link>
+                ))}
+                {section.name === 'Nhân sự' && (!collapsed || compact) && <PayrollApprovalBadge />}
+              </div>
+            </section>
+          ))}
         </nav>
         {!sections.some((section) => section.name === 'Nhân sự') && (!collapsed || compact) && (
           <PayrollApprovalBadge />
@@ -258,6 +177,27 @@ export function Layout() {
           <small>Quản lý cửa hàng cho thuê</small>
         </div>
       </aside>
+      <div className="cv-bottom">
+        {['/dashboard', '/orders', '/rentals/new', '/products'].map((path, i) => {
+          const item = sections.flatMap((s) => s.items).find((x) => x.path === path);
+          return (
+            item && (
+              <Link
+                key={path}
+                to={path}
+                aria-current={location.pathname === path ? 'page' : undefined}
+              >
+                <item.icon size={19} />
+                {['Tổng quan', 'Đơn thuê', 'Tạo đơn', 'Kho đồ'][i]}
+              </Link>
+            )
+          );
+        })}
+        <button onClick={() => setOpen(true)}>
+          <Menu size={19} />
+          Thêm
+        </button>
+      </div>
       <div className="workspace">
         <header>
           <button
@@ -293,6 +233,7 @@ export function Layout() {
               ))}
             </select>
           </div>
+          <Tools key={auth.user?.activeBranch} />
           <div className="account">
             <div className="avatar">{auth.user?.fullName.slice(0, 1)}</div>
             <details>
@@ -320,7 +261,13 @@ export function Layout() {
               </State>
             }
           >
-            <Outlet />
+            <Outlet
+              key={
+                ['/products', '/customers', '/orders', '/expenses'].includes(location.pathname)
+                  ? location.search
+                  : undefined
+              }
+            />
           </Suspense>
         </main>
         <footer>

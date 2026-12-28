@@ -1,3 +1,4 @@
+import { Eye, EyeOff } from 'lucide-react';
 import { PermissionGate, Protected } from './RouteGuards';
 import { workspaceFor, landingFor } from '../workspace';
 export { PermissionGate } from './RouteGuards';
@@ -42,37 +43,20 @@ const Payslips = lazy(() => import('../../features/payroll/Payslips'));
 const Tasks = lazy(() =>
   import('../../features/workforce/InternalTasks').then((m) => ({ default: m.InternalTasksPage })),
 );
+const Integrations = lazy(() => import('../../features/settings/Integrations'));
+const Care = lazy(() => import('../../features/rentals/Care'));
 function Login() {
+  const [visible, show] = useState(false);
   const auth = useAuth();
   if (auth.user)
     return <Navigate to={auth.user.forcePasswordChange ? '/change-password' : '/'} replace />;
   return (
-    <div className="login">
-      <section className="login-story">
-        <div className="brand">
-          <strong>
-            DR<span>●</span>
-          </strong>
-          <div>
-            RENTAL<small>STORE MANAGEMENT</small>
-          </div>
+    <main className="cv-login">
+      <img src="/atelier.webp" alt="" fetchPriority="high" />
+      <section>
+        <div className="wordmark">
+          Chouvie<i>.</i>
         </div>
-        <span className="eyebrow">DRESS RENTAL</span>
-        <h1>
-          Mỗi ngày vận hành.
-          <br />
-          Một trải nghiệm
-          <br />
-          <em>chuyên nghiệp.</em>
-        </h1>
-        <p>Quản lý trang phục, đơn thuê và lịch giao nhận.</p>
-        <svg aria-hidden="true" width="210" viewBox="0 0 210 105" fill="none"
-          stroke="currentColor" opacity=".22" strokeWidth="2">
-          <path d="M94 20a11 11 0 1 1 16 10q-5 3-5 10L22 82q-9 7 2 7h162q11 0 2-7l-83-42" />
-        </svg>
-      </section>
-      <section className="login-form">
-        <span className="eyebrow">CHÀO MỪNG TRỞ LẠI</span>
         <h1>Đăng nhập</h1>
         <p>Sử dụng tài khoản nhân viên được cấp.</p>
         <Form
@@ -80,23 +64,31 @@ function Login() {
           onSave={async (data) => auth.login(string(data, 'username'), string(data, 'password'))}
         >
           <label>
-            Username hoặc email
+            Tên đăng nhập hoặc email
             <input name="username" required autoComplete="username" maxLength={254} />
           </label>
           <label>
             Mật khẩu
             <input
               name="password"
-              type="password"
+              type={visible ? 'text' : 'password'}
               required
               autoComplete="current-password"
               maxLength={128}
             />
           </label>
+          <button
+            className="cv-eye"
+            type="button"
+            aria-label={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+            onClick={() => show(!visible)}
+          >
+            {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+          </button>
         </Form>
         <small>Quên mật khẩu? Liên hệ người quản trị cửa hàng.</small>
       </section>
-    </div>
+    </main>
   );
 }
 function ChangePassword() {
@@ -193,6 +185,59 @@ export function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/change-password" element={<ChangePassword />} />
       <Route element={<Protected />}>
+        {' '}
+        <Route
+          path="calendar"
+          element={
+            <PermissionGate permission="rentals.view">
+              <Wardrobe key="calendar" />
+            </PermissionGate>
+          }
+        />
+        <Route
+          path="categories"
+          element={
+            <PermissionGate permission="settings.update">
+              <PermissionGate permission="rentals.view">
+                <Wardrobe key="categories" />
+              </PermissionGate>
+            </PermissionGate>
+          }
+        />
+        <Route
+          path="care"
+          element={
+            <PermissionGate permission="rentals.view">
+              <Care key="care" />
+            </PermissionGate>
+          }
+        />
+        <Route
+          path="handover"
+          element={
+            <PermissionGate permission="rentals.view">
+              <Orders key="handover" />
+            </PermissionGate>
+          }
+        />
+        <Route
+          path="deposits"
+          element={
+            <PermissionGate permission="finance.view">
+              <Ledger key="deposits" />
+            </PermissionGate>
+          }
+        />
+        <Route
+          path="integrations"
+          element={
+            <PermissionGate permission="settings.update">
+              <PermissionGate permission="settings.view">
+                <Integrations key="integrations" />
+              </PermissionGate>
+            </PermissionGate>
+          }
+        />
         <Route
           path="workforce"
           element={

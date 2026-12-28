@@ -17,6 +17,7 @@
     "start": "node dist/server/index.js"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^6.0.1",
     "@js-temporal/polyfill": "^0.5.1",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",

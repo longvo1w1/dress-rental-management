@@ -1,0 +1,713 @@
+:root,
+body,
+#root .app {
+  --green: #183b36;
+  --primary: #183b36;
+  --ui-font: 'Inter Variable', sans-serif;
+  --border: #e2e8e5;
+  --ink: #18211f;
+  --muted: #586862;
+  --cv: #183b36;
+  --line: #e2e8e5;
+  font-family: var(--ui-font);
+  color: #18211f;
+  background: #f7f8f7;
+}
+#root :is(input, select, textarea, button, .button) {
+  font-family: inherit;
+  border-radius: 8px;
+}
+#root :is(button, .button).primary {
+  background: var(--cv);
+  color: white;
+  border-color: var(--cv);
+}
+#root :is(button, .button).primary:hover {
+  background: #102d29;
+}
+#root :focus-visible {
+  outline: 3px solid #99652a;
+  outline-offset: 2px;
+}
+#root .panel,
+#root .table-wrap {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: none;
+  background: white;
+}
+#root .wordmark {
+  display: block;
+  font:
+    500 36px/1 Georgia,
+    serif;
+  letter-spacing: -1.8px;
+  color: var(--cv);
+  padding: 20px;
+  text-decoration: none;
+}
+#root .wordmark i {
+  color: #b89564;
+}
+.cv-login {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  min-height: 100dvh;
+  background: white;
+  align-items: center;
+}
+.cv-login > img {
+  width: 100%;
+  height: 100dvh;
+  object-fit: cover;
+}
+.cv-login > section {
+  width: min(380px, 88%);
+  margin: auto;
+  padding-block: 24px;
+}
+#root .cv-login .wordmark {
+  padding: 0;
+  margin-bottom: 48px;
+  font-size: 44px;
+}
+.cv-login h1 {
+  font-size: 25px;
+  margin: 0;
+}
+.cv-login p,
+.cv-login small {
+  color: #586862;
+  display: block;
+  margin: 8px 0 28px;
+}
+.cv-login fieldset {
+  position: relative;
+  display: grid;
+  gap: 20px;
+}
+.cv-login input,
+.cv-login .primary {
+  width: 100%;
+  min-height: 46px;
+}
+.cv-login input[name='password'] {
+  padding-right: 44px;
+}
+#root .cv-eye {
+  position: absolute;
+  bottom: 3px;
+  right: 4px;
+  border: 0;
+  background: white;
+  min-height: 38px;
+  color: var(--cv);
+}
+#root #club-navigation {
+  background: white;
+  color: #18211f;
+  border-right: 1px solid var(--line);
+  box-shadow: none;
+  padding: 0 12px;
+}
+#root #club-navigation nav {
+  display: block;
+  overflow: auto;
+  padding: 0 0 24px;
+  scrollbar-width: thin;
+}
+#root .cv-section h3 {
+  font: 650 10px/1.4 var(--ui-font);
+  color: #60726b;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  margin: 18px 12px 5px;
+}
+#root .cv-section a {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: #41524c;
+  font-size: 13px;
+  font-weight: 500;
+  min-height: 36px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  text-decoration: none;
+  margin-bottom: 1px;
+}
+#root .cv-section a:is(.active, :hover) {
+  background: #e7f0eb;
+  color: var(--cv);
+  font-weight: 650;
+}
+#root .cv-section .nav-icon,
+#root .cv-section svg {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  color: inherit;
+  background: none;
+}
+#root .sidebar-collapsed .cv-section a {
+  justify-content: center;
+  padding: 8px 0;
+}
+#root .sidebar-collapsed .wordmark {
+  padding: 20px 0;
+  text-align: center;
+}
+#root .sidebar-foot,
+#root .branch-picker small,
+#root .page-title .eyebrow {
+  display: none;
+}
+#root .workspace > header {
+  background: white;
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
+  display: flex;
+  gap: 12px;
+}
+#root .branch-picker {
+  min-width: 0;
+  flex: 1;
+}
+#root .branch-picker select {
+  max-width: 100%;
+  font-weight: 600;
+}
+.cv-tools,
+.cv-create,
+.cv-tools button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#root .cv-tools button {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  color: #43554e;
+  padding: 8px;
+}
+#root .cv-create {
+  background: var(--cv);
+  color: white;
+  padding: 9px 12px;
+  font-size: 13px;
+  border-radius: 8px;
+  text-decoration: none;
+}
+.cv-search,
+.cv-agenda details {
+  display: grid;
+  gap: 8px;
+}
+.cv-search a,
+.cv-agenda summary {
+  padding: 12px;
+  cursor: pointer;
+  color: var(--cv);
+}
+.cv-search a:hover {
+  background: #eef3ef;
+}
+.cv-bottom,
+.cv-agenda {
+  display: none;
+}
+#root main .page-title h1 {
+  font: 650 24px/1.25 var(--ui-font);
+  letter-spacing: -0.7px;
+  color: #18211f;
+}
+#root main .page-title p {
+  font-size: 13px;
+  color: #586862;
+}
+#root main h2 {
+  font-size: 17px;
+  letter-spacing: -0.3px;
+}
+#root .cv-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+.cv-metrics a {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px;
+  text-decoration: none;
+  color: #53655e;
+  font-size: 13px;
+}
+.cv-metrics a:first-child {
+  background: var(--cv);
+  color: white;
+}
+.cv-metrics strong {
+  display: block;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.7px;
+  margin-top: 10px;
+  color: inherit;
+}
+.cv-day {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(245px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.cv-day h2 {
+  margin-right: auto;
+}
+#root .cv-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+  text-decoration: none;
+  color: #263932;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+#root a.cv-row:hover {
+  background: #f7f8f7;
+}
+.cv-row > div:first-of-type {
+  flex: 1;
+  min-width: 120px;
+}
+.cv-row > :last-child {
+  margin-left: auto;
+}
+#root .cv-row img,
+#root .rental-calendar img {
+  width: 44px !important;
+  height: 56px !important;
+  border-radius: 6px;
+  object-fit: cover !important;
+}
+#root .cv-row :is(small, p) {
+  display: block;
+  font-size: 12px;
+  color: #586862;
+  margin: 4px 0;
+}
+#root .cv-badge {
+  background: #edf5ef;
+  color: #236043;
+  font-size: 12px;
+  border-radius: 6px;
+  padding: 4px 8px;
+  width: fit-content;
+  display: inline-block;
+}
+#root .late {
+  background: #fff0ec;
+  color: #b42318;
+}
+.cv-avatar {
+  display: inline-grid;
+  place-items: center;
+  background: #e7f0eb;
+  color: #183b36;
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  margin-right: 8px;
+}
+#root .catalog-grid article {
+  padding: 0 0 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  overflow: hidden;
+  margin: 0;
+  gap: 6px;
+}
+#root .catalog-grid article > *:not(button) {
+  margin: 0 12px;
+  line-height: 1.5;
+}
+#root .catalog-grid h3 {
+  font-size: 14px;
+}
+#root .catalog-grid article .button {
+  margin-top: auto;
+  align-self: stretch;
+  text-align: center;
+}
+#root .catalog-photo {
+  aspect-ratio: 3/4;
+  height: auto;
+  display: grid;
+  place-items: center;
+  background: #efefec;
+  color: #53655e;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  margin-bottom: 6px;
+}
+#root .catalog-photo img {
+  object-fit: cover !important;
+  height: 100% !important;
+  min-height: 0;
+}
+#root .cv-filters {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 2fr;
+  align-items: end;
+  gap: 12px;
+  margin-block: 12px;
+}
+#root .catalog-filters {
+  grid-column: auto;
+  min-width: 0;
+}
+#root .catalog-filters[open] {
+  grid-column: 1/-1;
+}
+#root .cv-timeline {
+  max-height: 66vh;
+}
+#root .rental-calendar thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #f0f5f2;
+}
+#root dialog.cv-drawer {
+  margin: 0 0 0 auto;
+  width: min(780px, 100%);
+  height: 100dvh;
+  max-height: 100dvh;
+  max-width: 100%;
+  border-radius: 16px 0 0 16px;
+  padding: 24px;
+}
+#root .cv-drawer .form-footer,
+#root .cv-checkout .form-footer {
+  position: sticky;
+  bottom: 0;
+  background: white;
+  z-index: 4;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+#root .cv-drop {
+  border: 1px dashed #98ada4;
+  background: #f7faf8;
+  border-radius: 12px;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr 1fr;
+}
+.cv-drop > *:not(label),
+.cv-cart .form-grid > * {
+  grid-column: 1/-1;
+}
+.cv-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(155px, 100%), 1fr));
+  gap: 8px;
+  max-height: 54vh;
+  overflow: auto;
+}
+#root .cv-items label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  margin: 0;
+  cursor: pointer;
+  font-size: 12px;
+}
+#root .cv-items label:has(:checked) {
+  border: 2px solid var(--cv);
+  background: #edf5ef;
+}
+.cv-cart {
+  padding: 16px;
+  background: #f7f8f7;
+  border-radius: 12px;
+}
+@media (min-width: 1024px) {
+  #root .cv-checkout fieldset:has(.cv-cart) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: start;
+    gap: 12px;
+  }
+  .cv-checkout fieldset:has(.cv-cart) > * {
+    grid-column: 1;
+  }
+  .cv-checkout fieldset > .cv-cart {
+    grid-column: 2 !important;
+    grid-row: 1 / span 7;
+    position: sticky;
+    top: 72px;
+  }
+}
+@media (max-width: 950px) {
+  .cv-day {
+    grid-template-columns: 1fr;
+  }
+  #root .cv-filters,
+  #root .cv-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cv-tools span,
+  #root .cv-create {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .cv-login {
+    grid-template-columns: 1fr;
+  }
+  .cv-login > img,
+  #root .cv-timeline {
+    display: none;
+  }
+  .cv-agenda {
+    display: block;
+  }
+  #root .cv-bottom {
+    position: fixed;
+    z-index: 45;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    border-top: 1px solid var(--line);
+    display: flex;
+    justify-content: space-around;
+    background: white;
+    padding: 5px 0 max(5px, env(safe-area-inset-bottom));
+  }
+  #root .cv-bottom > * {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    font: 550 10px var(--ui-font);
+    background: none;
+    color: #52665e;
+    text-decoration: none;
+    border: 0;
+    padding: 5px;
+    min-height: 46px;
+    box-shadow: none;
+  }
+  #root .cv-bottom [aria-current] {
+    color: var(--cv);
+    background: #e7f0eb;
+    border-radius: 8px;
+  }
+  #root .workspace main {
+    padding: 16px 12px 88px;
+  }
+  #root .workspace > header,
+  .cv-tools {
+    gap: 2px;
+  }
+  #root .workspace > header {
+    padding: 0 8px;
+  }
+  #root .cv-tools button {
+    padding: 6px;
+  }
+  #root .branch-picker select {
+    font-size: 12px;
+  }
+  #root main .page-title h1 {
+    font-size: 20px;
+  }
+  #root .cv-metrics {
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .cv-metrics a {
+    padding: 12px;
+    font-size: 12px;
+  }
+  .cv-metrics strong {
+    font-size: clamp(15px, 4.6vw, 21px);
+  }
+  #root .catalog-grid,
+  #root .cv-items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  #root .catalog-grid article > *:not(button) {
+    margin-inline: 8px;
+    font-size: 12px;
+  }
+  #root .cv-checkout .form-footer {
+    bottom: 58px;
+  }
+  #root dialog.cv-drawer {
+    border-radius: 0;
+    padding: 14px;
+  }
+  #root .cv-drop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #root .cv-filters label:first-child {
+    grid-column: 1/-1;
+  }
+  #root .catalog-filters {
+    grid-column: 1/-1;
+  }
+  #root .cv-row {
+    gap: 8px;
+  }
+  #root .cv-section a {
+    min-height: 44px;
+  }
+}
+
+#root .cv-drop + h3 {
+  margin: 24px 0 12px;
+}
+#root .catalog-modes[hidden],
+#root .page-title > div:empty {
+  display: none !important;
+}
+#root .cv-orders td img {
+  float: left;
+  width: 44px !important;
+  height: 60px !important;
+  object-fit: cover !important;
+  border-radius: 6px;
+  margin-right: 10px;
+}
+#root .cv-eye {
+  bottom: 5px;
+  min-height: 34px;
+  padding: 6px;
+}
+#root .cv-filters {
+  padding: 14px;
+  align-items: center;
+}
+#root .cv-filters summary {
+  cursor: pointer;
+  padding: 10px 0;
+}
+#root .cv-row > a {
+  flex: 1;
+}
+#root .cv-day .cv-row > div:last-child {
+  text-align: right;
+}
+@media (max-width: 767px) {
+  #root .workspace main .page-title {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 0 12px;
+  }
+  #root .workspace main .page-title > div {
+    width: auto;
+    flex: initial;
+  }
+  #root .workspace main .page-title:has(+ .catalog-modes) p,
+  #root .workspace main .page-title:has(+ .cv-order-filters) p {
+    display: none;
+  }
+  #root .page-title .primary {
+    font-size: 12px;
+    min-height: 40px;
+    padding: 8px;
+  }
+  #root .cv-filters,
+  #root .cv-order-filters {
+    gap: 8px;
+    padding: 10px;
+  }
+  #root .cv-filters label,
+  #root .cv-order-filters label {
+    gap: 4px;
+    font-size: 12px;
+  }
+  #root .cv-filters summary {
+    padding: 6px 0;
+  }
+  #root .cv-order-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #root .cv-order-filters label:nth-child(2) {
+    grid-row: 1;
+    grid-column: 1/-1;
+  }
+  #root .cv-orders :is(table, tbody) {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  #root .cv-orders thead {
+    display: none;
+  }
+  #root .cv-orders tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+    padding: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  #root .cv-orders tr td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #root .cv-orders tr td:first-child {
+    grid-column: 1/-1;
+  }
+  #root .cv-orders tr td:nth-child(2):before {
+    content: 'Mặc ';
+  }
+  #root .cv-orders tr td:last-child {
+    grid-column: 1/-1;
+  }
+  #root .cv-orders td button {
+    width: 100%;
+    min-height: 40px;
+  }
+  #root .cv-day .actions h2 {
+    width: 100%;
+    margin-bottom: 2px;
+  }
+  #root .cv-day .cv-row > div:last-child {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  #root .account summary {
+    display: block;
+    max-width: 66px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #root .cv-checkout .form-grid:has(input[type='date']) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
