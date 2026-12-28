@@ -1,3 +1,5 @@
+import { CalendarDays, Search, ChevronDown } from 'lucide-react';
+import './new-order.css';
 import { MoneyInput } from '../../shared/ui/MoneyInput';
 import { duration } from '../../../shared/pricing/duration';
 import type { Config } from '../../../shared/pricing/config';
@@ -16,6 +18,7 @@ import {
   dispatch,
   displayDate,
   today,
+  shift,
   type Product,
 } from '../../../shared/rentals';
 import { useCategories } from '../wardrobe/Categories';
@@ -36,10 +39,15 @@ export default function NewOrder() {
     [params] = useSearchParams(),
     go = useNavigate(),
     [id] = useState(() => crypto.randomUUID());
-  const [wear, W] = useState(params.get('wear') || ''),
+  const now = today(),
+    tomorrow = shift(now, 1);
+  const paramDay = (key: string) => date.safeParse(params.get(key)).data;
+  const initialWear = paramDay('wear') ?? paramDay('start') ?? now;
+  const [wear, W] = useState(initialWear),
     [region, R] = useState('LOCAL'),
-    [pickup, S] = useState(params.get('start') || ''),
-    [due, D] = useState(params.get('due') || ''),
+    [pickup, S] = useState(paramDay('start') ?? initialWear),
+    [due, D] = useState(paramDay('due') ?? initialWear),
+    [expanded, expand] = useState(false),
     [search, Q] = useState(''),
     [category, setCategory] = useState(''),
     [size, setSize] = useState(''),
@@ -61,8 +69,27 @@ export default function NewOrder() {
         ? dispatch(receive, region, lead.data)
         : '';
   const days = receive && due ? duration(receive, due) : 0;
+  const validDates = !!(
+    wear &&
+    start &&
+    due &&
+    receive &&
+    start >= now &&
+    receive <= wear &&
+    wear <= due &&
+    days > 0 &&
+    days <= 365
+  );
+  const showDates = expanded || !validDates;
+  const moveDay = (day: string) => {
+    W(day);
+    if (!day) return;
+    if (pickup === wear || !pickup || pickup > day) S(day);
+    if (due === wear || !due || due < day) D(day);
+    if (received && (received === wear || received > day)) setReceived(day);
+  };
   const r = useResource<Product[]>(
-    wear ? '/wardrobe?start=' + (start || wear) + '&due=' + (due || wear) : '',
+    validDates ? '/wardrobe?start=' + start + '&due=' + due : '',
     auth.user?.activeBranch,
   );
   const refreshStock = useEffectEvent(() => r.reload());
@@ -86,15 +113,19 @@ export default function NewOrder() {
     region,
     wear,
   };
-  const offer = useQuote<Offer>(
-    items.length && start && due && wear && days > 0 ? '/pricing/quote' : '',
-    input,
-  );
+  const offer = useQuote<Offer>(items.length && validDates ? '/pricing/quote' : '', input);
   const q = offer.data,
     rule = q?.rule;
   const ready = r.data?.filter((p) => p.condition === 'Sẵn sàng') ?? [];
-  const selected = ready.filter((p) => items.includes(p._id)),
-    visible = ready.filter((p) => matchesProduct(p, search, category, size));
+  const selected = ready.filter((p) => items.includes(p._id));
+  const query = search.trim().toLowerCase();
+  const rank = (p: Product) => {
+    if (query && p.code.toLowerCase() === query) return 0;
+    return p.images.length || p.modelImages?.length ? 1 : 2;
+  };
+  const visible = ready
+    .filter((p) => matchesProduct(p, query, category, size))
+    .sort((a, b) => rank(a) - rank(b));
   const matches = useResource<
     { _id: string; customerCode: string; fullName: string; phone: string }[]
   >(
@@ -107,7 +138,10 @@ export default function NewOrder() {
   const known = options.length > 1 ? options.find((c) => c._id === customerId) : options[0];
   return (
     <>
-      <PageTitle title="Tạo đơn thuê" description="Chọn ngày mặc để xem những món còn trống." />
+      <PageTitle
+        title="Tạo đơn thuê"
+        description="Tìm sản phẩm còn trống và nhấn vào thẻ để thêm vào đơn."
+      />
       <section className="panel cv-checkout">
         <Form
           disabled={
@@ -115,13 +149,8 @@ export default function NewOrder() {
             (options.length > 1 && !known) ||
             !rule ||
             !!q?.issues.length ||
-            !wear ||
-            !start ||
-            start > wear ||
-            due < wear ||
+            !validDates ||
             !!r.error ||
-            start < today() ||
-            !due ||
             selected.length !== items.length ||
             r.loading
           }
@@ -167,8 +196,50 @@ export default function NewOrder() {
             }
           }}
         >
-          <div className="form-grid booking-dates">
-            <h2>Thời gian thuê</h2>
+          <div className="rental-window">
+            <div className="window-summary">
+              <CalendarDays size={18} />
+              <strong>
+                {validDates
+                  ? (region === 'LOCAL' ? '' : 'Gửi ' + displayDate(start) + ' · Nhận ') +
+                    displayDate(receive) +
+                    (receive !== due ? ' – ' + displayDate(due) : '') +
+                    ' · ' +
+                    days +
+                    ' ngày'
+                  : 'Kiểm tra thời gian thuê'}
+              </strong>
+            </div>
+            <div className="window-actions">
+              {region === 'LOCAL' &&
+                [now, tomorrow].map((day, i) => (
+                  <button
+                    key={day}
+                    type="button"
+                    aria-pressed={wear === day && pickup === day && due === day}
+                    onClick={() => {
+                      W(day);
+                      S(day);
+                      D(day);
+                      expand(false);
+                    }}
+                  >
+                    {i ? 'Ngày mai' : 'Hôm nay'}
+                  </button>
+                ))}
+              <button
+                type="button"
+                aria-expanded={showDates}
+                aria-controls="order-dates"
+                onClick={() => expand(!showDates)}
+                disabled={!validDates}
+              >
+                {showDates ? 'Thu gọn' : 'Đổi lịch'}
+                <ChevronDown size={15} />
+              </button>
+            </div>
+          </div>
+          <div id="order-dates" className="form-grid booking-dates" hidden={!showDates}>
             <label>
               Ngày mặc
               <input
@@ -176,7 +247,7 @@ export default function NewOrder() {
                 min={today()}
                 required
                 value={wear}
-                onChange={(e) => W(e.target.value)}
+                onChange={(e) => moveDay(e.target.value)}
               />
             </label>
             <label>
@@ -229,196 +300,244 @@ export default function NewOrder() {
               <input type="number" min={1} max={365} required value={days || ''} readOnly />
             </label>
           </div>
-          {wear && (
-            <>
-              {region !== 'LOCAL' && (
-                <div className="form-grid">
-                  <Field name="address" label="Địa chỉ nhận hàng" />
-                  <Field name="carrier" label="Đơn vị vận chuyển" />
-                  <Field name="trackingCode" label="Mã vận đơn" />
-                  <label>
-                    Phí vận chuyển thực tế (đ)
-                    <MoneyInput value={shipping} onValue={setShipping} />
-                  </label>
-                  <Field name="shippingNote" label="Ghi chú vận chuyển" />
-                </div>
-              )}
-              {start && start < today() && (
-                <p>Đã qua ngày giao hoặc gửi hàng. Vui lòng kiểm tra ngày mặc.</p>
-              )}
-              <div className="form-grid booking-finder">
-                <h2>Chọn trang phục</h2>
+          <>
+            {region !== 'LOCAL' && (
+              <div className="form-grid">
+                <Field name="address" label="Địa chỉ nhận hàng" />
+                <Field name="carrier" label="Đơn vị vận chuyển" />
+                <Field name="trackingCode" label="Mã vận đơn" />
                 <label>
-                  Tìm trang phục và phụ kiện
-                  <input type="search" value={search} onChange={(e) => Q(e.target.value)} />
+                  Phí vận chuyển thực tế (đ)
+                  <MoneyInput value={shipping} onValue={setShipping} />
                 </label>
-                <label>
-                  Loại sản phẩm
-                  <select value={category} onChange={(e) => setCategory(e.target.value)}>
-                    <option value="">Tất cả</option>
-                    {categories.map((c) => (
-                      <option key={c}>{c}</option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Size
-                  <input
-                    value={size}
-                    onChange={(e) => setSize(e.target.value)}
-                    placeholder="M, XL, 38…"
-                  />
-                </label>
+                <Field name="shippingNote" label="Ghi chú vận chuyển" />
               </div>
-              <State
-                {...r}
-                retry={r.reload}
-                empty={!visible.length}
-                emptyTitle="Không có món trống"
-              >
-                <div className="cv-items">
-                  {visible.map((p) => (
-                    <label className="panel" key={p._id}>
-                      <Thumbnail id={p.images[0] ?? p.modelImages?.[0]} />
-                      <input
-                        type="checkbox"
-                        checked={items.includes(p._id)}
-                        onChange={(e) =>
-                          I(e.target.checked ? [...items, p._id] : items.filter((x) => x !== p._id))
-                        }
-                      />
-                      {p.code} · {p.name} {p.size} {p.color} · {cash(p.price)}
-                    </label>
-                  ))}
-                </div>
-              </State>
-              <section className="cv-cart">
-                <h3>Đơn thuê · {selected.length} món</h3>
-                {selected.map((p) => (
-                  <div className="cv-row" key={p._id}>
-                    <Thumbnail id={p.images[0] ?? p.modelImages?.[0]} />
-                    <span>
-                      {p.code} · {p.size} · {cash(p.price)}
-                    </span>
-                    <button type="button" onClick={() => I(items.filter((i) => i !== p._id))}>
-                      Bỏ
-                    </button>
-                  </div>
-                ))}
-                <label>
-                  Mã giảm giá
-                  <input
-                    value={code}
-                    placeholder="Nhập mã nếu có"
-                    maxLength={40}
-                    onChange={(e) => setCode(e.target.value)}
-                  />
-                </label>
-                <label>
-                  Ưu đãi
-                  <select
-                    aria-label="Ưu đãi"
-                    value={choice}
-                    onChange={(e) => choose(e.target.value as Choice)}
-                  >
-                    <option value="NONE">Không áp dụng</option>
-                    {q?.policy.stack && q.tripleDressDiscountEligible && q.saving !== null && (
-                      <option value="BOTH">Ưu đãi váy và mã giảm giá</option>
-                    )}
-                    <option disabled={!q?.tripleDressDiscountEligible} value="TRIPLE">
-                      {q?.policy.quantity} váy · {q?.policy.percentage}%{' '}
-                      {q?.triple ? '−' + cash(q.triple) : ''}
-                    </option>
-                    <option disabled={q?.saving == null} value="COUPON">
-                      Dùng mã {q?.saving != null ? '−' + cash(q.saving) : ''}
-                    </option>
-                  </select>
-                </label>
-                {offer.error && <p role="alert">{offer.error}</p>}
-                {q && code && q.saving === null && (
-                  <p role="alert">Kiểm tra mã, hiệu lực hoặc quy tắc làm tròn.</p>
-                )}
-                {q?.tripleDressDiscountEligible && q.saving != null && (
-                  <div className="price-row">
-                    <b>Ưu đãi váy · {q.triple === null ? 'Chờ duyệt' : cash(q.triple)}</b>
-                    <b>Mã · {cash(q.saving)}</b>
-                  </div>
-                )}
-                {q && <Breakdown q={q} o={selected} />}
-                {items.length !== selected.length && (
+            )}
+
+            {!validDates && !(region !== 'LOCAL' && lead.loading) && (
+              <p role="alert">
+                {lead.error ||
+                  (start && start < now
+                    ? 'Đã qua ngày giao hoặc gửi hàng. Vui lòng kiểm tra ngày mặc.'
+                    : 'Chọn ngày giao không sau ngày mặc và hẹn trả từ ngày mặc trở đi (tối đa 365 ngày).')}
+              </p>
+            )}
+            <div className="form-grid booking-finder">
+              <div className="finder-summary">
+                <h2>Chọn trang phục</h2>
+                <span aria-live="polite">
+                  {validDates && !r.loading && !r.error && visible.length + ' món trống'}
+                </span>
+                {(search || category || size) && (
                   <button
                     type="button"
                     onClick={() => {
-                      if (confirm('Bỏ các món không còn trống?')) I(selected.map((p) => p._id));
+                      Q('');
+                      setSize('');
+                      setCategory('');
                     }}
                   >
-                    Lịch thay đổi · Bỏ món không còn trống
+                    Xóa bộ lọc
                   </button>
                 )}
-                <p>
-                  {rule
-                    ? rule.identity
-                      ? 'Cần ảnh hai mặt CCCD trước khi giao'
-                      : (region === 'LOCAL' ? 'Cọc lúc giao ' : 'Cọc ngày gửi hàng ') +
-                        cash(rule.deposit)
-                    : q
-                      ? 'Kiểm tra điều kiện cọc.'
-                      : ''}
-                </p>
-                <h3>Thông tin khách hàng</h3>
-                <div className="form-grid">
-                  <label>
-                    Số điện thoại
+              </div>
+              <label>
+                Tìm sản phẩm
+                <span className="finder-search">
+                  <Search size={17} aria-hidden="true" />
+                  <input
+                    type="search"
+                    placeholder="Mã, tên, màu, size…"
+                    value={search}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') e.preventDefault();
+                    }}
+                    onChange={(e) => Q(e.target.value)}
+                  />
+                </span>
+              </label>
+              <label>
+                Loại sản phẩm
+                <select value={category} onChange={(e) => setCategory(e.target.value)}>
+                  <option value="">Tất cả</option>
+                  {categories.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Size
+                <input
+                  value={size}
+                  onChange={(e) => setSize(e.target.value)}
+                  placeholder="M, XL, 38…"
+                />
+              </label>
+            </div>
+            <State
+              {...r}
+              retry={r.reload}
+              empty={!visible.length}
+              emptyTitle={
+                !validDates
+                  ? 'Chưa xác định lịch trống'
+                  : search || category || size
+                    ? 'Không có sản phẩm phù hợp với bộ lọc'
+                    : 'Không có món trống trong thời gian này'
+              }
+            >
+              <div className="cv-items" key={JSON.stringify([start, due, search, category, size])}>
+                {visible.map((p) => (
+                  <label className="panel" key={p._id}>
+                    <span className="tile-image">
+                      {p.images[0] || p.modelImages?.[0] ? (
+                        <Thumbnail id={p.images[0] ?? p.modelImages?.[0]} />
+                      ) : (
+                        <span>Chưa có ảnh</span>
+                      )}
+                    </span>
                     <input
-                      type="tel"
-                      required
-                      value={phone}
-                      onChange={(e) => {
-                        selectCustomer('');
-                        F(e.target.value);
-                      }}
+                      type="checkbox"
+                      checked={items.includes(p._id)}
+                      onChange={(e) =>
+                        I(e.target.checked ? [...items, p._id] : items.filter((x) => x !== p._id))
+                      }
                     />
+                    <span>
+                      {p.code} · {p.name}
+                    </span>
+                    <small>{[p.size, p.color].filter(Boolean).join(' · ')}</small>
+                    <strong>{cash(p.price)}</strong>
                   </label>
-                  {options.length > 1 && (
-                    <label>
-                      Chọn mã khách
-                      <select
-                        required
-                        value={customerId}
-                        onChange={(e) => selectCustomer(e.target.value)}
-                      >
-                        <option value="">Chọn khách trùng số điện thoại</option>
-                        {options.map((c) => (
-                          <option key={c._id} value={c._id}>
-                            {c.customerCode} · {c.fullName}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                ))}
+              </div>
+            </State>
+            <section className="cv-cart">
+              <h3>Đơn thuê · {selected.length} món</h3>
+              {selected.map((p) => (
+                <div className="cv-row" key={p._id}>
+                  <Thumbnail id={p.images[0] ?? p.modelImages?.[0]} />
+                  <span>
+                    {p.code} · {p.size} · {cash(p.price)}
+                  </span>
+                  <button type="button" onClick={() => I(items.filter((i) => i !== p._id))}>
+                    Bỏ
+                  </button>
+                </div>
+              ))}
+              <label>
+                Mã giảm giá
+                <input
+                  value={code}
+                  placeholder="Nhập mã nếu có"
+                  maxLength={40}
+                  onChange={(e) => setCode(e.target.value)}
+                />
+              </label>
+              <label>
+                Ưu đãi
+                <select
+                  aria-label="Ưu đãi"
+                  value={choice}
+                  onChange={(e) => choose(e.target.value as Choice)}
+                >
+                  <option value="NONE">Không áp dụng</option>
+                  {q?.policy.stack && q.tripleDressDiscountEligible && q.saving !== null && (
+                    <option value="BOTH">Ưu đãi váy và mã giảm giá</option>
                   )}
+                  <option disabled={!q?.tripleDressDiscountEligible} value="TRIPLE">
+                    {q?.policy.quantity} váy · {q?.policy.percentage}%{' '}
+                    {q?.triple ? '−' + cash(q.triple) : ''}
+                  </option>
+                  <option disabled={q?.saving == null} value="COUPON">
+                    Dùng mã {q?.saving != null ? '−' + cash(q.saving) : ''}
+                  </option>
+                </select>
+              </label>
+              {offer.error && <p role="alert">{offer.error}</p>}
+              {q && code && q.saving === null && (
+                <p role="alert">Kiểm tra mã, hiệu lực hoặc quy tắc làm tròn.</p>
+              )}
+              {q?.tripleDressDiscountEligible && q.saving != null && (
+                <div className="price-row">
+                  <b>Ưu đãi váy · {q.triple === null ? 'Chờ duyệt' : cash(q.triple)}</b>
+                  <b>Mã · {cash(q.saving)}</b>
+                </div>
+              )}
+              {q && <Breakdown q={q} o={selected} />}
+              {validDates && !r.loading && !r.error && items.length !== selected.length && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (confirm('Bỏ các món không còn trống?')) I(selected.map((p) => p._id));
+                  }}
+                >
+                  Lịch thay đổi · Bỏ món không còn trống
+                </button>
+              )}
+              <p>
+                {rule
+                  ? rule.identity
+                    ? 'Cần ảnh hai mặt CCCD trước khi giao'
+                    : (region === 'LOCAL' ? 'Cọc lúc giao ' : 'Cọc ngày gửi hàng ') +
+                      cash(rule.deposit)
+                  : q
+                    ? 'Kiểm tra điều kiện cọc.'
+                    : ''}
+              </p>
+              <h3>Thông tin khách hàng</h3>
+              <div className="form-grid">
+                <label>
+                  Số điện thoại
+                  <input
+                    type="tel"
+                    required
+                    value={phone}
+                    onChange={(e) => {
+                      selectCustomer('');
+                      F(e.target.value);
+                    }}
+                  />
+                </label>
+                {options.length > 1 && (
                   <label>
-                    Tên khách
-                    <input
+                    Chọn mã khách
+                    <select
                       required
-                      value={known?.fullName ?? name}
-                      readOnly={!!known}
-                      onChange={(e) => N(e.target.value)}
-                    />
-                  </label>
-                  <label>
-                    Nguồn
-                    <select name="channel">
-                      <option>Tại cửa hàng</option>
-                      <option>Online</option>
+                      value={customerId}
+                      onChange={(e) => selectCustomer(e.target.value)}
+                    >
+                      <option value="">Chọn khách trùng số điện thoại</option>
+                      {options.map((c) => (
+                        <option key={c._id} value={c._id}>
+                          {c.customerCode} · {c.fullName}
+                        </option>
+                      ))}
                     </select>
                   </label>
-                  <Field name="alteration" label="Yêu cầu chỉnh sửa" />
-                  <Field name="wash" label="Giặt lại" />
-                  <Payment />
-                </div>
-              </section>
-            </>
-          )}
+                )}
+                <label>
+                  Tên khách
+                  <input
+                    required
+                    value={known?.fullName ?? name}
+                    readOnly={!!known}
+                    onChange={(e) => N(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Nguồn
+                  <select name="channel">
+                    <option>Tại cửa hàng</option>
+                    <option>Online</option>
+                  </select>
+                </label>
+                <Field name="alteration" label="Yêu cầu chỉnh sửa" />
+                <Field name="wash" label="Giặt lại" />
+                <Payment />
+              </div>
+            </section>
+          </>
         </Form>
       </section>
     </>

@@ -161,6 +161,18 @@ try {
       await expect(gallery).toBeVisible();
       await click('Đóng');
       await expect(page.locator('.catalog-modes')).not.toContainText('Lịch');
+      await page.goto(base + '/rentals/new');
+      const products = page.locator('.cv-items label');
+      await expect(page.getByRole('button',{name:'Hôm nay',exact:true})).toHaveAttribute('aria-pressed','true');
+      await expect(products.first()).toBeVisible();
+      await expect(page.locator('.cv-items input:checked')).toHaveCount(0);
+      await page.getByRole('searchbox',{name:'Tìm sản phẩm'}).fill(code);
+      await expect(products).toHaveCount(3);
+      await click('Ngày mai');
+      await expect(products).toHaveCount(3);
+      await products.first().click();
+      await expect(page.locator('.cv-items input:checked')).toHaveCount(1);
+      await snap('instant-order');
       await page.goto(base + '/orders');
       await click('Lịch thuê');
       await expect(page.locator('.order-schedule img')).toHaveCount(0);
@@ -199,6 +211,16 @@ try {
         .filter({ hasText: code + ' ·' })
         .getByText('Chọn thuê')
         .click();
+      const finder = page.getByRole('searchbox',{name:'Tìm sản phẩm'});
+      await expect(finder).toBeVisible();
+      await expect(page.locator('.cv-items input:checked')).toHaveCount(1);
+      await finder.fill(code);
+      await expect(page.locator('.cv-items label')).toHaveCount(3);
+      await finder.fill('vay thu nghiem '+code);
+      await expect(page.locator('.cv-items label')).toHaveCount(3);
+      await finder.press('Enter');
+      await click('Xóa bộ lọc');
+      await click('Đổi lịch');
       for (const k of ['Ngày mặc', 'Ngày giao', 'Hẹn trả'])
         await page.getByLabel(k, { exact: true }).fill(day);
       await page.getByLabel('Hẹn trả',{exact:true}).fill(new Date(Date.parse(day)+172800000).toISOString().slice(0,10));await expect(page.getByLabel('Số ngày thuê đã chốt')).toHaveValue('3');
