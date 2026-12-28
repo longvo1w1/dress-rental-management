@@ -28,6 +28,14 @@ if (!config.MONGODB_DB.startsWith('dress_')) throw Error('Dedicated dress databa
 if (!/^[a-f0-9]{64}$/i.test(process.env.RENTAL_IMAGE_KEY ?? ''))
   throw Error('RENTAL_IMAGE_KEY required');
 try {
+  if (process.env.RENDER_EGRESS_CHECK === '1') {
+    const lookups = ['https://api.ipify.org', 'https://checkip.amazonaws.com', 'https://ipv4.icanhazip.com'];
+    await Promise.allSettled(lookups.map(async (url) => {
+      const res = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(5000) });
+      const ip = (await res.text()).trim();
+      if (res.ok && /^\d{1,3}(?:\.\d{1,3}){3}$/.test(ip)) console.log('Render egress:', ip);
+    }));
+  }
   const db = await new Database(config.MONGODB_URI, config.MONGODB_DB).connect();
   cloudConfig();
   scheduleImageCleanup(db);
