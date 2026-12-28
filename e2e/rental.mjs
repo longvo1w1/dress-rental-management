@@ -140,7 +140,10 @@ try {
       await click('Lưới ảnh');
       await expect(page.locator('.catalog-grid article')).toHaveCount(3);
       await snap('grid');
-      await click('Lịch');
+      await expect(page.locator('.catalog-modes')).not.toContainText('Lịch');
+      await page.goto(base + '/orders');
+      await click('Lịch thuê');
+      await expect(page.locator('.order-schedule img')).toHaveCount(0);
       for (const [period, count] of [
         ['1', 1],
         ['7', 7],
@@ -153,11 +156,12 @@ try {
             exact: true,
           })
           .click();
-        await expect(page.locator('.rental-calendar tbody tr').first().locator('td')).toHaveCount(
-          count,
-        );
+        await expect(page.locator('[data-order-day]')).toHaveCount(count);
       }
       await snap('timeline');
+      await page.goto(base + '/products');
+      await page.getByLabel('Tìm sản phẩm').fill(code);
+      await page.getByLabel('Còn trống ngày').fill(day);
       await click('Bảng');
       const bag = await api('wardrobe', {
         method: 'POST',

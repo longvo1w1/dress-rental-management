@@ -53,7 +53,6 @@ export const navigationSections: NavigationSection[] = [
     items: [
       item('/orders', 'Đơn thuê', 'rentals.view', ListTodo),
       item('/rentals/new', 'Tạo đơn thuê', 'rentals.create', ShoppingCart),
-      item('/calendar', 'Lịch thuê', 'rentals.view', CalendarDays),
       item('/handover', 'Giao nhận', 'rentals.view', ClipboardCheck),
     ],
   },

@@ -1,3 +1,4 @@
+import { OrderCalendar } from './OrderCalendar';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../app/providers/AuthProvider';
@@ -346,7 +347,8 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
 export default function Orders() {
   const handover = window.location.pathname === '/handover';
   const auth = useAuth(),
-    [params] = useSearchParams(),
+    [params, setParams] = useSearchParams(),
+    calendar = !handover && params.get('view') === 'calendar',
     [id, M] = useState(params.get('id') ?? ''),
     [status, setStatus] = useState(params.get('status') ?? ''),
     [search, Q] = useState(''),
@@ -361,8 +363,15 @@ export default function Orders() {
           (!params.get('customer') || params.get('customer') === o.customerId) &&
           (!params.get('job') || matchesJob(o, params.get('job')!)) &&
           (!status || state(o) === status) &&
-          (!day || (o.start <= day && day <= o.due)) &&
-          [o._id, o.fullName, o.phone, o.shippingNote, ...o.lines.map((x) => x.code + ' ' + x.name)]
+          (calendar || !day || (o.start <= day && day <= o.due)) &&
+          [
+            o._id,
+            '#' + o._id.slice(-8),
+            o.fullName,
+            o.phone,
+            o.phone.replace(/^\+84/, '0'),
+            ...(calendar ? [] : [o.shippingNote, ...o.lines.map((x) => x.code + ' ' + x.name)]),
+          ]
             .join(' ')
             .toLowerCase()
             .includes(search.toLowerCase()),
@@ -380,6 +389,28 @@ export default function Orders() {
           </Link>
         )}
       </PageTitle>
+      {!handover && (
+        <nav aria-label="Chế độ đơn thuê" className="segmented order-modes">
+          {['Danh sách', 'Lịch thuê'].map((label, i) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={calendar === !!i}
+              className={calendar === !!i ? 'active' : ''}
+              onClick={() => {
+                const next = new URLSearchParams(params);
+                if (i) next.set('view', 'calendar');
+                else next.delete('view');
+                next.delete('id');
+                setParams(next);
+                P(1);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+      )}
       {(params.has('customer') || params.has('job')) && (
         <Link className="button" to="/orders">
           {params.get('job') ?? 'Lịch sử khách hàng'} · Xem tất cả đơn
@@ -413,55 +444,67 @@ export default function Orders() {
           Tìm đơn
           <input
             type="search"
-            placeholder="Tên, điện thoại, mã sản phẩm"
+            placeholder={
+              calendar ? 'Tên khách, điện thoại, mã đơn' : 'Tên, điện thoại, mã sản phẩm'
+            }
             onChange={(e) => {
-              Q(e.target.value.replace(/^0/, '+84'));
+              Q(e.target.value);
               P(1);
             }}
           />
         </label>
-        <label>
-          Ngày thuê
-          <input
-            type="date"
-            onChange={(e) => {
-              D(e.target.value);
-              P(1);
-            }}
-          />
-        </label>
+        {!calendar && (
+          <label>
+            Ngày thuê
+            <input
+              type="date"
+              onChange={(e) => {
+                D(e.target.value);
+                P(1);
+              }}
+            />
+          </label>
+        )}
       </div>
-      <State {...r} retry={r.reload} empty={!rows.length}>
-        <div className="table-wrap cv-orders">
-          <table>
-            <thead>
-              <tr>
-                <th>Khách và trang phục</th>
-                <th>Ngày mặc</th>
-                <th>Tiền thuê</th>
-                <th>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.slice((page - 1) * 20, page * 20).map((o) => (
-                <tr key={o._id}>
-                  <td>
-                    <Thumbnail id={o.lines[0]?.images[0]} />
-                    <small>#{o._id.slice(-8).toUpperCase()}</small>
-                    <Summary o={o} />
-                  </td>
-                  <td>{o.excel ? 'Chưa ghi' : displayDate(o.wear)}</td>
-                  <td>{cash(o.amount)}</td>
-                  <td>
-                    <button onClick={() => M(o._id)}>{state(o)}</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </State>
-      <Pagination page={page} total={rows.length} setPage={P} />
+      {calendar ? (
+        <State {...r} retry={r.reload}>
+          <OrderCalendar orders={rows} open={M} status={state} />
+        </State>
+      ) : (
+        <>
+          <State {...r} retry={r.reload} empty={!rows.length}>
+            <div className="table-wrap cv-orders">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Khách và trang phục</th>
+                    <th>Ngày mặc</th>
+                    <th>Tiền thuê</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.slice((page - 1) * 20, page * 20).map((o) => (
+                    <tr key={o._id}>
+                      <td>
+                        <Thumbnail id={o.lines[0]?.images[0]} />
+                        <small>#{o._id.slice(-8).toUpperCase()}</small>
+                        <Summary o={o} />
+                      </td>
+                      <td>{o.excel ? 'Chưa ghi' : displayDate(o.wear)}</td>
+                      <td>{cash(o.amount)}</td>
+                      <td>
+                        <button onClick={() => M(o._id)}>{state(o)}</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </State>
+          <Pagination page={page} total={rows.length} setPage={P} />
+        </>
+      )}
       {selected && (
         <Detail
           o={selected}

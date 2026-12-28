@@ -175,13 +175,11 @@ body,
   border-radius: 8px;
   text-decoration: none;
 }
-.cv-search,
-.cv-agenda details {
+.cv-search {
   display: grid;
   gap: 8px;
 }
-.cv-search a,
-.cv-agenda summary {
+.cv-search a {
   padding: 12px;
   cursor: pointer;
   color: var(--cv);
@@ -189,8 +187,7 @@ body,
 .cv-search a:hover {
   background: #f6f0e7;
 }
-.cv-bottom,
-.cv-agenda {
+.cv-bottom {
   display: none;
 }
 #root main .page-title h1 {
@@ -264,8 +261,7 @@ body,
 .cv-row > :last-child {
   margin-left: auto;
 }
-#root .cv-row img,
-#root .rental-calendar img {
+#root .cv-row img {
   width: 44px !important;
   height: 56px !important;
   border-radius: 6px;
@@ -356,15 +352,6 @@ body,
 }
 #root .catalog-filters[open] {
   grid-column: 1/-1;
-}
-#root .cv-timeline {
-  max-height: 66vh;
-}
-#root .rental-calendar thead th {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  background: #f5f2ec;
 }
 #root dialog.cv-drawer {
   margin: 0 0 0 auto;
@@ -499,12 +486,6 @@ body,
   }
 }
 @media (max-width: 767px) {
-  #root .cv-timeline {
-    display: none;
-  }
-  .cv-agenda {
-    display: block;
-  }
   #root .cv-bottom {
     position: fixed;
     z-index: 45;

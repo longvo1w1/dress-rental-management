@@ -22,29 +22,15 @@ import {
 import { Thumbnail } from './Images';
 import './wardrobe.css';
 import { useCategories, CategoryManager } from './Categories';
-import {
-  useRentalPeriod,
-  Timeline,
-  availability,
-  album,
-  ProductHistory,
-  ProductCard,
-} from './Availability';
+import { availability, album, ProductHistory, ProductCard } from './Availability';
 import { ProductEditor } from './ProductEditor';
 export default function Wardrobe() {
-  const range = useRentalPeriod();
   const cats = useCategories(),
     categories = cats.rows.map((c) => c.name);
   const { pathname, search: query } = useLocation(),
     navigate = useNavigate();
   const [sort, orderBy] = useState('Ảnh trước');
-  const [view, mode] = useState(
-      pathname === '/calendar'
-        ? 'Lịch'
-        : localStorage.getItem('cv-mode') === 'Bảng'
-          ? 'Bảng'
-          : 'Lưới ảnh',
-    ),
+  const [view, mode] = useState(localStorage.getItem('cv-mode') === 'Bảng' ? 'Bảng' : 'Lưới ảnh'),
     [from, F] = useState(''),
     [until, U] = useState(''),
     [color, C] = useState(''),
@@ -101,8 +87,8 @@ export default function Wardrobe() {
           (!min || p.price >= Number(min)) &&
           (!max || p.price <= Number(max)) &&
           (!condition || p.condition === condition) &&
-          (view === 'Lịch' ||
-            (!invalid && (!(from || until || day || only) || status(p) === 'Sẵn sàng'))),
+          !invalid &&
+          (!(from || until || day || only) || status(p) === 'Sẵn sàng'),
       )
       .sort((a, b) =>
         sort === 'Giá tăng'
@@ -125,20 +111,12 @@ export default function Wardrobe() {
     }
   }
   return (
-    <div
-      className={
-        view === 'Lịch' ? 'workforce-page scheduling-workspace rental-scheduler' : undefined
-      }
-    >
+    <div>
       <PageTitle
-        title={view === 'Lịch' ? 'Lịch thuê' : 'Kho trang phục'}
-        description={
-          view === 'Lịch'
-            ? 'Chọn ô trống để tạo đơn hoặc chọn đơn đã đặt để xem chi tiết.'
-            : 'Kiểm tra lịch trống, hình ảnh và tình trạng từng món.'
-        }
+        title="Kho trang phục"
+        description="Kiểm tra lịch trống, hình ảnh và tình trạng từng món."
       >
-        {edit && pathname !== '/calendar' && (
+        {edit && (
           <button
             className="primary"
             onClick={() => {
@@ -150,14 +128,14 @@ export default function Wardrobe() {
           </button>
         )}
       </PageTitle>
-      <div className="actions catalog-modes" hidden={pathname === '/calendar'}>
-        {['Bảng', 'Lưới ảnh', 'Lịch'].map((v) => (
+      <div className="actions catalog-modes">
+        {['Bảng', 'Lưới ảnh'].map((v) => (
           <button
             key={v}
             className={view === v ? 'primary' : ''}
             onClick={() => {
               mode(v);
-              if (v !== 'Lịch') localStorage.setItem('cv-mode', v);
+              localStorage.setItem('cv-mode', v);
               P(1);
             }}
           >
@@ -169,12 +147,7 @@ export default function Wardrobe() {
         )}
       </div>
       {modal === 'categories' && <CategoryManager close={close} />}
-      <section
-        className={
-          view === 'Lịch' ? 'scheduler-controls rental-filter' : 'panel form-grid cv-filters'
-        }
-      >
-        {view === 'Lịch' && range.toolbar}
+      <section className="panel form-grid cv-filters">
         <label>
           <span>Tìm sản phẩm</span>
           <input
@@ -187,20 +160,18 @@ export default function Wardrobe() {
             }}
           />
         </label>
-        {view !== 'Lịch' && (
-          <label>
-            Còn trống ngày
-            <input
-              type="date"
-              value={day}
-              onChange={(e) => {
-                D(e.target.value);
-                setCondition('');
-                P(1);
-              }}
-            />
-          </label>
-        )}
+        <label>
+          Còn trống ngày
+          <input
+            type="date"
+            value={day}
+            onChange={(e) => {
+              D(e.target.value);
+              setCondition('');
+              P(1);
+            }}
+          />
+        </label>
         <label>
           <span>Sắp xếp</span>
           <select
@@ -247,8 +218,8 @@ export default function Wardrobe() {
             <label>
               Tình trạng
               <select
-                disabled={!!day && view !== 'Lịch'}
-                value={day && view !== 'Lịch' ? 'Sẵn sàng' : condition}
+                disabled={!!day}
+                value={day ? 'Sẵn sàng' : condition}
                 onChange={(e) => {
                   setCondition(e.target.value);
                   P(1);
@@ -292,23 +263,21 @@ export default function Wardrobe() {
               Đến giá
               <input type="number" min="0" value={max} onChange={(e) => H(e.target.value)} />
             </label>
-            {view !== 'Lịch' && (
-              <>
-                <label>
-                  Ngày giao
-                  <input type="date" value={from} onChange={(e) => F(e.target.value)} />
-                </label>
-                <label>
-                  Ngày trả
-                  <input type="date" value={until} onChange={(e) => U(e.target.value)} />
-                </label>
-                <label className="check">
-                  <input type="checkbox" checked={only} onChange={(e) => O(e.target.checked)} />
-                  Còn trống
-                </label>
-                {invalid && <p role="alert">Ngày mặc phải nằm trong khoảng giao và trả.</p>}
-              </>
-            )}
+            <>
+              <label>
+                Ngày giao
+                <input type="date" value={from} onChange={(e) => F(e.target.value)} />
+              </label>
+              <label>
+                Ngày trả
+                <input type="date" value={until} onChange={(e) => U(e.target.value)} />
+              </label>
+              <label className="check">
+                <input type="checkbox" checked={only} onChange={(e) => O(e.target.checked)} />
+                Còn trống
+              </label>
+              {invalid && <p role="alert">Ngày mặc phải nằm trong khoảng giao và trả.</p>}
+            </>
           </div>
         </details>
         {(search ||
@@ -353,13 +322,7 @@ export default function Wardrobe() {
         }}
         empty={!rows.length}
       >
-        {view === 'Lịch' ? (
-          <Timeline
-            range={range}
-            rows={rows.slice((currentPage - 1) * 20, currentPage * 20)}
-            orders={orders}
-          />
-        ) : view === 'Lưới ảnh' ? (
+        {view === 'Lưới ảnh' ? (
           <div className="catalog-grid">
             {rows.slice((currentPage - 1) * 20, currentPage * 20).map((p) => (
               <ProductCard

@@ -206,7 +206,7 @@ export function App() {
           path="calendar"
           element={
             <PermissionGate permission="rentals.view">
-              <Wardrobe key="calendar" />
+              <Navigate to="/orders?view=calendar" replace />
             </PermissionGate>
           }
         />
