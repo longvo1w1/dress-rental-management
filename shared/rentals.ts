@@ -1,3 +1,4 @@
+import { group } from './pricing/types.js';
 import { z } from 'zod';
 import { Temporal } from '@js-temporal/polyfill';
 export const garments = [
@@ -9,7 +10,15 @@ export const garments = [
   'Vest',
   'Bộ trang phục',
 ] as const;
-export const categories = [...garments, 'Giày', 'Túi', 'Phụ kiện', 'Khác'] as const;
+export const categories = [
+  ...garments,
+  'Giày',
+  'Túi',
+  'Nón',
+  'Trang sức',
+  'Phụ kiện',
+  'Khác',
+] as const;
 export const inspectionResults = ['Sẵn sàng', 'Bẩn', 'Hư hỏng', 'Thiếu'] as const;
 export const conditions = [
   ...inspectionResults,
@@ -49,6 +58,8 @@ export const product = z.object({
   category: z.string().trim().min(1).max(70),
   location: note.optional(),
   cost: z.number().int().nonnegative().max(1000000000000).optional(),
+  pricingType: group.optional(),
+  borrowable: z.boolean().optional(),
   price: money,
   value: money,
   size: note,

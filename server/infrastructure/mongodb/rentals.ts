@@ -1,3 +1,4 @@
+import { groups } from '../../../shared/pricing/types.js';
 import type { Database } from '../../db.js';
 import type { Product, Rental, Movement } from '../../../shared/rentals.js';
 import type { Binary, ClientSession } from 'mongodb';
@@ -35,6 +36,12 @@ export function rentalStore(db: Database) {
 }
 export async function initializeRentals(db: Database) {
   const { products, orders, ledger, photos } = rentalStore(db);
+  for (const [pricingType, category] of Object.entries(groups)) {
+    await products.updateMany(
+      { pricingType: { $exists: false }, ...(pricingType === 'OTHER' ? {} : { category }) },
+      { $set: { pricingType: pricingType as keyof typeof groups } },
+    );
+  }
   await products.createIndex({ branchId: 1, code: 1 }, { unique: true });
   await products.updateMany({ modelId: { $exists: false } }, [{ $set: { modelId: '$_id' } }]);
   await products.createIndex({ branchId: 1, modelId: 1, size: 1, color: 1 });

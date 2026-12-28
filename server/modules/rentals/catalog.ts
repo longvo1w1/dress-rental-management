@@ -1,3 +1,4 @@
+import { classify } from '../../../shared/pricing/types.js';
 import type { Express } from 'express';
 import type { Database } from '../../db.js';
 import type { Core } from '../../shared/core-contract.js';
@@ -36,6 +37,7 @@ export function catalog(app: Express, db: Database, core: Core) {
             z.string().optional().parse(req.body.code)?.trim() ||
             'SP-' + _id.slice(0, 8).toUpperCase(),
         });
+        values.pricingType ??= classify(values.category);
         const previous = await products.findOne({ _id, branchId }, { session });
         if (previous) {
           ensure(
