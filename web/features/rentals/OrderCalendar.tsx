@@ -115,7 +115,7 @@ export function OrderCalendar({
                 onClick={() => focus(d)}
               >
                 <span>
-                  {weekday} <b>{d.slice(8)}</b>
+                  {weekday} <b>{mobile && month ? d.slice(8) : displayDate(d).slice(0, 5)}</b>
                 </span>
                 <small>
                   {list.length}
@@ -131,6 +131,7 @@ export function OrderCalendar({
                   key={o._id}
                   onClick={() => open(o._id)}
                 >
+                  <b>{o.fullName}</b>
                   <small>
                     {o.start === d && o.due === d
                       ? 'Giao và trả'
@@ -140,7 +141,22 @@ export function OrderCalendar({
                           ? 'Hẹn trả'
                           : 'Trong kỳ thuê'}
                   </small>
-                  <b>{o.fullName}</b>
+                  <small>
+                    {displayDate(o.start).slice(0, 5)}
+                    {o.start !== o.due && ' – ' + displayDate(o.due).slice(0, 5)}
+                    {o.wear && ' · Mặc ' + displayDate(o.wear).slice(0, 5)}
+                  </small>
+                  {o.lines.map((item) => (
+                    <span className="booked-item" key={item._id}>
+                      <span>{item.name}</span>
+                      <small>
+                        {[item.code, item.size, item.color].filter(Boolean).join(' · ')}
+                      </small>
+                    </span>
+                  ))}
+                  {o.excel?.extra && o.excel.extra !== '/' && (
+                    <span className="booked-item">Phụ kiện: {o.excel.extra}</span>
+                  )}
                   <small>#{o._id.slice(-8).toUpperCase()}</small>
                   <small>{status(o)}</small>
                 </button>

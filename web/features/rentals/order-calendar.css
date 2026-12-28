@@ -111,3 +111,24 @@
     font-size: 14px;
   }
 }
+
+#root .order-entry .booked-item {
+  display: grid;
+  gap: 2px;
+  padding: 6px 0 3px;
+  border-top: 1px solid rgb(0 0 0 / 12%);
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 550;
+}
+#root .order-entry .booked-item small {
+  font-weight: 400;
+  white-space: normal;
+}
+#root .order-days .order-entry {
+  grid-template-columns: minmax(0, 1fr);
+}
+#root .order-days.single .order-entry {
+  padding: 12px;
+  gap: 5px;
+}

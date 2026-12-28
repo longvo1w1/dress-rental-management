@@ -214,6 +214,18 @@ try {
       await click('Đã thu 500.000đ · Xác nhận đơn');
       await expect(page.getByRole('dialog', { name: 'Cần chuẩn bị' })).toBeVisible();
       await snap('prepare');
+      const checkCalendar = await context.newPage();
+      await checkCalendar.setViewportSize(page.viewportSize());
+      await checkCalendar.goto(base + '/orders?view=calendar');
+      await checkCalendar.getByLabel('Tìm đơn').fill(bag.code);
+      const booking = checkCalendar.locator('.order-entry:visible').first();
+      await expect(booking).toContainText('Khách thử nghiệm');
+      await expect(booking).toContainText(code);
+      await expect(booking).toContainText(bag.code);
+      await expect(booking).toContainText('Túi thử');
+      await booking.click();
+      await expect(checkCalendar.getByRole('dialog')).toBeVisible();
+      await checkCalendar.close();
       for (const label of ['Giặt: Giặt lại', 'Sửa: Sửa eo', 'Chuẩn bị phụ kiện']) {
         await click('Hoàn thành · ' + label);
         await expect(page.locator('dialog')).toHaveCount(0);

@@ -370,7 +370,9 @@ export default function Orders() {
             o.fullName,
             o.phone,
             o.phone.replace(/^\+84/, '0'),
-            ...(calendar ? [] : [o.shippingNote, ...o.lines.map((x) => x.code + ' ' + x.name)]),
+            o.shippingNote,
+            o.excel?.extra,
+            ...o.lines.map((x) => x.code + ' ' + x.name),
           ]
             .join(' ')
             .toLowerCase()
@@ -445,7 +447,7 @@ export default function Orders() {
           <input
             type="search"
             placeholder={
-              calendar ? 'Tên khách, điện thoại, mã đơn' : 'Tên, điện thoại, mã sản phẩm'
+              calendar ? 'Tên khách, SĐT, mã đơn hoặc trang phục' : 'Tên, điện thoại, mã sản phẩm'
             }
             onChange={(e) => {
               Q(e.target.value);
