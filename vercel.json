@@ -1,0 +1,15 @@
+{
+  "framework": "vite",
+  "buildCommand": "npm exec -- vite build",
+  "outputDirectory": "dist/web",
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://dress-rental-api.onrender.com/api/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
