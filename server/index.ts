@@ -20,7 +20,9 @@ if (config.NODE_ENV === 'production') {
     !config.MONGODB_URI.startsWith('mongodb+srv://')
   )
     throw Error('Dedicated Atlas database required');
-  if (cloudConfig()?.cloud !== 'dyizzirrs') throw Error('Store Cloudinary required');
+  const cloud = cloudConfig();
+  if (cloud ? cloud.cloud !== 'dyizzirrs' : process.env.PRODUCT_IMAGE_STORE !== 'encrypted-mongo')
+    throw Error('Store Cloudinary or explicit encrypted image storage required');
 }
 if (!config.MONGODB_DB.startsWith('dress_')) throw Error('Dedicated dress database required');
 if (!/^[a-f0-9]{64}$/i.test(process.env.RENTAL_IMAGE_KEY ?? ''))
