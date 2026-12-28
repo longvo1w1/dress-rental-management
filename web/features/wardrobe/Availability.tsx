@@ -1,3 +1,8 @@
+import type { CSSProperties } from 'react';
+import { ScheduleDateControls } from '../../shared/ui/ScheduleDateControls';
+import { MobileDayStrip, useMobilePresentation } from '../../shared/ui/MobileDayStrip';
+import '../../shared/styles/mobile-operations.css';
+import '../scheduling/workforce-scheduler.css';
 import { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -31,43 +36,87 @@ export function availability(p: Product, orders: Rental[], start: string, end: s
         ? 'Chờ trả'
         : 'Đang thuê';
 }
-export function Timeline({ rows, orders }: { rows: Product[]; orders: Rental[] }) {
+export function useRentalPeriod() {
   const [anchor, set] = useState(today()),
     [period, periodSet] = useState('7');
-  const table = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const active = table.current?.querySelector<HTMLTableCellElement>('th[aria-current="date"]');
-    if (table.current) table.current.scrollLeft = active ? Math.max(0, active.offsetLeft - 150) : 0;
-  }, [anchor, period]);
-  const first = period === 'month' ? anchor.slice(0, 7) + '-01' : anchor;
+  const monday = shift(anchor, -((new Date(anchor + 'T12:00:00Z').getUTCDay() + 6) % 7));
+  const first = period === 'month' ? anchor.slice(0, 7) + '-01' : period === '7' ? monday : anchor;
   const days = Array.from({ length: period === 'month' ? 31 : Number(period) }, (_, i) =>
     shift(first, i),
   ).filter((d) => period !== 'month' || d.slice(0, 7) === first.slice(0, 7));
+  const mobile = useMobilePresentation();
+  const controls = (
+    <ScheduleDateControls
+      date={anchor}
+      onChange={(date) => set(date || today())}
+      previous={() => set(period === 'month' ? shift(first, -1) : shift(anchor, -days.length))}
+      next={() => set(period === 'month' ? shift(first, days.length) : shift(anchor, days.length))}
+      today={() => set(today())}
+    />
+  );
+  const tabs = (
+    <nav aria-label="Khoảng lịch" className="segmented">
+      {[
+        ['1', 'Ngày'],
+        ['7', 'Tuần'],
+        ['month', 'Tháng'],
+      ].map(([key, text]) => (
+        <button
+          key={key}
+          aria-pressed={period === key}
+          className={period === key ? 'active' : ''}
+          onClick={() => periodSet(key)}
+        >
+          {text}
+        </button>
+      ))}
+    </nav>
+  );
+  return {
+    anchor,
+    set,
+    period,
+    days,
+    toolbar: mobile ? (
+      <div className="mobile-schedule-controls">
+        {tabs}
+        <div className="mobile-date-controls">{controls}</div>
+        {period === '7' && <MobileDayStrip days={days} selected={anchor} select={set} />}
+      </div>
+    ) : (
+      <>
+        {tabs}
+        {controls}
+      </>
+    ),
+  };
+}
+export function Timeline({
+  rows,
+  orders,
+  range,
+}: {
+  rows: Product[];
+  orders: Rental[];
+  range: ReturnType<typeof useRentalPeriod>;
+}) {
+  const { anchor, set, period, days } = range;
+  const table = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const active = table.current?.querySelector<HTMLTableCellElement>('th[aria-current="date"]');
+    if (table.current)
+      table.current.scrollLeft = active
+        ? Math.max(
+            0,
+            active.offsetLeft - (active.parentElement?.firstElementChild?.clientWidth ?? 0),
+          )
+        : 0;
+  }, [anchor, period]);
   const create = useAuth().hasPermission('rentals.create');
   return (
-    <section className="panel">
-      <div className="actions">
-        <input
-          type="date"
-          aria-label="Mốc lịch"
-          value={anchor}
-          onChange={(e) => set(e.target.value || today())}
-        />
-        <select aria-label="Khoảng lịch" value={period} onChange={(e) => periodSet(e.target.value)}>
-          <option value="1">Ngày</option>
-          <option value="7">Tuần</option>
-          <option value="month">Tháng</option>
-        </select>
-        <button
-          onClick={() => set(period === 'month' ? shift(first, -1) : shift(first, -days.length))}
-        >
-          Trước
-        </button>
-        <button onClick={() => set(today())}>Hôm nay</button>
-        <button onClick={() => set(shift(first, days.length))}>Sau</button>
-      </div>
+    <section className="rental-board">
       <div className="cv-agenda">
-        {days.map((d) => (
+        {(period === 'month' ? days : [anchor]).map((d) => (
           <details key={d} open={d === anchor}>
             <summary>
               {displayDate(d)} ·{' '}
@@ -92,21 +141,43 @@ export function Timeline({ rows, orders }: { rows: Product[]; orders: Rental[] }
           </details>
         ))}
       </div>
-      <div className="table-wrap cv-timeline" ref={table}>
-        <table className="rental-calendar">
+      <div className="workforce-scheduler-shell cv-timeline" ref={table}>
+        <table
+          className="rental-calendar workforce-grid week"
+          style={{ '--day-count': days.length } as CSSProperties}
+        >
           <thead>
-            <tr>
+            <tr className="schedule-head">
               <th>Trang phục</th>
               {days.map((d) => (
-                <th key={d} aria-current={d === anchor ? 'date' : undefined}>
-                  {displayDate(d).slice(0, 5)}
+                <th
+                  key={d}
+                  aria-current={d === anchor ? 'date' : undefined}
+                  className={
+                    d === today()
+                      ? 'is-today'
+                      : [0, 6].includes(new Date(d + 'T12:00:00Z').getUTCDay())
+                        ? 'is-weekend'
+                        : ''
+                  }
+                >
+                  <button aria-pressed={d === anchor} onClick={() => set(d)}>
+                    {new Date(d + 'T12:00:00Z').toLocaleDateString('vi-VN', {
+                      weekday: 'short',
+                      timeZone: 'UTC',
+                    })}
+                  </button>
+                  <small>{displayDate(d).slice(0, 5)}</small>
+                  <small>
+                    {rows.filter((p) => availability(p, orders, d, d) === 'Sẵn sàng').length} trống
+                  </small>
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
             {rows.map((p) => (
-              <tr key={p._id}>
+              <tr className="schedule-row" key={p._id}>
                 <th>
                   <Thumbnail id={album(p)[0]} />
                   {p.code}
@@ -121,10 +192,15 @@ export function Timeline({ rows, orders }: { rows: Product[]; orders: Rental[] }
                       ? orders.find((x) => x.items.includes(p._id) && x.start <= d && x.due >= d)
                       : null;
                   return (
-                    <td key={d} className={d === anchor ? 'selected-date' : ''}>
+                    <td
+                      key={d}
+                      data-booked={o?.state}
+                      className={d === anchor ? 'selected-date' : ''}
+                    >
                       {o ? (
                         <Link className="button" to={'/orders?id=' + o._id}>
-                          {availability(p, orders, d, d)}
+                          <strong>{o.fullName}</strong>
+                          <small>{availability(p, orders, d, d)}</small>
                         </Link>
                       ) : past ? (
                         <Link to={'/orders?id=' + past._id}>Đã trả</Link>

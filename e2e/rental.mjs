@@ -146,7 +146,13 @@ try {
         ['7', 7],
         ['month', new Date(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 0).getDate()],
       ]) {
-        await page.getByLabel('Khoảng lịch').selectOption(period);
+        await page
+          .getByRole('navigation', { name: 'Khoảng lịch' })
+          .getByRole('button', {
+            name: period === '1' ? 'Ngày' : period === '7' ? 'Tuần' : 'Tháng',
+            exact: true,
+          })
+          .click();
         await expect(page.locator('.rental-calendar tbody tr').first().locator('td')).toHaveCount(
           count,
         );
@@ -189,6 +195,17 @@ try {
         .fill('0900' + String(Date.now()).slice(-6));
       await page.getByLabel('Tên khách', { exact: true }).fill('Khách thử nghiệm');
       await width();
+      const sidebar = page.locator('#club-navigation');
+      if (size < 1200) {
+        await page.locator('.mobile-menu').click();
+        await expect(sidebar).toBeInViewport();
+        await sidebar.locator('.drawer-close').click();
+        await expect(sidebar).not.toBeInViewport();
+      } else {
+        await expect(sidebar).toBeInViewport();
+        await expect(sidebar.locator('.wordmark')).toContainText('Chouvie');
+        await expect(page.locator('.responsive-shell')).not.toHaveClass(/sidebar-collapsed/);
+      }
       await snap('create-order');
       await click('Đã thu 500.000đ · Xác nhận đơn');
       await expect(page.getByRole('dialog', { name: 'Cần chuẩn bị' })).toBeVisible();

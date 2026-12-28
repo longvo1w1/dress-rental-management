@@ -22,9 +22,17 @@ import {
 import { Thumbnail } from './Images';
 import './wardrobe.css';
 import { useCategories, CategoryManager } from './Categories';
-import { Timeline, availability, album, ProductHistory, ProductCard } from './Availability';
+import {
+  useRentalPeriod,
+  Timeline,
+  availability,
+  album,
+  ProductHistory,
+  ProductCard,
+} from './Availability';
 import { ProductEditor } from './ProductEditor';
 export default function Wardrobe() {
+  const range = useRentalPeriod();
   const cats = useCategories(),
     categories = cats.rows.map((c) => c.name);
   const { pathname, search: query } = useLocation(),
@@ -117,10 +125,18 @@ export default function Wardrobe() {
     }
   }
   return (
-    <>
+    <div
+      className={
+        view === 'Lịch' ? 'workforce-page scheduling-workspace rental-scheduler' : undefined
+      }
+    >
       <PageTitle
         title={view === 'Lịch' ? 'Lịch thuê' : 'Kho trang phục'}
-        description="Kiểm tra lịch trống, hình ảnh và tình trạng từng món."
+        description={
+          view === 'Lịch'
+            ? 'Chọn ô trống để tạo đơn hoặc chọn đơn đã đặt để xem chi tiết.'
+            : 'Kiểm tra lịch trống, hình ảnh và tình trạng từng món.'
+        }
       >
         {edit && pathname !== '/calendar' && (
           <button
@@ -153,9 +169,14 @@ export default function Wardrobe() {
         )}
       </div>
       {modal === 'categories' && <CategoryManager close={close} />}
-      <section className="panel form-grid cv-filters">
+      <section
+        className={
+          view === 'Lịch' ? 'scheduler-controls rental-filter' : 'panel form-grid cv-filters'
+        }
+      >
+        {view === 'Lịch' && range.toolbar}
         <label>
-          Tìm sản phẩm
+          <span>Tìm sản phẩm</span>
           <input
             type="search"
             value={search}
@@ -181,7 +202,7 @@ export default function Wardrobe() {
           </label>
         )}
         <label>
-          Sắp xếp
+          <span>Sắp xếp</span>
           <select
             value={sort}
             onChange={(e) => {
@@ -333,7 +354,11 @@ export default function Wardrobe() {
         empty={!rows.length}
       >
         {view === 'Lịch' ? (
-          <Timeline rows={rows.slice((currentPage - 1) * 20, currentPage * 20)} orders={orders} />
+          <Timeline
+            range={range}
+            rows={rows.slice((currentPage - 1) * 20, currentPage * 20)}
+            orders={orders}
+          />
         ) : view === 'Lưới ảnh' ? (
           <div className="catalog-grid">
             {rows.slice((currentPage - 1) * 20, currentPage * 20).map((p) => (
@@ -571,6 +596,6 @@ export default function Wardrobe() {
         </Modal>
       )}
       <Toast message={toast.message} />
-    </>
+    </div>
   );
 }

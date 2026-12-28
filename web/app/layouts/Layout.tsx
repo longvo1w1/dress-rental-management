@@ -21,7 +21,7 @@ export function Layout() {
     [compact, setCompact] = useState(() => window.innerWidth < 1200),
     [collapsed, setCollapsed] = useState(() => {
       const preference = localStorage.getItem('79-sidebar-collapsed');
-      return preference === null ? location.pathname === '/rentals/new' : preference === 'true';
+      return preference === 'true';
     }),
     [error, setError] = useState('');
   const sidebar = useRef<HTMLElement>(null);
@@ -38,11 +38,6 @@ export function Layout() {
   }, []);
   useEffect(() => {
     setOpen(false);
-    if (
-      location.pathname === '/rentals/new' &&
-      localStorage.getItem('79-sidebar-collapsed') === null
-    )
-      setCollapsed(true);
   }, [location.pathname, location.search, location.hash]);
   useEffect(() => {
     if (!compact || !open) return;
@@ -90,11 +85,10 @@ export function Layout() {
       });
   };
   const workspace = auth.user ? workspaceFor(auth.user) : 'MANAGER',
-    isPosWorkspace = workspace === 'RECEPTIONIST',
     sections = visibleNavigation(auth.hasPermission);
   return (
     <div
-      className={`app responsive-shell ${!compact && collapsed ? 'sidebar-collapsed' : ''} workspace-${workspace.toLowerCase()}${location.pathname === '/rentals/new' || isPosWorkspace ? ' pos-mode' : ''}`}
+      className={`app responsive-shell ${!compact && collapsed ? 'sidebar-collapsed' : ''} workspace-${workspace.toLowerCase()}`}
     >
       {compact && open && (
         <button

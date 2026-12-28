@@ -103,3 +103,124 @@
   background: #e1f3eb;
   color: #15483b;
 }
+
+.rental-board,
+.rental-scheduler {
+  min-width: 0;
+}
+.rental-scheduler .rental-filter {
+  flex-wrap: wrap;
+}
+.rental-filter details[open] {
+  flex-basis: 100%;
+}
+#root .rental-board .cv-timeline {
+  overflow: auto;
+  position: relative;
+}
+#root .rental-calendar.workforce-grid {
+  display: block;
+  min-width: max(
+    100%,
+    calc(var(--employee-column) + var(--day-count) * var(--day-min-width, 112px))
+  );
+  overflow: visible;
+}
+.rental-calendar.workforce-grid :is(thead, tbody) {
+  display: block;
+}
+.rental-calendar.workforce-grid thead {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+#root .rental-calendar.workforce-grid :is(th, td) {
+  min-width: 0;
+  padding: 8px;
+  overflow: hidden;
+  text-align: center;
+  border-right: 1px solid var(--line);
+  white-space: normal;
+}
+#root .rental-calendar.workforce-grid th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  text-align: left;
+  background: var(--surface, #fff);
+  overflow-wrap: anywhere;
+}
+#root .rental-calendar img {
+  float: left;
+  margin-right: 8px;
+}
+#root .rental-calendar .schedule-head button {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  min-height: 24px;
+  color: inherit;
+}
+#root .rental-calendar .schedule-head button[aria-pressed='true'] {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#root .rental-calendar td a {
+  display: grid;
+  align-content: center;
+  min-height: 56px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+#root .rental-calendar td a strong {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+#root .rental-calendar td a:hover,
+#root .rental-calendar td[data-booked] a {
+  background: #e4f3ec;
+  color: #215843;
+  border: 1px solid #bcded1;
+}
+
+.rental-filter > label > span {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+#root .rental-filter > label {
+  flex: 1 1 128px;
+  min-width: 0;
+}
+#root .rental-filter > label :is(input, select) {
+  width: 100%;
+}
+.rental-filter .mobile-schedule-controls {
+  width: 100%;
+}
+.rental-filter > details:not([open]) {
+  flex: 0 0 auto;
+}
+
+#root .rental-filter .mobile-date-controls input {
+  width: 100%;
+  min-width: 0;
+}
+#root .rental-filter .mobile-day-strip button[aria-pressed='true'],
+#root .rental-filter .mobile-day-strip button[aria-pressed='true'] small {
+  color: white;
+  background: #182b43;
+}
+@media (max-width: 800px) {
+  #root .rental-filter > label {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+  #root .rental-filter .mobile-day-strip button {
+    min-height: 48px;
+    padding: 4px 0;
+  }
+}
