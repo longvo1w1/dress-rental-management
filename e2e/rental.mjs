@@ -130,6 +130,7 @@ try {
       await page.reload();
       await page.getByLabel('Tìm sản phẩm').fill(code);
       await page.getByLabel('Còn trống ngày').fill(day);
+      await click('Bảng');
       await page.getByRole('button', { name: 'Quản lý ảnh ' + code, exact: true }).click();
       await expect(gallery).toHaveAttribute('src', '/api/rental-images/' + product.images[1]);
       await expect.poll(() => gallery.evaluate((el) => el.naturalWidth)).toBe(240);

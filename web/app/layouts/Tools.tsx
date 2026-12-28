@@ -125,17 +125,22 @@ function Finder({ close }: { close: () => void }) {
             e.currentTarget.parentElement?.querySelector('a')?.click();
         }}
       />
-      {entries.map(([path, name], i) => (
-        <Link key={path + i} to={path} onClick={close}>
-          {name}
-        </Link>
-      ))}
-      {!entries.length && (
-        <p>
-          {products.loading || orders.loading || customers.loading
-            ? 'Đang tìm…'
-            : 'Không tìm thấy kết quả'}
-        </p>
+      {term === q.trim() &&
+        entries.map(([path, name], i) => (
+          <Link key={path + i} to={path} onClick={close}>
+            {name}
+          </Link>
+        ))}
+      {term !== q.trim() ? (
+        <p>Đang tìm…</p>
+      ) : (
+        !entries.length && (
+          <p>
+            {products.loading || orders.loading || customers.loading
+              ? 'Đang tìm…'
+              : 'Không tìm thấy kết quả'}
+          </p>
+        )
       )}
       {products.error || orders.error || customers.error}
     </div>
