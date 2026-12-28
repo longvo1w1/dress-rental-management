@@ -10,11 +10,11 @@ const browser = await chromium.launch({
     Object.entries(process.env).filter(([name]) => !/^CLOUDINARY_|^RENTAL_IMAGE_KEY$/i.test(name)),
   ),
 });
-const qa = process.argv.includes('--qa');
-const base = 'http://127.0.0.1:' + (qa ? 5175 : 5173);
+const qa = process.argv.includes('--qa') || process.argv.includes('--pricing');
+const base = 'http://127.0.0.1:' + (process.argv.includes('--pricing') ? 5177 : qa ? 5175 : 5173);
 try {
   const context = await browser.newContext();
-  for (const size of [390, 768, 1440]) {
+  for (const size of [390, 768, 1366, 1440, 1920]) {
     const page = await context.newPage();
     await page.setViewportSize({ width: size, height: size === 390 ? 844 : 960 });
     const snap = async (name) => {
@@ -181,6 +181,7 @@ try {
         .click();
       for (const k of ['Ngày mặc', 'Ngày giao', 'Hẹn trả'])
         await page.getByLabel(k, { exact: true }).fill(day);
+      await page.getByLabel('Số ngày thuê đã chốt').fill('3');
       await expect(
         page
           .locator('label')
@@ -211,7 +212,7 @@ try {
         await expect(page.locator('.responsive-shell')).not.toHaveClass(/sidebar-collapsed/);
       }
       await snap('create-order');
-      await click('Đã thu 500.000đ · Xác nhận đơn');
+      await click('Đã thu 520.000đ · Xác nhận đơn');
       await expect(page.getByRole('dialog', { name: 'Cần chuẩn bị' })).toBeVisible();
       await snap('prepare');
       const checkCalendar = await context.newPage();
@@ -245,23 +246,41 @@ try {
       await expect(page.locator('dialog select')).toHaveCount(2);
       for (const select of await page.locator('dialog select').all())
         await select.selectOption('Sẵn sàng');
+      await expect(page.locator('dialog').getByText('Phụ thu lần này')).toBeVisible();
       await snap('inspect');
+      if (size === 390) {
+        await page.locator('dialog select').last().selectOption('');
+        await click('Hoàn tất kiểm tra');
+        await row.getByText('Đã trả một phần').click();
+        await expect(page.locator('dialog select')).toHaveCount(1);
+        await page.locator('dialog select').selectOption('Sẵn sàng');
+        await snap('partial-return');
+      }
       await click('Hoàn tất kiểm tra');
       await row.getByText('Chờ hoàn cọc').click();
       await expect(page.getByRole('dialog', { name: 'Chờ hoàn cọc' })).toBeVisible();
       await snap('refund');
+      await page.locator('dialog .print-preview summary').first().click();
+      const receipt = page.locator('dialog .receipt');
+      await expect(receipt).toContainText('RENT BY CHOUVIE');
+      await expect(receipt).toContainText('520.000đ');
+      await expect(receipt).not.toContainText('CCCD');
+      await receipt.screenshot({ path: '.local/qa/screenshots/' + size + '-receipt.png' });
+      if (size === 1440)
+        await page.pdf({ path: '.local/qa/screenshots/receipt.pdf', format: 'A4' });
+      await page.locator('dialog .print-preview summary').first().click();
       await click('Xác nhận hoàn cọc');
       await expect(row).toContainText('Hoàn tất');
       const order = (await api('rentals')).find((o) => o.items.includes(product._id));
       const moves = (await api('rental-ledger')).filter((m) => m.order === order._id);
       expect(moves.map((m) => m.kind).sort()).toEqual(['deposit', 'refund', 'rent']);
-      expect(moves.every((m) => m.amount === 500000)).toBeTruthy();
+      expect(moves.every((m) => m.amount === (m.kind === 'rent' ? 520000 : 500000))).toBeTruthy();
       await page.goto(base + '/reports', { waitUntil: 'networkidle' });
       await expect(page.getByText('Doanh thu thuê', { exact: true })).toBeVisible();
       await expect(page.locator('tr').filter({ hasText: code + ' ·' })).toContainText('450.000');
       await snap('reports');
       await page.goto(base + '/dashboard', { waitUntil: 'networkidle' });
-      await expect(page.getByText('Chờ hoàn cọc', { exact: true }).first()).toBeVisible();
+      await expect(page.getByRole('link', { name: /^Chờ hoàn cọc/ }).first()).toBeVisible();
       expect(errors).toEqual([]);
       console.log('E2E shop OK', size);
     } catch (e) {
