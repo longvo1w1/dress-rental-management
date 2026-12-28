@@ -1,3 +1,4 @@
+import { Inbox, X } from 'lucide-react';
 import { ClockInput } from './ClockInput';
 import { useEffect, useRef, useState, type ReactNode, type FormEvent } from 'react';
 import { z } from 'zod';
@@ -42,7 +43,9 @@ export function State({
   if (empty)
     return (
       <div className="state">
-        <span className="empty-icon">◇</span>
+        <span className="empty-icon">
+          <Inbox size={23} aria-hidden />
+        </span>
         <h3>{emptyTitle}</h3>
         <p>{emptyDescription}</p>
       </div>
@@ -105,7 +108,7 @@ export function Modal({
       <div className="modal-head">
         <h2>{title}</h2>
         <button type="button" className="icon-button" aria-label="Đóng" onClick={close}>
-          ×
+          <X size={18} aria-hidden />
         </button>
       </div>
       {children}

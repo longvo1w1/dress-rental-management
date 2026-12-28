@@ -1,3 +1,4 @@
+import { ChevronRight, CalendarDays, List, Shirt, Plus } from 'lucide-react';
 import { OrderCalendar } from './OrderCalendar';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -120,7 +121,7 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
     refund: 'Xác nhận hoàn cọc',
   };
   return (
-    <Modal className="cv-drawer" title={state(o)} close={close}>
+    <Modal className="cv-drawer booking-detail" title={state(o)} close={close}>
       <small>
         #{o._id.slice(-8).toUpperCase()} ·{' '}
         {o.excel
@@ -140,7 +141,9 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
           .filter(Boolean)
           .join(' → ')}
       </p>
-      <Summary o={o} />
+      <section className="booking-summary">
+        <Summary o={o} />
+      </section>
       {o.excel ? (
         <>
           <p>
@@ -240,7 +243,7 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
         </div>
       ))}
       {o.work?.map((task) => (
-        <div key={task.id} className="panel">
+        <div key={task.id} className="panel prep-step">
           <Thumbnail id={o.lines.find((p) => p._id === task.item)?.images[0]} />
           <strong>
             {o.lines.find((p) => p._id === task.item)?.code} · {task.label}
@@ -324,9 +327,11 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
           {(action === 'handover' || out) && (
             <>
               {o.lines.map((p) => (
-                <label key={p._id}>
+                <label key={p._id} className="inspection-piece">
                   <Thumbnail id={p.images[0]} />
-                  {p.code} · {p.name} {p.size} {p.color}
+                  <span>
+                    {p.code} · {p.name} {p.size} {p.color}
+                  </span>
                   {out ? (
                     <select name={p._id} required defaultValue="">
                       <option value="">Kiểm tra</option>
@@ -404,7 +409,7 @@ export default function Orders() {
       >
         {auth.hasPermission('rentals.create') && (
           <Link className="button primary" to="/rentals/new">
-            Tạo đơn thuê
+            <Plus size={16} aria-hidden /> Tạo đơn thuê
           </Link>
         )}
       </PageTitle>
@@ -425,6 +430,7 @@ export default function Orders() {
                 P(1);
               }}
             >
+              {i ? <CalendarDays size={16} aria-hidden /> : <List size={16} aria-hidden />}
               {label}
             </button>
           ))}
@@ -493,31 +499,108 @@ export default function Orders() {
       ) : (
         <>
           <State {...r} retry={r.reload} empty={!rows.length}>
-            <div className="table-wrap cv-orders">
+            <div className="table-wrap booking-list">
               <table>
                 <thead>
                   <tr>
-                    <th>Khách và trang phục</th>
-                    <th>Ngày mặc</th>
+                    <th>Khách hàng</th>
+                    <th>Trang phục & phụ kiện</th>
+                    <th>Lịch thuê</th>
                     <th>Tiền thuê</th>
-                    <th>Thao tác</th>
+                    <th>Trạng thái</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.slice((page - 1) * 20, page * 20).map((o) => (
-                    <tr key={o._id}>
-                      <td>
-                        <Thumbnail id={o.lines[0]?.images[0]} />
-                        <small>#{o._id.slice(-8).toUpperCase()}</small>
-                        <Summary o={o} />
-                      </td>
-                      <td>{o.excel ? 'Chưa ghi' : displayDate(o.wear)}</td>
-                      <td>{o.excel?.missingTotal ? 'Chưa rõ' : cash(o.amount)}</td>
-                      <td>
-                        <button onClick={() => M(o._id)}>{state(o)}</button>
-                      </td>
-                    </tr>
-                  ))}
+                  {rows.slice((page - 1) * 20, page * 20).map((o) => {
+                    const first = o.lines[0],
+                      image = first?.images[0];
+                    const label = state(o);
+                    return (
+                      <tr key={o._id}>
+                        <td>
+                          <button className="booking-name" onClick={() => M(o._id)}>
+                            {o.fullName}
+                          </button>
+                          <small>{o.phone || 'Chưa có SĐT'}</small>
+                          <small>#{o._id.slice(-8).toUpperCase()}</small>
+                        </td>
+                        <td>
+                          <div className="booking-piece">
+                            {image ? (
+                              <Thumbnail id={image} />
+                            ) : (
+                              <span className="missing-photo">
+                                <Shirt size={19} aria-hidden />
+                              </span>
+                            )}
+                            <div>
+                              <strong>
+                                {first?.name || o.excel?.main || 'Chưa ghi trang phục'}
+                              </strong>
+                              <small>
+                                {[first?.code, first?.size, first?.color]
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                              </small>
+                              {o.lines.slice(1).map((p) => (
+                                <small key={p._id}>
+                                  + {p.name} · {p.code}
+                                </small>
+                              ))}
+                              {!o.prepared && (o.alteration || o.wash) && (
+                                <small className="booking-note">
+                                  {[
+                                    o.alteration && 'Sửa: ' + o.alteration,
+                                    o.wash && 'Giặt: ' + o.wash,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                                </small>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                        <td>
+                          <span>
+                            {o.region === 'LOCAL' || o.excel ? 'Lấy' : 'Gửi'}{' '}
+                            {displayDate(o.start) || '—'}
+                          </span>
+                          <small>Trả {displayDate(o.due) || '—'}</small>
+                          {o.wear && <small>Mặc {displayDate(o.wear)}</small>}
+                          {o.region !== 'UNKNOWN' && o.region !== 'LOCAL' && (
+                            <small>
+                              {
+                                { SOUTH: 'Miền Nam', CENTRAL: 'Miền Trung', NORTH: 'Miền Bắc' }[
+                                  o.region
+                                ]
+                              }
+                            </small>
+                          )}
+                        </td>
+                        <td>{o.excel?.missingTotal ? 'Chưa rõ' : cash(o.amount)}</td>
+                        <td>
+                          <button
+                            className="booking-status"
+                            data-tone={
+                              label === 'Quá hạn'
+                                ? 'danger'
+                                : o.state === 'review' || !o.prepared
+                                  ? 'amber'
+                                  : o.state === 'closed'
+                                    ? 'muted'
+                                    : o.state === 'out'
+                                      ? 'mint'
+                                      : 'blue'
+                            }
+                            onClick={() => M(o._id)}
+                          >
+                            {label}
+                            <ChevronRight aria-hidden size={14} />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

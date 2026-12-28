@@ -109,7 +109,8 @@ export default function NewOrder() {
             go('/orders?id=' + id);
           }}
         >
-          <div className="form-grid">
+          <div className="form-grid booking-dates">
+            <h2>Thời gian thuê</h2>
             <label>
               Ngày mặc
               <input
@@ -166,7 +167,8 @@ export default function NewOrder() {
               {start && start < today() && (
                 <p>Đã qua ngày giao hoặc gửi hàng. Vui lòng kiểm tra ngày mặc.</p>
               )}
-              <div className="form-grid">
+              <div className="form-grid booking-finder">
+                <h2>Chọn trang phục</h2>
                 <label>
                   Tìm trang phục và phụ kiện
                   <input type="search" value={search} onChange={(e) => Q(e.target.value)} />
@@ -285,6 +287,7 @@ export default function NewOrder() {
                       ? 'Giá thuê đúng 300.000đ đang chờ xác nhận chính sách.'
                       : 'Chọn một trang phục chính hoặc một bộ. Chọn mẫu khác để đổi, vẫn giữ phụ kiện.'}
                 </p>
+                <h3>Thông tin khách hàng</h3>
                 <div className="form-grid">
                   <label>
                     Số điện thoại

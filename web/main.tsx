@@ -13,6 +13,7 @@ import './shared/styles/ui-system.css';
 import '@fontsource-variable/inter';
 import './shared/styles/premium.css';
 import './shared/styles/login.css';
+import './shared/styles/studio.css';
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <BrowserRouter>

@@ -178,10 +178,12 @@ export default function Reports() {
         </div>
         {allowed && (
           <section className="panel">
-            <h2>Hiệu quả từng sản phẩm</h2>
-            <button onClick={() => rank(!popular)}>
-              {popular ? 'Xem ít thuê trước' : 'Xem thuê nhiều trước'}
-            </button>
+            <div className="report-heading">
+              <h2>Hiệu quả từng sản phẩm</h2>
+              <button onClick={() => rank(!popular)}>
+                {popular ? 'Xem ít thuê trước' : 'Xem thuê nhiều trước'}
+              </button>
+            </div>
             <p>
               Doanh thu theo ngày thu tiền. Tỷ lệ đặt là số ngày có lịch trên tổng ngày trong kỳ,
               bao gồm đơn đã trả.

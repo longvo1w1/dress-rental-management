@@ -589,15 +589,6 @@ body,
 #root .page-title > div:empty {
   display: none !important;
 }
-#root .cv-orders td img {
-  float: left;
-  width: 44px !important;
-  height: 60px !important;
-  object-fit: cover !important;
-  border-radius: 6px;
-  margin-right: 10px;
-}
-
 #root .cv-filters summary {
   cursor: pointer;
   padding: 10px 0;
@@ -651,42 +642,6 @@ body,
   #root .cv-order-filters label:nth-child(2) {
     grid-row: 1;
     grid-column: 1/-1;
-  }
-  #root .cv-orders :is(table, tbody) {
-    display: block;
-    min-width: 0;
-    width: 100%;
-  }
-  #root .cv-orders thead {
-    display: none;
-  }
-  #root .cv-orders tr {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 6px;
-    padding: 12px;
-    border-bottom: 1px solid var(--line);
-  }
-  #root .cv-orders tr td {
-    display: block;
-    min-width: 0;
-    padding: 0;
-    border: 0;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  #root .cv-orders tr td:first-child {
-    grid-column: 1/-1;
-  }
-  #root .cv-orders tr td:nth-child(2):before {
-    content: 'Mặc ';
-  }
-  #root .cv-orders tr td:last-child {
-    grid-column: 1/-1;
-  }
-  #root .cv-orders td button {
-    width: 100%;
-    min-height: 40px;
   }
   #root .cv-day .actions h2 {
     width: 100%;

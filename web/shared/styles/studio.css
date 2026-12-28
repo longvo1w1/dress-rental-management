@@ -1,0 +1,1378 @@
+/* Shared workspace rhythm. Scheduling grids and transactional controls retain their own sizing. */
+#root .app.responsive-shell {
+  --midnight: #142239;
+  --cv: #1d304a;
+  --champagne: #f1dec1;
+  --primary: var(--cv);
+  --green: var(--cv);
+  --line: #dfe4eb;
+  --border: var(--line);
+  --ui-border: var(--line);
+  --ui-border-strong: #c4cdd9;
+  --ui-canvas: #f4f6f9;
+  --ui-surface-soft: #f8f9fc;
+  --ui-muted: #596980;
+  --muted: var(--ui-muted);
+  --space: 22px;
+  --lift: 0 2px 4px #14223904, 0 5px 16px #14223904;
+  background: var(--ui-canvas);
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 1200px) {
+  #root .app.responsive-shell:not(.sidebar-collapsed) {
+    --shell-sidebar-width: 248px;
+  }
+}
+#root .workspace {
+  background: var(--ui-canvas);
+}
+#root .workspace > main {
+  padding: 32px clamp(24px, 2.6vw, 48px) 56px;
+  max-width: 1640px;
+  margin-inline: auto;
+}
+#root .workspace > header {
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
+}
+#root .workspace > footer {
+  background: transparent;
+  color: var(--muted);
+}
+@media (min-width: 768px) {
+  #root .workspace > header {
+    padding-inline: clamp(24px, 2.6vw, 48px);
+    gap: 16px;
+  }
+  #root .workspace .branch-picker {
+    max-width: 240px;
+    margin-right: auto;
+  }
+  #root .workspace .branch-picker select {
+    color: var(--cv);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  #root .cv-tools {
+    margin-left: auto;
+  }
+  #root .workspace .account {
+    border-left: 1px solid var(--line);
+    padding-left: 16px;
+  }
+}
+#root #club-navigation {
+  border-radius: 0 !important;
+  border: 0;
+  padding-inline: 14px;
+}
+#root .app:not(.sidebar-collapsed) #club-navigation .wordmark {
+  padding: 22px 14px 21px;
+  border-bottom: 1px solid #ffffff20;
+  font-size: 33px;
+  letter-spacing: -1.2px;
+}
+#root #club-navigation .cv-section h3 {
+  margin: 23px 13px 8px;
+  color: #aab9d0;
+  font-weight: 600;
+  letter-spacing: 1.55px;
+}
+#root #club-navigation .cv-section a {
+  padding: 10px 13px;
+  font-size: 13.5px;
+  min-height: 42px;
+  margin-block: 2px;
+  border-radius: 9px;
+}
+#root #club-navigation .cv-section a.active {
+  background: #31435e;
+  color: #fff;
+  box-shadow: inset 3px 0 #eac790;
+}
+#root #club-navigation .cv-section a.active svg {
+  color: #f0cf9c;
+}
+#root .workspace main .page-title {
+  align-items: center;
+  margin: 0 0 24px;
+  gap: 16px;
+}
+#root .workspace main .page-title h1 {
+  font-size: clamp(25px, 2vw, 31px);
+  font-weight: 670;
+  line-height: 1.26;
+  letter-spacing: -0.85px;
+  margin: 0;
+}
+#root .workspace main .page-title p {
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+#root main h2 {
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.3px;
+}
+#root main :is(button, .button).primary {
+  box-shadow: 0 2px 3px #10243b12;
+  font-weight: 600;
+}
+#root main .page-title .primary {
+  gap: 8px;
+  min-height: 42px;
+  padding-inline: 16px;
+  font-size: 13px;
+}
+#root .workspace main :is(.panel, .table-wrap, .ledger-summary, .finance-kpi, .cv-metrics > a) {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--lift);
+}
+/* Apply vertical rhythm only to page sections, never to siblings inside a grid. */
+#root
+  .workspace
+  :is(main, .financial-intelligence, main > div:has(> .catalog-modes))
+  > :is(
+    .panel,
+    .table-wrap,
+    .filters,
+    .scheduler-controls,
+    .tabs,
+    .workforce-subnav,
+    .toolbar,
+    .attendance-filters,
+    .internal-today,
+    .internal-task-tabs,
+    .internal-task-heading,
+    .state,
+    .ledger-summary,
+    .finance-kpis
+  )
+  + :is(
+    .panel,
+    .filters,
+    .table-wrap,
+    .state,
+    .tabs,
+    .workforce-subnav,
+    .toolbar,
+    .attendance-filters,
+    .internal-task-heading,
+    .internal-task-actions,
+    .ledger-summary,
+    .finance-kpis,
+    .order-schedule,
+    .catalog-grid
+  ) {
+  margin-block-start: var(--space);
+}
+#root main .panel :is(.table-wrap, .panel) {
+  box-shadow: none;
+  border-radius: 11px;
+}
+#root main .panel > .table-wrap {
+  margin-top: 16px;
+}
+#root main .panel > h2:first-child {
+  margin: 0 0 16px;
+}
+#root main :is(.panel, .table-wrap) + .pagination {
+  margin-top: 12px;
+}
+#root main .pagination {
+  background: transparent;
+  padding: 4px 0;
+  border: 0;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+#root main .pagination > div {
+  display: flex;
+  gap: 8px;
+}
+#root main .pagination button {
+  background: white;
+  min-height: 36px;
+}
+#root main .table-wrap:not(.wardrobe-table) table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+#root main .table-wrap thead th {
+  padding: 15px 17px;
+  background: #f8f9fc;
+  color: #56667c;
+  font: 600 12px/1.4 var(--ui-font);
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+#root main .table-wrap tbody td {
+  padding: 16px 17px;
+  font-size: 13px;
+  line-height: 1.52;
+  border-top: 1px solid #e9edf3;
+  vertical-align: middle;
+  color: #25354d;
+}
+#root main .table-wrap tbody tr {
+  background: #fff;
+}
+#root main .table-wrap tbody tr:hover {
+  background: #f9fbff;
+}
+#root main .table-wrap td small {
+  font-size: 12px !important;
+  line-height: 1.55;
+  color: var(--muted);
+  display: block;
+  margin-top: 3px;
+}
+#root main .table-wrap td :is(button, .button) + :is(button, .button) {
+  margin-inline-start: 6px;
+}
+#root main :is(.order-modes, .catalog-modes, .day-switch) {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  flex-wrap: wrap;
+  width: fit-content;
+  border: 1px solid #dce2ea;
+  border-radius: 11px;
+  padding: 4px;
+  background: #e9edf3;
+  margin: 0 0 18px;
+}
+#root main :is(.order-modes, .catalog-modes, .day-switch) button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  border: 0;
+  background: transparent;
+  color: #526379;
+  padding: 6px 14px;
+  font-size: 13px;
+  box-shadow: none;
+  font-weight: 550;
+}
+#root main :is(.order-modes, .catalog-modes, .day-switch) button:is(.primary, .active, :hover) {
+  background: #fff;
+  color: var(--cv);
+  box-shadow: 0 1px 4px #0c22331a;
+}
+#root main :is(.cv-order-filters, .cv-filters, .client-filter, .ledger-filters, .finance-filters) {
+  padding: 20px 22px;
+  gap: 16px;
+  margin: 0 0 var(--space);
+}
+#root
+  main
+  :is(
+    .cv-order-filters,
+    .cv-filters,
+    .client-filter,
+    .ledger-filters,
+    .finance-filters,
+    .booking-finder,
+    .booking-dates
+  )
+  label {
+  font-size: 12px;
+  color: #41516a;
+  font-weight: 600;
+  gap: 8px;
+}
+#root
+  .workspace
+  main
+  :is(
+    input:not([type='checkbox'], [type='radio'], [type='file'], [type='range']),
+    select,
+    textarea
+  ):not(:disabled) {
+  border-color: #cfd7e3;
+  color: var(--cv);
+}
+#root .workspace :is(input, select, textarea):focus-visible {
+  outline: 3px solid #537cad36;
+  outline-offset: 1px;
+  border-color: #597391;
+}
+#root main .ledger-filters,
+#root main .finance-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+}
+#root main :is(.ledger-filters, .finance-filters) > label {
+  flex: 1 1 135px;
+  min-width: 0;
+}
+#root main :is(.ledger-filters, .finance-filters) > button {
+  min-height: 44px;
+  order: 1;
+}
+#root main .client-filter form {
+  display: flex;
+  gap: 16px;
+  align-items: start;
+  flex-wrap: wrap;
+}
+#root main .client-filter fieldset {
+  flex: 1 1 540px;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+#root .client-filter fieldset > .form-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr auto;
+  align-items: end;
+  gap: 16px;
+}
+#root .client-filter details[open] {
+  grid-column: 1/-1;
+}
+#root .client-filter details[open] .form-grid {
+  margin-top: 15px;
+}
+#root .client-filter summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+  min-height: 44px;
+  padding-inline: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+#root main .client-filter .form-footer {
+  padding: 0;
+  border: 0;
+  margin: 24px 0 0;
+}
+#root main .client-filter .form-footer button {
+  min-height: 44px;
+}
+.client-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#root .client-profile .cv-avatar {
+  margin: 0;
+  flex-shrink: 0;
+  background: #eaf0fa;
+  color: #324c77;
+  text-transform: uppercase;
+}
+#root .client-list td:first-child > small {
+  margin-top: 8px;
+}
+#root .client-list td:last-child {
+  white-space: nowrap;
+}
+#root main .booking-list table {
+  min-width: 860px;
+}
+#root main .booking-list :is(th, td):nth-child(4),
+#root main .ledger-list :is(td, th):last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+#root main .booking-list td:nth-child(4),
+#root main .ledger-list td:last-child {
+  font-weight: 650;
+  font-size: 14px;
+}
+#root main .booking-list td:nth-child(3) {
+  white-space: nowrap;
+}
+#root main .booking-list td:nth-child(2) {
+  width: 31%;
+}
+#root .booking-piece {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+#root .booking-piece :is(img, .missing-photo) {
+  width: 48px !important;
+  height: 62px !important;
+  border-radius: 8px;
+  flex: none;
+  background: #f0f2f6;
+  object-fit: cover !important;
+  display: grid;
+  place-items: center;
+  color: #8090a6;
+}
+#root .booking-piece .booking-note {
+  color: #955319;
+}
+#root .booking-name {
+  display: block;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  font-weight: 650;
+  font-size: 14px;
+  min-height: 0;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#root .booking-name:hover {
+  text-decoration: underline;
+}
+#root .booking-status {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 30px;
+  background: #ebf1ff;
+  color: #254b8a;
+  border: 0;
+  box-shadow: none;
+  white-space: nowrap;
+  min-height: 34px;
+  padding: 6px 10px;
+}
+#root .booking-status[data-tone='amber'] {
+  background: #fff2da;
+  color: #875003;
+}
+#root .booking-status[data-tone='mint'] {
+  background: #e2f5ee;
+  color: #116349;
+}
+#root .booking-status[data-tone='muted'] {
+  background: #eef1f5;
+  color: #526178;
+}
+#root .booking-status[data-tone='danger'] {
+  background: #fee8e8;
+  color: #a52b3e;
+}
+#root .booking-status:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+#root main .cv-metrics {
+  gap: 18px;
+  margin: 0 0 var(--space);
+}
+#root main .cv-metrics a {
+  padding: 22px;
+  background: #fff;
+  color: var(--muted);
+}
+#root main .cv-metrics a:first-child {
+  background: linear-gradient(115deg, #182943, #2c4363);
+  color: #f3e0c2;
+  border-color: transparent;
+}
+#root .cv-metrics a span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 550;
+}
+#root .cv-metrics a span svg:last-child {
+  margin-left: auto;
+}
+#root .cv-metrics a strong {
+  font-size: clamp(22px, 1.85vw, 30px);
+  font-weight: 640;
+  color: #182943;
+  margin-top: 18px;
+  letter-spacing: -0.6px;
+}
+#root .cv-metrics a:first-child strong {
+  color: white;
+}
+#root .cv-metrics a:hover {
+  box-shadow: 0 5px 16px #14223910;
+  transform: translateY(-1px);
+}
+#root .cv-day {
+  gap: var(--space);
+}
+#root .cv-day > .panel {
+  padding: 22px;
+}
+#root .cv-day .day-title {
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+#root .day-title h2,
+#root main .day-title .day-switch {
+  margin: 0;
+}
+#root .cv-day .cv-row {
+  padding-block: 16px;
+  gap: 14px;
+  border-color: #ebedf2;
+  font-size: 13px;
+}
+#root .cv-day .cv-row :is(p, small) {
+  line-height: 1.5;
+  font-size: 12px;
+  margin: 3px 0 0;
+}
+#root .cv-day .cv-row:last-child {
+  padding-bottom: 0;
+}
+#root .cv-day .cv-row b {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+}
+#root .cv-day .cv-row b svg {
+  color: #718197;
+}
+#root .cv-day .cv-badge {
+  display: inline-flex;
+  justify-content: center;
+  border-radius: 20px;
+  padding: 5px 10px;
+}
+#root main .ledger-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  background: white;
+  margin-bottom: var(--space);
+  padding: 20px 0;
+  row-gap: 16px;
+}
+.ledger-summary div {
+  padding-inline: 24px;
+  color: var(--muted);
+  font-size: 13px;
+  border-left: 1px solid var(--line);
+}
+.ledger-summary div:first-child {
+  border: 0;
+}
+.ledger-summary strong {
+  display: block;
+  font-size: clamp(18px, 1.5vw, 25px);
+  font-weight: 650;
+  letter-spacing: -0.4px;
+  color: var(--cv);
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+#root main .ledger-list tr:is([data-kind='expense'], [data-kind='refund']) td:last-child {
+  color: #aa3b45;
+}
+#root main .financial-intelligence .finance-kpis {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: var(--space);
+}
+#root main .financial-intelligence .finance-kpi {
+  grid-column: span 3;
+  padding: 20px;
+  background: white;
+}
+#root main .financial-intelligence .finance-kpi:nth-child(n + 5) {
+  grid-column: span 4;
+}
+#root main .finance-kpi strong {
+  color: #1c2c46;
+  font-size: clamp(19px, 1.65vw, 26px);
+  letter-spacing: -0.5px;
+  font-weight: 650;
+}
+#root main .finance-kpi span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.report-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+#root .report-heading h2 {
+  margin: 0;
+}
+#root main .financial-intelligence .table-wrap :is(td, th):not(:first-child) {
+  text-align: right;
+}
+#root .catalog-grid {
+  gap: 20px;
+}
+#root main .catalog-grid article {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0 0 16px;
+  margin: 0;
+  gap: 6px;
+}
+#root .catalog-grid article > :not(.catalog-photo) {
+  margin: 0 16px;
+  max-width: calc(100% - 32px);
+}
+#root .catalog-grid article .catalog-photo {
+  border: 0;
+  box-shadow: none;
+  background: #eef1f4;
+  border-radius: 0;
+  margin: 0 0 10px;
+  aspect-ratio: 4/5;
+  height: auto;
+  overflow: hidden;
+}
+#root .catalog-grid article h3 {
+  font-size: 15px;
+  line-height: 1.45;
+  letter-spacing: -0.2px;
+}
+#root .catalog-grid article p:not(.cv-badge) {
+  font-size: 12px;
+  color: var(--muted);
+}
+#root .catalog-grid .cv-badge {
+  font-size: 11px;
+  padding: 5px 9px;
+  white-space: normal;
+  line-height: 1.45;
+}
+#root .catalog-grid .button {
+  margin-top: auto;
+}
+#root main .cv-checkout form > fieldset {
+  gap: 22px;
+}
+#root main .cv-checkout .form-grid > h2 {
+  grid-column: 1/-1;
+  margin: 0;
+}
+#root main .cv-checkout .booking-finder {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+#root main .cv-checkout .booking-dates {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#root main .cv-checkout .booking-finder {
+  grid-template-columns: 2fr 1fr 1fr;
+}
+#root main .cv-checkout .cv-cart {
+  background: #f5f7fa;
+  border: 1px solid var(--line);
+  padding: 18px;
+}
+#root .cv-cart h3 {
+  margin: 16px 0;
+  font-weight: 650;
+}
+#root .cv-cart h3:first-child {
+  margin-top: 0;
+}
+#root .cv-items {
+  gap: 12px;
+  padding: 2px 6px 8px 2px;
+}
+#root .cv-items label.panel {
+  justify-content: flex-start;
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
+#root .cv-items label:has(:checked) {
+  background: #edf3fc;
+  border-color: #395988;
+  box-shadow: inset 0 0 0 1px #395988;
+}
+#root .workspace .segmented button.active:not(.order-modes button) {
+  background: var(--cv);
+  color: white;
+}
+#root .workspace .segmented {
+  border-color: var(--line);
+}
+#root .workspace main .order-schedule .scheduler-controls {
+  margin-bottom: 18px;
+  padding: 14px;
+}
+#root .order-days {
+  gap: 8px;
+  border: none;
+  background: transparent;
+  border-radius: 0;
+  align-items: start;
+}
+#root .order-days section {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 6px;
+}
+#root .order-days .order-entry {
+  line-height: 1.42;
+  gap: 5px;
+  padding: 10px 8px;
+}
+#root .order-days .order-entry[data-state='review'] {
+  color: #784812;
+  background: #fff5e2;
+  border-color: #d39742;
+}
+#root .order-days .order-entry[data-state='out'] {
+  color: #21467c;
+  background: #ebf2ff;
+  border-color: #5986cd;
+}
+#root .order-days .order-entry b {
+  font-size: 13px;
+}
+#root .order-days .day-heading {
+  padding: 8px 5px;
+}
+@media (max-width: 1050px) {
+  #root .cv-metrics a span svg:last-child {
+    display: none;
+  }
+  #root main .cv-metrics a {
+    padding: 16px;
+  }
+  #root .cv-day > .panel {
+    padding: 16px;
+  }
+  #root main .ledger-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #root .order-days.week {
+    overflow-x: auto;
+    grid-template-columns: repeat(7, minmax(130px, 1fr));
+  }
+}
+@media (max-width: 920px) {
+  #root main .table-wrap:is(.booking-list, .client-list, .ledger-list) {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+    overflow: visible;
+  }
+  #root main :is(.booking-list, .client-list, .ledger-list) :is(table, tbody) {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  #root main :is(.booking-list, .client-list, .ledger-list) thead {
+    display: none;
+  }
+  #root main :is(.booking-list, .client-list, .ledger-list) tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    box-shadow: var(--lift);
+    background: white;
+    margin-bottom: 14px;
+  }
+  #root main :is(.booking-list, .client-list, .ledger-list) tbody tr td {
+    display: block;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+    width: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+  }
+  #root main .booking-list td:last-child,
+  #root main .client-list td:nth-child(5) {
+    grid-area: 1/2;
+    align-self: start;
+  }
+  #root main .booking-list tbody td:nth-child(2) {
+    grid-column: 1/-1;
+    border-block: 1px solid var(--line);
+    padding: 12px 0;
+    width: 100%;
+  }
+  #root main .booking-list tbody td:nth-child(3) {
+    font-size: 12px;
+    color: #42516b;
+  }
+  #root main .booking-list tbody td:nth-child(4) {
+    font-size: 15px;
+  }
+  #root main .client-list td:last-child {
+    grid-column: 1/-1;
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  #root main .client-list td:nth-child(2) {
+    grid-column: 1/-1;
+  }
+  #root main .client-list td:nth-child(4) {
+    text-align: right;
+  }
+  #root main .ledger-list tbody td:nth-child(2) {
+    grid-area: 1/1;
+    font-weight: 600;
+  }
+  #root main .ledger-list tbody td:last-child {
+    grid-area: 1/2;
+    font-size: 15px;
+  }
+  #root main .ledger-list tbody td:nth-child(3) {
+    text-align: right;
+  }
+  #root main .ledger-list tbody td:is(:first-child, :nth-child(3)) {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  #root main .client-filter .form-footer {
+    margin-top: 0;
+  }
+}
+@media (max-width: 767px) {
+  #root .app.responsive-shell {
+    --space: 16px;
+  }
+  #root .workspace > main {
+    padding: 20px 14px 96px;
+  }
+  #root .workspace main .page-title {
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  #root .workspace main .page-title h1 {
+    font-size: 22px;
+    letter-spacing: -0.6px;
+  }
+  #root .workspace main .page-title p {
+    font-size: 12px;
+  }
+  #root .workspace main .page-title:has(.primary) p {
+    display: none;
+  }
+  #root .workspace main .page-title .primary {
+    font-size: 12px;
+    padding: 8px 11px;
+    min-height: 40px;
+  }
+  #root .workspace main .page-title > .actions,
+  #root .workspace main .page-title .actions {
+    margin: 0;
+    width: auto;
+  }
+  #root
+    main
+    :is(.cv-order-filters, .cv-filters, .client-filter, .ledger-filters, .finance-filters) {
+    padding: 14px;
+    gap: 12px;
+  }
+  #root main .client-filter fieldset > .form-grid {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+  #root .client-filter fieldset > .form-grid > label:first-child {
+    grid-column: 1/-1;
+  }
+  #root main .client-filter .form-footer,
+  #root main .client-filter .form-footer button {
+    width: 100%;
+  }
+  #root main .client-filter form {
+    gap: 12px;
+  }
+  #root .client-filter summary {
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+  #root main .cv-metrics {
+    gap: 12px;
+  }
+  #root .cv-metrics a span {
+    font-size: 12px;
+    gap: 5px;
+  }
+  #root main .cv-metrics a {
+    padding: 14px;
+  }
+  #root .cv-metrics a strong {
+    font-size: clamp(16px, 4.6vw, 21px);
+    margin-top: 10px;
+  }
+  #root .cv-day .day-title {
+    gap: 10px;
+  }
+  #root .cv-day .day-title h2 {
+    width: auto;
+  }
+  #root .cv-day .cv-row {
+    gap: 10px;
+  }
+  #root main :is(.order-modes, .catalog-modes, .day-switch) button {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  #root .order-days.month {
+    gap: 3px;
+  }
+  #root .order-days.month section {
+    padding: 0;
+    border-radius: 8px;
+  }
+  #root .order-days.month .day-heading {
+    padding: 6px 0;
+  }
+  #root main .order-schedule .scheduler-controls {
+    padding: 10px;
+  }
+  #root .catalog-grid {
+    gap: 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #root .catalog-grid article > :not(.catalog-photo) {
+    margin-inline: 10px;
+    max-width: calc(100% - 20px);
+  }
+  #root .catalog-grid article h3 {
+    font-size: 13px;
+  }
+  #root main .cv-checkout .booking-finder {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #root main .cv-checkout .booking-finder label:first-of-type {
+    grid-column: 1/-1;
+  }
+  #root main .cv-checkout form > fieldset {
+    gap: 16px;
+  }
+  #root main .financial-intelligence .finance-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  #root main .financial-intelligence .finance-kpis .finance-kpi {
+    grid-column: span 1;
+    padding: 14px;
+  }
+  #root main .financial-intelligence .finance-kpis .finance-kpi:last-child {
+    grid-column: 1/-1;
+  }
+  #root main .finance-kpi strong {
+    font-size: 17px;
+  }
+  #root .ledger-summary div {
+    padding: 0 12px;
+    font-size: 12px;
+  }
+  #root .ledger-summary strong {
+    font-size: 16px;
+  }
+  #root .ledger-summary div:nth-child(odd) {
+    border: 0;
+  }
+  #root main .ledger-filters > label {
+    flex: 1 1 110px;
+  }
+  #root .cv-bottom {
+    box-shadow: 0 -5px 18px #1a304609;
+  }
+}
+@media (max-width: 370px) {
+  #root .cv-metrics span svg {
+    display: none;
+  }
+  #root main .cv-metrics a {
+    padding: 10px;
+  }
+  #root .booking-status {
+    font-size: 11px;
+    padding: 5px 7px;
+  }
+  #root main .catalog-modes button {
+    padding-inline: 7px;
+  }
+  #root .workspace main .page-title .primary svg {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #root .cv-metrics a,
+  #root .workspace main :is(button, .button),
+  #root #club-navigation nav a {
+    transition:
+      background-color 0.16s,
+      color 0.16s,
+      box-shadow 0.16s,
+      transform 0.16s;
+  }
+  #root .workspace main button:not(:disabled):active {
+    transform: translateY(1px);
+  }
+}
+
+#root
+  main
+  :is(
+    .ledger-filters,
+    .finance-filters,
+    .internal-task-heading,
+    .filters,
+    .scheduler-controls,
+    .attendance-filters
+  )
+  > label {
+  margin: 0;
+}
+#root .workspace main .panel > .filters {
+  padding: 0 0 18px;
+  border: 0;
+  box-shadow: none;
+  background: none;
+  border-radius: 0;
+  gap: 12px;
+}
+#root .workspace main .panel > .filters + .table-scroll {
+  margin: 0;
+}
+#root main .record-table {
+  border: 1px solid var(--line);
+  box-shadow: none;
+  border-radius: 11px;
+}
+#root main .record-table thead th {
+  padding: 14px;
+  background: #f6f8fc;
+  color: #526177;
+  text-transform: none;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+#root main .record-table td {
+  padding: 16px 14px;
+  font-size: 13px;
+  border-color: #ebeff4;
+}
+#root .record-table td small {
+  font-size: 12px !important;
+  margin-top: 4px;
+}
+#root .record-table .text-button {
+  color: #254675;
+}
+#root main .record-table tr:hover {
+  background: #f9fbff;
+}
+#root main .record-table + .pagination {
+  margin-top: 15px;
+  padding-bottom: 0;
+}
+#root main :is(.tabs, .workforce-subnav, .internal-task-tabs, .segmented) {
+  background: #e9edf3;
+  border: 1px solid #dce2ea;
+  border-radius: 11px;
+  gap: 4px;
+  padding: 4px;
+}
+#root main .internal-task-tabs {
+  width: fit-content;
+}
+#root main :is(.tabs, .workforce-subnav, .internal-task-tabs, .segmented) > :is(button, a) {
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #4c5e76;
+  box-shadow: none;
+}
+#root
+  main
+  :is(.tabs, .workforce-subnav, .internal-task-tabs, .segmented)
+  > :is(button, a):is(.active, .selected, [aria-pressed='true'], [aria-selected='true']) {
+  background: #fff;
+  color: var(--cv);
+  box-shadow: 0 1px 4px #152c4d1c;
+}
+#root main .state:not(.error) {
+  border-color: var(--line);
+  border-radius: 14px;
+  background: white;
+}
+#root main .state .empty-icon {
+  display: inline-grid;
+  place-items: center;
+  background: #edf2fa;
+  color: #456088;
+  border-radius: 14px;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 6px;
+}
+#root .workspace main .internal-today > .state {
+  border: none;
+  min-height: 0;
+  background: #f7f9fc;
+  padding-block: 22px;
+}
+#root .workspace main .internal-task-heading {
+  gap: 12px;
+  align-items: center;
+}
+#root .workspace main .order-schedule .mobile-day-strip button {
+  height: auto;
+  min-height: 52px;
+  line-height: 1.4;
+}
+#root .workspace main .order-schedule .mobile-date-controls input {
+  width: 100%;
+}
+#root .workspace main .cv-items label.panel,
+#root .workspace main .catalog-grid article,
+#root .workspace main .cv-day > .panel {
+  margin-block: 0;
+}
+#root .cv-cart .cv-row {
+  align-items: center;
+  padding-block: 12px;
+  gap: 10px;
+}
+#root .cv-cart .cv-row span {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+#root .workspace main .cv-cart > p {
+  font-size: 13px;
+  margin-top: 12px;
+  line-height: 1.6;
+}
+#root .workspace main .client-filter form:has(details[open]) .form-footer {
+  align-self: flex-end;
+}
+#root dialog .modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 12px 18px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
+}
+#root dialog .modal-head h2 {
+  font-size: 21px;
+  margin: 0;
+}
+#root dialog .modal-head .icon-button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  background: #f1f4f8;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+}
+#root .booking-detail .booking-summary {
+  border: 1px solid var(--line);
+  background: #f6f8fc;
+  padding: 18px;
+  border-radius: 12px;
+  margin: 18px 0;
+}
+#root .booking-summary :is(strong, small, p) {
+  display: block;
+  line-height: 1.6;
+  margin: 4px 0;
+}
+#root .booking-detail > p:empty {
+  display: none;
+}
+#root .booking-detail > p {
+  line-height: 1.6;
+  margin: 12px 0;
+  font-size: 14px;
+}
+#root .booking-detail > label {
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+  padding-top: 16px;
+}
+#root .booking-detail .prep-step,
+#root .booking-detail .inspection-piece {
+  padding: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  margin: 16px 0;
+}
+#root .booking-detail :is(.prep-step, .inspection-piece) img {
+  height: 72px !important;
+  width: 54px !important;
+  object-fit: cover !important;
+  border-radius: 8px;
+}
+#root .booking-detail :is(.prep-step, .inspection-piece) :is(strong, span) {
+  flex: 1;
+  min-width: 110px;
+}
+#root .booking-detail .prep-step .form-footer {
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+#root .booking-detail .inspection-piece select {
+  max-width: 220px;
+}
+#root .booking-detail .inspection-piece input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+}
+@media (max-width: 767px) {
+  #root main .workforce-subnav,
+  #root main .settings-panel .tabs {
+    height: auto;
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  #root main .workforce-subnav > a {
+    min-height: 36px;
+    padding: 8px 10px;
+  }
+  #root .workspace main .page-title > div:first-child {
+    margin: 0;
+    padding: 0;
+  }
+  #root .workspace main .page-title > div:last-child {
+    margin: 0;
+    padding: 0;
+  }
+  #root main .page-title h1 {
+    padding: 0;
+  }
+  #root .workspace main .panel > .filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  #root .workspace main .panel > .filters > * {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+  }
+  #root .workspace main .panel > .filters > input:first-child,
+  #root .workspace main .panel > .audit-filters > label:last-child {
+    grid-column: 1/-1;
+  }
+  #root main .panel:has(> .record-table) {
+    background: transparent;
+    border: none;
+    padding: 0;
+    box-shadow: none;
+  }
+  #root main .panel:has(> .record-table) > .filters {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px;
+    margin: 0 0 var(--space);
+  }
+  #root main .record-table,
+  #root main .record-table table,
+  #root main .record-table tbody {
+    display: block;
+    min-width: 0;
+    width: 100%;
+    border: none;
+    border-radius: 0;
+    background: none;
+  }
+  #root main .record-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #root main .record-table tbody tr {
+    display: grid;
+    gap: 12px;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  #root main .record-table tbody td {
+    display: block;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    width: auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    text-align: right;
+  }
+  #root main .record-table tbody td:before {
+    content: attr(data-label);
+    float: left;
+    text-align: left;
+    color: var(--muted);
+    font-size: 12px;
+    padding-right: 10px;
+  }
+  #root main .record-table tbody td:has(select):before {
+    display: none;
+  }
+  #root main .record-table tbody td:has(select) {
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+  }
+  #root main .record-table tbody td select {
+    width: 100%;
+    max-width: none;
+  }
+  #root main .record-table .system-tag {
+    margin: 0 0 0 6px;
+  }
+  #root main .record-table tbody .code {
+    font-size: 12px;
+  }
+  #root dialog.cv-drawer {
+    padding: 16px;
+    border-radius: 0;
+  }
+  #root .booking-detail .prep-step form {
+    width: 100%;
+  }
+}

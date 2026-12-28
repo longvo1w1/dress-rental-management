@@ -1,3 +1,4 @@
+import { Wallet, PackageOpen, Undo2, ShieldCheck, ArrowUpRight, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import '../finance/financial-intelligence.css';
 import { Link } from 'react-router-dom';
@@ -76,27 +77,43 @@ export default function Dashboard() {
       {l.error && <p role="alert">{l.error}</p>}
       <State {...r} retry={r.reload}>
         <div className="cv-metrics">
-          {metrics.map(([title, value, path]) => (
-            <Link key={title} to={path}>
-              {title}
-              <strong>{value}</strong>
-            </Link>
-          ))}
+          {metrics.map(([title, value, path]) => {
+            const Icon =
+              title === 'Tiền thuê hôm nay'
+                ? Wallet
+                : title === 'Giao hôm nay'
+                  ? PackageOpen
+                  : title === 'Hẹn trả hôm nay'
+                    ? Undo2
+                    : ShieldCheck;
+            return (
+              <Link key={title} to={path}>
+                <span>
+                  <Icon aria-hidden size={17} />
+                  {title}
+                  <ArrowUpRight size={15} aria-hidden />
+                </span>
+                <strong>{value}</strong>
+              </Link>
+            );
+          })}
         </div>
         {auth.hasPermission('rentals.view') && (
           <div className="cv-day">
             <section className="panel">
-              <div className="actions">
+              <div className="actions day-title">
                 <h2>Lịch giao nhận</h2>
-                {['Hôm nay', 'Ngày mai'].map((x, i) => (
-                  <button
-                    key={x}
-                    className={tomorrow === !!i ? 'primary' : ''}
-                    onClick={() => set(!!i)}
-                  >
-                    {x}
-                  </button>
-                ))}
+                <div className="day-switch">
+                  {['Hôm nay', 'Ngày mai'].map((x, i) => (
+                    <button
+                      key={x}
+                      className={tomorrow === !!i ? 'primary' : ''}
+                      onClick={() => set(!!i)}
+                    >
+                      {x}
+                    </button>
+                  ))}
+                </div>
               </div>
               {!list.length && <p>Chưa có đơn cần xử lý.</p>}
               {list.map((o) => (
@@ -121,7 +138,10 @@ export default function Dashboard() {
               {jobs.map((j) => (
                 <Link className="cv-row" key={j} to={'/orders?job=' + encodeURIComponent(j)}>
                   {j}
-                  <b>{rows.filter((o) => matchesJob(o, j)).length} ›</b>
+                  <b>
+                    {rows.filter((o) => matchesJob(o, j)).length}
+                    <ChevronRight size={14} aria-hidden />
+                  </b>
                 </Link>
               ))}
             </section>

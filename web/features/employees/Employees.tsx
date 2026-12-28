@@ -1,9 +1,9 @@
-import { useHrBranchScope } from "../workforce/public/useHrBranchScope";
+import { useHrBranchScope } from '../workforce/public/useHrBranchScope';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useAuth } from "../../app/providers/AuthProvider";
-import { api } from "../../infrastructure/api";
-import { employeeInput, employeeUpdate, assignmentInput } from "../../../shared/validation";
+import { useAuth } from '../../app/providers/AuthProvider';
+import { api } from '../../infrastructure/api';
+import { employeeInput, employeeUpdate, assignmentInput } from '../../../shared/validation';
 import {
   Badge,
   Check,
@@ -20,17 +20,27 @@ import {
   string,
   useResource,
   useToast,
-} from "../../shared/ui/components";
-import type { Branch, Employee, Page, Role } from "../../shared/types/auth";
-import { compareRoleCodes, getRoleLabel } from "../rbac/public/roleLabels";
-import { getPermissionDescription, getPermissionLabel } from "../rbac/public/permissionLabels";
-import { EmployeeTasks } from "../workforce/public/InternalTasks";
+} from '../../shared/ui/components';
+import type { Branch, Employee, Page, Role } from '../../shared/types/auth';
+import { compareRoleCodes, getRoleLabel } from '../rbac/public/roleLabels';
+import { getPermissionDescription, getPermissionLabel } from '../rbac/public/permissionLabels';
+import { EmployeeTasks } from '../workforce/public/InternalTasks';
 type Options = { branches: Branch[]; roles: Pick<Role, '_id' | 'name' | 'code' | 'active'>[] };
 export function Employees() {
   const branch = useHrBranchScope();
   return <EmployeesContent key={branch} />;
 }
 function EmployeesContent() {
+  const columns = [
+    'Mã NV',
+    'Nhân viên',
+    'SĐT',
+    'Cơ sở',
+    'Vai trò',
+    'Trạng thái',
+    'Đăng nhập gần nhất',
+    'Thao tác',
+  ];
   const auth = useAuth(),
     [urlParams] = useSearchParams(),
     toast = useToast(),
@@ -173,20 +183,11 @@ function EmployeesContent() {
           }}
           empty={!r.data?.items.length}
         >
-          <div className="table-scroll">
+          <div className="table-scroll record-table">
             <table>
               <thead>
                 <tr>
-                  {[
-                    'Mã NV',
-                    'Nhân viên',
-                    'SĐT',
-                    'Cơ sở',
-                    'Vai trò',
-                    'Trạng thái',
-                    'Đăng nhập gần nhất',
-                    'Thao tác',
-                  ].map((v) => (
+                  {columns.map((v) => (
                     <th key={v}>{v}</th>
                   ))}
                 </tr>
@@ -194,15 +195,17 @@ function EmployeesContent() {
               <tbody>
                 {r.data?.items.map((user) => (
                   <tr key={user._id}>
-                    <td className="code">{user.employeeCode}</td>
-                    <td>
+                    <td data-label={columns[0]} className="code">
+                      {user.employeeCode}
+                    </td>
+                    <td data-label={columns[1]}>
                       <button className="text-button" onClick={() => action('detail', user)}>
                         {user.fullName}
                       </button>
                       <small>{user.username}</small>
                     </td>
-                    <td>{user.phone || '—'}</td>
-                    <td>
+                    <td data-label={columns[2]}>{user.phone || '—'}</td>
+                    <td data-label={columns[3]}>
                       {user.allBranches
                         ? 'Tất cả cơ sở'
                         : user.branchIds
@@ -211,7 +214,7 @@ function EmployeesContent() {
                             )
                             .join(', ')}
                     </td>
-                    <td>
+                    <td data-label={columns[4]}>
                       {user.roleIds
                         .map((id) => {
                           const assignedRole = options.data?.roles.find((r) => r._id === id);
@@ -221,11 +224,13 @@ function EmployeesContent() {
                         })
                         .join(', ')}
                     </td>
-                    <td>
+                    <td data-label={columns[5]}>
                       <Badge active={user.status === 'ACTIVE'} />
                     </td>
-                    <td>{date(user.lastLoginAt, auth.user?.preferences)}</td>
-                    <td>
+                    <td data-label={columns[6]}>
+                      {date(user.lastLoginAt, auth.user?.preferences)}
+                    </td>
+                    <td data-label={columns[7]}>
                       <select
                         aria-label={`Thao tác ${user.fullName}`}
                         value=""

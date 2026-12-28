@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useAuth } from "../../app/providers/AuthProvider";
-import { api } from "../../infrastructure/api";
-import { roleInput } from "../../../shared/validation";
-import { catalog } from "../../../shared/permissions";
+import { useAuth } from '../../app/providers/AuthProvider';
+import { api } from '../../infrastructure/api';
+import { roleInput } from '../../../shared/validation';
+import { catalog } from '../../../shared/permissions';
 import {
   Badge,
   Check,
@@ -16,16 +16,19 @@ import {
   string,
   useResource,
   useToast,
-} from "../../shared/ui/components";
-import type { Role } from "../../shared/types/auth";
-import { compareRoleCodes, getRoleDescription, getRoleLabel } from "./roleLabels";
+} from '../../shared/ui/components';
+import type { Role } from '../../shared/types/auth';
+import { compareRoleCodes, getRoleDescription, getRoleLabel } from './roleLabels';
 import {
   getPermissionDescription,
   getPermissionLabel,
   getPermissionModuleLabel,
-} from "./permissionLabels";
+} from './permissionLabels';
 const normalizeSearch = (value: string) =>
-  value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('vi');
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('vi');
 export function PermissionEditor({
   value,
   onChange,
@@ -44,8 +47,9 @@ export function PermissionEditor({
       codes: actions
         .map((a) => `${module}.${a}`)
         .filter((p) =>
-          normalizeSearch(`${getPermissionLabel(p)} ${getPermissionDescription(p)} ${getPermissionModuleLabel(module)}`)
-            .includes(normalizeSearch(search)),
+          normalizeSearch(
+            `${getPermissionLabel(p)} ${getPermissionDescription(p)} ${getPermissionModuleLabel(module)}`,
+          ).includes(normalizeSearch(search)),
         ),
     }))
     .filter((v) => v.codes.length);
@@ -117,6 +121,7 @@ export function PermissionEditor({
   );
 }
 export function Roles() {
+  const columns = ['Vai trò', 'Nhân viên', 'Số quyền', 'Trạng thái', 'Thao tác'];
   const r = useResource<Role[]>('/roles'),
     auth = useAuth(),
     toast = useToast(),
@@ -137,8 +142,9 @@ export function Roles() {
   const visibleRoles = [...(r.data ?? [])]
     .sort((a, b) => compareRoleCodes(a.code, b.code))
     .filter((role) =>
-      normalizeSearch(`${getRoleLabel(role.code, role.name)} ${getRoleDescription(role.code, role.description)}`)
-        .includes(normalizeSearch(search.trim())),
+      normalizeSearch(
+        `${getRoleLabel(role.code, role.name)} ${getRoleDescription(role.code, role.description)}`,
+      ).includes(normalizeSearch(search.trim())),
     );
   return (
     <>
@@ -163,11 +169,11 @@ export function Roles() {
           />
         </div>
         <State {...r} retry={r.reload} empty={!r.data?.length}>
-          <div className="table-scroll">
+          <div className="table-scroll record-table">
             <table>
               <thead>
                 <tr>
-                  {['Vai trò', 'Nhân viên', 'Số quyền', 'Trạng thái', 'Thao tác'].map((v) => (
+                  {columns.map((v) => (
                     <th key={v}>{v}</th>
                   ))}
                 </tr>
@@ -175,7 +181,7 @@ export function Roles() {
               <tbody>
                 {visibleRoles.map((role) => (
                   <tr key={role._id}>
-                    <td>
+                    <td data-label={columns[0]}>
                       <strong>{getRoleLabel(role.code, role.name)}</strong>
                       {role.isSystem && (
                         <span className="system-tag" title="Vai trò mặc định của hệ thống.">
@@ -184,12 +190,12 @@ export function Roles() {
                       )}
                       <small>{getRoleDescription(role.code, role.description)}</small>
                     </td>
-                    <td>{role.employeeCount}</td>
-                    <td>{role.permissions.length}</td>
-                    <td>
+                    <td data-label={columns[1]}>{role.employeeCount}</td>
+                    <td data-label={columns[2]}>{role.permissions.length}</td>
+                    <td data-label={columns[3]}>
                       <Badge active={role.active} />
                     </td>
-                    <td>
+                    <td data-label={columns[4]}>
                       <select
                         aria-label={`Thao tác ${getRoleLabel(role.code, role.name)}`}
                         value=""
@@ -252,7 +258,11 @@ export function Roles() {
               <Field
                 label="Tên vai trò"
                 name="name"
-                value={editing ? `${getRoleLabel(editing.code, editing.name)}${clone ? ' (bản sao)' : ''}` : ''}
+                value={
+                  editing
+                    ? `${getRoleLabel(editing.code, editing.name)}${clone ? ' (bản sao)' : ''}`
+                    : ''
+                }
                 required
                 readOnly={readOnly}
               />

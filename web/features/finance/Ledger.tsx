@@ -65,7 +65,7 @@ export default function Ledger() {
           </button>
         )}
       </PageTitle>
-      <div className="panel actions">
+      <div className="panel actions ledger-filters">
         <label>
           Từ ngày
           <input type="date" value={from} onChange={(e) => F(e.target.value)} />
@@ -106,13 +106,24 @@ export default function Ledger() {
           Xuất CSV
         </button>
       </div>
-      <p>
-        {!deposits && 'Tiền thuê ' + cash(summary.rent) + ' · '}Thu cọc{' '}
-        {cash(summary.held + summary.refund)} · Đã hoàn {cash(summary.refund)} · Đang giữ toàn kỳ{' '}
-        {cash(totals(r.data ?? []).held)}
-      </p>
+      <section aria-label="Tổng hợp giao dịch" className="ledger-summary">
+        {!deposits && (
+          <div>
+            Tiền thuê<strong>{cash(summary.rent)}</strong>
+          </div>
+        )}
+        <div>
+          Thu cọc<strong>{cash(summary.held + summary.refund)}</strong>
+        </div>
+        <div>
+          Đã hoàn<strong>{cash(summary.refund)}</strong>
+        </div>
+        <div>
+          Đang giữ toàn kỳ<strong>{cash(totals(r.data ?? []).held)}</strong>
+        </div>
+      </section>
       <State {...r} retry={r.reload} empty={!rows.length}>
-        <div className="table-wrap">
+        <div className="table-wrap ledger-list">
           <table>
             <thead>
               <tr>
@@ -124,7 +135,7 @@ export default function Ledger() {
             </thead>
             <tbody>
               {rows.slice((pageNo - 1) * 20, pageNo * 20).map((x) => (
-                <tr key={x._id}>
+                <tr key={x._id} data-kind={x.kind}>
                   <td>{displayDate(x.day)}</td>
                   <td>
                     {

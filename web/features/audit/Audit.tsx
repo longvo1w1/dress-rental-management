@@ -5,8 +5,8 @@ import { Modal, PageTitle, Pagination, State, date, useResource } from '../../sh
 import type { Audit, Page } from '../../shared/types/auth';
 import { vi } from '../../shared/business';
 import { catalog } from '../../../shared/permissions';
-import { getPermissionLabel, getPermissionModuleLabel } from "../rbac/public/permissionLabels";
-import { getRoleLabel } from "../rbac/public/roleLabels";
+import { getPermissionLabel, getPermissionModuleLabel } from '../rbac/public/permissionLabels';
+import { getRoleLabel } from '../rbac/public/roleLabels';
 const actions = [
   'CREATE',
   'UPDATE',
@@ -37,9 +37,18 @@ const actions = [
   'CREATED',
   'CONFIRMED',
   'RESCHEDULED',
-  'RESERVE','PREPARE','HANDOVER','INSPECT','REFUND','CASH','UPLOAD','VIEW_IMAGE','DELETE_IMAGE',
+  'RESERVE',
+  'PREPARE',
+  'HANDOVER',
+  'INSPECT',
+  'REFUND',
+  'CASH',
+  'UPLOAD',
+  'VIEW_IMAGE',
+  'DELETE_IMAGE',
 ];
 export function AuditLogs() {
+  const columns = ['Thời gian', 'Nhân viên', 'Hành động', 'Module', 'Đối tượng', 'Cơ sở', 'IP'];
   const [url] = useSearchParams(),
     auth = useAuth(),
     [page, setPage] = useState(1),
@@ -155,19 +164,11 @@ export function AuditLogs() {
           </div>
         )}
         <State {...r} retry={r.reload} empty={!r.data?.items.length}>
-          <div className="table-scroll">
+          <div className="table-scroll record-table">
             <table>
               <thead>
                 <tr>
-                  {[
-                    'Thời gian',
-                    'Nhân viên',
-                    'Hành động',
-                    'Module',
-                    'Đối tượng',
-                    'Cơ sở',
-                    'IP',
-                  ].map((v) => (
+                  {columns.map((v) => (
                     <th key={v}>{v}</th>
                   ))}
                 </tr>
@@ -175,27 +176,29 @@ export function AuditLogs() {
               <tbody>
                 {r.data?.items.map((a) => (
                   <tr key={a._id}>
-                    <td>
+                    <td data-label={columns[0]}>
                       <button className="text-button" onClick={() => setSelected(a._id)}>
                         {date(a.createdAt, auth.user?.preferences)}
                       </button>
                     </td>
-                    <td>{a.actorName}</td>
-                    <td>
+                    <td data-label={columns[1]}>{a.actorName}</td>
+                    <td data-label={columns[2]}>
                       <span className="action-tag">{vi(a.action)}</span>
                     </td>
-                    <td>
+                    <td data-label={columns[3]}>
                       {a.module === 'auth'
                         ? 'Đăng nhập và bảo mật'
                         : getPermissionModuleLabel(a.module)}
                     </td>
-                    <td className="code">{a.entityId.slice(0, 8)}…</td>
-                    <td>
+                    <td data-label={columns[4]} className="code">
+                      {a.entityId.slice(0, 8)}…
+                    </td>
+                    <td data-label={columns[5]}>
                       {a.branchIds
                         .map((id) => auth.user?.branches.find((b) => b._id === id)?.name ?? id)
                         .join(', ') || 'Hệ thống'}
                     </td>
-                    <td>{a.ip || '—'}</td>
+                    <td data-label={columns[6]}>{a.ip || '—'}</td>
                   </tr>
                 ))}
               </tbody>
