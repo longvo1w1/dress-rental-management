@@ -3,7 +3,7 @@ import type { Database } from '../../db.js';
 import { ApiError } from '../../security.js';
 
 export type Asset = { cloud: string; publicId: string; format?: 'jpeg' | 'png' | 'webp' };
-type Pending = Asset & { _id: string; after: Date };
+type Pending = Asset & { _id: string; after: Date; failed?: boolean; probe?: string };
 export const pendingImages = (db: Database) =>
   db.db.collection<Pending>('pendingProductImageDeletes');
 const unavailable = () =>
@@ -88,10 +88,13 @@ export async function uploadProduct(
   await send(asset, data);
   return asset;
 }
-export async function readProduct(asset: Asset) {
+export async function readProduct(asset: Asset, width?: number) {
   const { cloud, secret } = credentials(asset);
   const path =
-    asset.publicId + '.' + (asset.format && asset.format !== 'jpeg' ? asset.format : 'jpg');
+    (width ? 'c_limit,w_' + width + '/' : '') +
+    asset.publicId +
+    '.' +
+    (asset.format && asset.format !== 'jpeg' ? asset.format : 'jpg');
   const signature = createHash('sha256')
     .update(path + secret)
     .digest('base64url')
@@ -139,8 +142,32 @@ export async function cleanImages(db: Database, id?: string) {
       await send(row);
       await queue.deleteOne({ _id: row._id });
     } catch {
-      await queue.updateOne({ _id: row._id }, { $set: { after: new Date(Date.now() + 300000) } });
+      await queue.updateOne(
+        { _id: row._id },
+        { $set: { failed: true, after: new Date(Date.now() + 300000) } },
+      );
       console.warn('Cloudinary cleanup pending');
     }
+  }
+}
+
+export async function usage() {
+  const config = cloudConfig();
+  if (!config) throw unavailable();
+  try {
+    const { cloud, key, secret } = config;
+    const r = await fetch('https://api.cloudinary.com/v1_1/' + cloud + '/usage', {
+      headers: { Authorization: 'Basic ' + Buffer.from(key + ':' + secret).toString('base64') },
+      redirect: 'error',
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!r.ok) throw unavailable();
+    const { storage } = await r.json();
+    return {
+      bytes: typeof storage?.usage === 'number' ? storage.usage : null,
+      limit: typeof storage?.limit === 'number' ? storage.limit : null,
+    };
+  } catch {
+    throw unavailable();
   }
 }
