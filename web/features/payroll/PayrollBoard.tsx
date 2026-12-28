@@ -838,6 +838,11 @@ function PayrollBoardContent({ periodType }: { periodType: 'WEEKLY' | 'MONTHLY' 
                                 )}
                               </>
                             )}
+                          {issue.code === 'MONTHLY_WEEKLY_PRORATION_UNCONFIGURED' && (
+                            <Link to={scoped('/payroll?periodType=MONTHLY')}>
+                              Mở bảng lương tháng
+                            </Link>
+                          )}
                           {issue.category === 'SALARY' && issue.employeeId && (
                             <Link to={`/employees?employeeId=${issue.employeeId}&tab=salary`}>
                               Mở cấu hình lương

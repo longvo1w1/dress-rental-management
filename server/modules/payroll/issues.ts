@@ -130,9 +130,9 @@ export async function detectPayrollIssues(
           date: null,
           entityType: 'salaryStructure',
           entityId: profile._id,
-          message: 'Ch?a c? ch?nh s?ch ph?n b? l??ng th?ng sang tu?n ???c ph? duy?t.',
+          message: 'Nhân viên hưởng lương tháng. Chưa có quy tắc phân bổ lương tháng theo tuần được duyệt.',
           resolution:
-            'Qu?n tr? c?n x?c nh?n c?ng th?c v? ph?m vi ?p d?ng; kh?ng t? chia l??ng th?ng theo 4 tu?n.',
+            'Mở bảng lương tháng để kiểm tra. Nếu cần tính theo tuần, quản trị viên phải phê duyệt cách phân bổ trước.',
         });
     }
   for (const employee of employees) {
@@ -188,9 +188,9 @@ export async function detectPayrollIssues(
         entityType: 'salaryStructure',
         entityId: selected._id,
         message:
-          'H?p ??ng l??ng th?ng kh?ng bao ph? to?n k?; ch?a c? quy t?c ph?n b? ???c ph? duy?t.',
+          'Hợp đồng chỉ có hiệu lực một phần của tháng. Chưa có quy tắc tính lương cho phần tháng này được duyệt.',
         resolution:
-          'X?c nh?n ch?nh s?ch ph?n b? theo ng?y hi?u l?c tr??c khi t?nh; kh?ng t? tr? to?n th?ng.',
+          'Kiểm tra ngày hiệu lực của hợp đồng và xác nhận cách tính lương cho những ngày được hưởng.',
       });
     for (const date of buildDateRange(from, to)) {
       const daySchedules = schedules.filter(

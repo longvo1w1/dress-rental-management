@@ -240,11 +240,12 @@ it('monthly salary without attendance or shifts remains payable; attendance chan
     ),
   ).toEqual([]);
   const weekly = (await s.payrollPeriods.findOne({ branchId: branch._id, periodType: 'WEEKLY' }))!;
-  expect(
-    (await payrollValidation(db, weekly)).blockers.some(
-      (b) => b.code === 'MONTHLY_WEEKLY_PRORATION_UNCONFIGURED',
-    ),
-  ).toBe(true);
+  const allocation = (await payrollValidation(db, weekly)).blockers.find(
+    (b) => b.code === 'MONTHLY_WEEKLY_PRORATION_UNCONFIGURED',
+  );
+  expect(allocation?.message).toContain('lương tháng theo tuần');
+  expect(allocation?.resolution).toContain('Mở bảng lương tháng');
+  expect(allocation?.message + ' ' + allocation?.resolution).not.toContain('?');
   const profile = (await s.salaryStructures.findOne({ employeeId: user._id }))!;
   await s.salaryStructures.updateOne(
     { _id: profile._id },
