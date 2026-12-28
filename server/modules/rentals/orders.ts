@@ -34,7 +34,12 @@ export function registerOrders(app: Express, db: Database, core: Core) {
   app.get('/api/rentals', core.guard('rentals.view'), async (req, res) => {
     const branchId = await branch(req);
     const list = await orders.find({ branchId }).sort({ start: -1 }).toArray();
-    const catalog = await products.find({ branchId }, { projection: { images: 1 } }).toArray();
+    const ids = [
+      ...new Set(list.flatMap((o) => o.lines.flatMap((p) => [p._id, p.modelId ?? p._id]))),
+    ];
+    const catalog = await products
+      .find({ branchId, _id: { $in: ids } }, { projection: { images: 1 } })
+      .toArray();
     const images = new Map(catalog.map((p) => [p._id, p.images]));
     for (const order of list)
       for (const line of order.lines)
@@ -149,8 +154,14 @@ export function registerOrders(app: Express, db: Database, core: Core) {
               o.work ??= workFor(o);
               const task = o.work.find((t) => t.id === req.body.task);
               ensure(task && !task.doneAt, 'Chọn một việc chưa xong');
-              task.doneBy = auth.user.fullName;
-              task.doneAt = new Date().toISOString();
+              if (req.body.start === true) {
+                ensure(!task.startedAt, 'Đã bắt đầu công việc');
+                task.startedAt = new Date().toISOString();
+                task.startedBy = auth.user.fullName;
+              } else {
+                task.doneBy = auth.user.fullName;
+                task.doneAt = new Date().toISOString();
+              }
               o.prepared = o.work.every((t) => t.doneAt);
             } else if (action === 'resolve') {
               ensure((o.state === 'returned' || o.state === 'closed') && pendingDamage(o));

@@ -99,6 +99,13 @@ it('reserves once across two users, enforces inspection, image permissions and s
     .expect('Content-Type', /image\/jpeg/)
     .expect(200);
   const uploadPath = '/api/rental-images/' + low + '/product';
+  await a.post(uploadPath).set(headers).type('image/png').send(Buffer.alloc(8388609)).expect(413);
+  const thumb = await b.get('/api/rental-images/' + cover + '?w=96').expect(200);
+  await b
+    .get('/api/rental-images/' + cover + '?w=96')
+    .set('If-None-Match', thumb.headers.etag)
+    .expect(304);
+  await b.get('/api/rental-images/' + cover + '?w=999').expect(400);
   await request(app).post(uploadPath).set(headers).type('image/png').send(image).expect(401);
   await a.post(uploadPath).set(headers).type('image/jpeg').send(image).expect(409);
   await a.post(uploadPath).set(headers).type('image/png').send(Buffer.from('invalid')).expect(409);
@@ -149,11 +156,21 @@ it('reserves once across two users, enforces inspection, image permissions and s
   expect(o).toMatchObject({ amount: 370000, identity: true, deposit: 0 });
   const hand = { results: { [low]: 'OK', [bag]: 'OK' } },
     path = 'rentals/' + o._id + '/';
+  await post(path + 'prepare', { task: o.work[0].id, start: true }).expect(200);
+  await post(path + 'prepare', { task: o.work[0].id, start: true }).expect(409);
+  await post(path + 'handover', hand).expect(409);
   await post(path + 'prepare', { task: o.work[0].id }).expect(200);
   await post(path + 'handover', hand).expect(409);
   vi.stubEnv('CLOUDINARY_CLOUD_NAME', 'shop-test');
   vi.stubEnv('CLOUDINARY_API_KEY', 'mock-key');
   vi.stubEnv('CLOUDINARY_API_SECRET', 'mock-secret');
+  await b.get('/api/integrations/cloudinary').expect(403);
+  await post('integrations/cloudinary/upload', {}, b).expect(403);
+  vi.stubGlobal('fetch', async () => new Response('', { status: 401 }));
+  await post('integrations/cloudinary/check', {}).expect(502);
+  const diagnostic = await a.get('/api/integrations/cloudinary').expect(200);
+  expect(diagnostic.body.last.online).toBe(false);
+  expect(diagnostic.text).not.toContain('mock-secret');
   let remoteId = '';
   const cloud = vi.fn(async (url: string, init: RequestInit) => {
     const body = init.body as FormData;
@@ -190,6 +207,7 @@ it('reserves once across two users, enforces inspection, image permissions and s
   await post(path + 'prepare', { task: o.work[0].id }).expect(409);
   await post(path + 'handover', hand).expect(409);
   await photo(o._id, 'back');
+  await b.get('/api/rental-images/' + front + '?w=96').expect(403);
   await b.get('/api/rental-images/' + front).expect(403);
   await a.get('/api/rental-images/' + front).expect(200);
   await photo(o._id, 'out');

@@ -63,9 +63,36 @@ export function Timeline({ rows, orders }: { rows: Product[]; orders: Rental[] }
         >
           Trước
         </button>
+        <button onClick={() => set(today())}>Hôm nay</button>
         <button onClick={() => set(shift(first, days.length))}>Sau</button>
       </div>
-      <div className="table-wrap" ref={table}>
+      <div className="cv-agenda">
+        {days.map((d) => (
+          <details key={d} open={d === anchor}>
+            <summary>
+              {displayDate(d)} ·{' '}
+              {rows.filter((p) => availability(p, orders, d, d) === 'Sẵn sàng').length} trống trên
+              trang
+            </summary>
+            {rows.map((p) => {
+              const o = conflict(p, orders, d, d);
+              const target = o
+                ? '/orders?id=' + o._id
+                : create && d >= today() && p.condition === 'Sẵn sàng'
+                  ? '/rentals/new?item=' + p._id + '&wear=' + d
+                  : '';
+              const label = p.code + ' · ' + p.size + ' · ' + availability(p, orders, d, d);
+              return (
+                <div key={p._id} className="cv-row">
+                  <Thumbnail id={album(p)[0]} />
+                  {target ? <Link to={target}>{label}</Link> : label}
+                </div>
+              );
+            })}
+          </details>
+        ))}
+      </div>
+      <div className="table-wrap cv-timeline" ref={table}>
         <table className="rental-calendar">
           <thead>
             <tr>
@@ -81,6 +108,7 @@ export function Timeline({ rows, orders }: { rows: Product[]; orders: Rental[] }
             {rows.map((p) => (
               <tr key={p._id}>
                 <th>
+                  <Thumbnail id={album(p)[0]} />
                   {p.code}
                   <small>
                     {p.name} · {p.size} {p.color}
@@ -167,7 +195,7 @@ export function ProductCard({
   const can = useAuth().hasPermission('rentals.create');
   return (
     <article className="panel">
-      <button className="catalog-photo" onClick={open}>
+      <button aria-label={'Xem ' + p.code} className="catalog-photo" onClick={open}>
         {album(p).length ? <Thumbnail id={album(p)[0]} /> : 'Chưa có ảnh'}
       </button>
       <h3>{p.name}</h3>
@@ -175,8 +203,8 @@ export function ProductCard({
         {p.code} · {p.size} {p.color}
       </p>
       <strong>{cash(p.price)}</strong>
-      <p>
-        {status} · Còn {count} chiếc
+      <p className="cv-badge">
+        {status} · Còn {count}
       </p>
       {can && status === 'Sẵn sàng' && (
         <Link className="button primary" to={href}>

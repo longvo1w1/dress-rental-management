@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { api } from '../../infrastructure/api';
 export function Upload({
   subject,
@@ -45,7 +45,9 @@ export function Upload({
               await api('/rental-images/' + subject + '/' + kind, { method: 'POST', body: file });
               saved++;
             } catch (error) {
-              errors.push(prefix + (error instanceof Error ? error.message : 'Không tải được ảnh.'));
+              errors.push(
+                prefix + (error instanceof Error ? error.message : 'Không tải được ảnh.'),
+              );
             }
           }
           input.value = '';
@@ -65,6 +67,11 @@ export function Thumbnail({ id }: { id?: string }) {
   return id ? (
     <img
       src={'/api/rental-images/' + id}
+      srcSet={[96, 160, 320, 640]
+        .map((w) => '/api/rental-images/' + id + '?w=' + w + ' ' + w + 'w')
+        .join(', ')}
+      sizes="auto, (max-width: 540px) 44vw, 240px"
+      decoding="async"
       loading="lazy"
       alt="Ảnh trang phục"
       style={{ width: 100, maxWidth: '100%', height: 124, objectFit: 'contain' }}

@@ -63,7 +63,7 @@ export default function NewOrder() {
   return (
     <>
       <PageTitle title="Tạo đơn thuê" description="Chọn ngày mặc để xem những món còn trống." />
-      <section className="panel">
+      <section className="panel cv-checkout">
         <Form
           disabled={
             !rule ||
@@ -77,7 +77,11 @@ export default function NewOrder() {
             selected.length !== items.length ||
             r.loading
           }
-          submit={'Đã thu ' + cash(selected.reduce((n, p) => n + p.price, 0)) + ' · Xác nhận đơn'}
+          submit={
+            !selected.length
+              ? 'Chọn trang phục để tiếp tục'
+              : 'Đã thu ' + cash(selected.reduce((n, p) => n + p.price, 0)) + ' · Xác nhận đơn'
+          }
           onSave={async (d) => {
             await api('/rentals', {
               method: 'POST',
@@ -197,7 +201,7 @@ export default function NewOrder() {
                 empty={!visible.length}
                 emptyTitle="Không có món trống"
               >
-                <div className="form-grid">
+                <div className="cv-items">
                   {visible.map((p) => (
                     <label className="panel" key={p._id}>
                       <Thumbnail id={p.images[0] ?? p.modelImages?.[0]} />
@@ -235,51 +239,71 @@ export default function NewOrder() {
                   ))}
                 </div>
               </State>
-              {items.length !== selected.length && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (confirm('Bỏ các món không còn trống?')) I(selected.map((p) => p._id));
-                  }}
-                >
-                  Lịch thay đổi · Bỏ món không còn trống
-                </button>
-              )}
-              <p>
-                {rule
-                  ? rule.identity
-                    ? 'Cần ảnh hai mặt CCCD trước khi giao'
-                    : (region === 'LOCAL' ? 'Cọc lúc giao ' : 'Cọc ngày gửi hàng ') +
-                      cash(rule.deposit)
-                  : garments.length === 1
-                    ? 'Giá thuê đúng 300.000đ đang chờ xác nhận chính sách.'
-                    : 'Chọn một trang phục chính hoặc một bộ. Chọn mẫu khác để đổi, vẫn giữ phụ kiện.'}
-              </p>
-              <div className="form-grid">
-                <label>
-                  Số điện thoại
-                  <input type="tel" required value={phone} onChange={(e) => F(e.target.value)} />
-                </label>
-                <label>
-                  Tên khách
-                  <input
-                    required
-                    value={known?.fullName ?? name}
-                    readOnly={!!known}
-                    onChange={(e) => N(e.target.value)}
-                  />
-                </label>
-                <label>
-                  Nguồn
-                  <select name="channel">
-                    <option>Tại cửa hàng</option>
-                    <option>Online</option>
-                  </select>
-                </label>
-                <Field name="alteration" label="Yêu cầu chỉnh sửa" />
-                <Field name="wash" label="Giặt lại" />
-                <Payment />
-              </div>
+              <section className="cv-cart">
+                <h3>Đơn thuê · {selected.length} món</h3>
+                {selected.map((p) => (
+                  <div className="cv-row" key={p._id}>
+                    <Thumbnail id={p.images[0] ?? p.modelImages?.[0]} />
+                    <span>
+                      {p.code} · {p.size} · {cash(p.price)}
+                    </span>
+                    <button type="button" onClick={() => I(items.filter((i) => i !== p._id))}>
+                      Bỏ
+                    </button>
+                  </div>
+                ))}
+                <p>
+                  Trang phục · {cash(garments.reduce((s, p) => s + p.price, 0))}
+                  <br />
+                  Phụ kiện ·{' '}
+                  {cash(selected.filter((p) => !isGarment(p)).reduce((s, p) => s + p.price, 0))}
+                </p>
+                {items.length !== selected.length && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (confirm('Bỏ các món không còn trống?')) I(selected.map((p) => p._id));
+                    }}
+                  >
+                    Lịch thay đổi · Bỏ món không còn trống
+                  </button>
+                )}
+                <p>
+                  {rule
+                    ? rule.identity
+                      ? 'Cần ảnh hai mặt CCCD trước khi giao'
+                      : (region === 'LOCAL' ? 'Cọc lúc giao ' : 'Cọc ngày gửi hàng ') +
+                        cash(rule.deposit)
+                    : garments.length === 1
+                      ? 'Giá thuê đúng 300.000đ đang chờ xác nhận chính sách.'
+                      : 'Chọn một trang phục chính hoặc một bộ. Chọn mẫu khác để đổi, vẫn giữ phụ kiện.'}
+                </p>
+                <div className="form-grid">
+                  <label>
+                    Số điện thoại
+                    <input type="tel" required value={phone} onChange={(e) => F(e.target.value)} />
+                  </label>
+                  <label>
+                    Tên khách
+                    <input
+                      required
+                      value={known?.fullName ?? name}
+                      readOnly={!!known}
+                      onChange={(e) => N(e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Nguồn
+                    <select name="channel">
+                      <option>Tại cửa hàng</option>
+                      <option>Online</option>
+                    </select>
+                  </label>
+                  <Field name="alteration" label="Yêu cầu chỉnh sửa" />
+                  <Field name="wash" label="Giặt lại" />
+                  <Payment />
+                </div>
+              </section>
             </>
           )}
         </Form>

@@ -1,7 +1,8 @@
+import { Link } from 'react-router-dom';
 import { useState } from 'react';
-import { useAuth } from "../../app/providers/AuthProvider";
-import { api } from "../../infrastructure/api";
-import { settingsInput } from "../../../shared/validation";
+import { useAuth } from '../../app/providers/AuthProvider';
+import { api } from '../../infrastructure/api';
+import { settingsInput } from '../../../shared/validation';
 import {
   Confirm,
   Field,
@@ -12,10 +13,10 @@ import {
   formObject,
   useResource,
   useToast,
-} from "../../shared/ui/components";
-import type { Settings } from "../../shared/types/auth";
+} from '../../shared/ui/components';
+import type { Settings } from '../../shared/types/auth';
 const labels: Record<string, string> = {
-  clubName: 'Tên câu lạc bộ',
+  clubName: 'Tên cửa hàng',
   logo: 'Logo (URL HTTPS)',
   hotline: 'Hotline',
   email: 'Email',
@@ -58,8 +59,14 @@ export function SettingsPage() {
     <>
       <PageTitle
         title="Cấu hình hệ thống"
-        description="Thông tin câu lạc bộ, vận hành và quy tắc mã chứng từ."
-      />
+        description="Thông tin cửa hàng, vận hành và quy tắc mã chứng từ."
+      >
+        {auth.hasPermission('settings.update') && (
+          <Link className="button" to="/integrations">
+            Tích hợp · Cloudinary
+          </Link>
+        )}
+      </PageTitle>
       <Toast message={toast.message} />
       <section className="panel settings-panel">
         <div className="tabs" role="tablist" aria-label="Nhóm cấu hình">

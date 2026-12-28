@@ -45,20 +45,29 @@ export const navigationSections: NavigationSection[] = [
   {
     name: 'Tổng quan',
     icon: LayoutDashboard,
-    items: [item('/dashboard', 'Dashboard', 'dashboard.view', LayoutDashboard)],
+    items: [item('/dashboard', 'Tổng quan', 'dashboard.view', LayoutDashboard)],
   },
   {
-    name: 'Đơn thuê',
+    name: 'Vận hành',
     icon: ShoppingCart,
     items: [
-      item('/orders', 'Lịch thuê trang phục', 'rentals.view', CalendarDays),
+      item('/orders', 'Đơn thuê', 'rentals.view', ListTodo),
       item('/rentals/new', 'Tạo đơn thuê', 'rentals.create', ShoppingCart),
+      item('/calendar', 'Lịch thuê', 'rentals.view', CalendarDays),
+      item('/handover', 'Giao nhận', 'rentals.view', ClipboardCheck),
     ],
   },
   {
     name: 'Sản phẩm',
     icon: Warehouse,
-    items: [item('/products', 'Kho trang phục', 'rentals.view', Package)],
+    items: [
+      item('/products', 'Kho trang phục', 'rentals.view', Package),
+      {
+        ...item('/categories', 'Danh mục', 'settings.update', ListTodo),
+        additionalPermissions: ['rentals.view'],
+      },
+      item('/care', 'Giặt và sửa', 'rentals.view', ClipboardCheck),
+    ],
   },
   {
     name: 'Khách hàng',
@@ -68,7 +77,10 @@ export const navigationSections: NavigationSection[] = [
   {
     name: 'Thu chi',
     icon: Wallet,
-    items: [item('/expenses', 'Thu chi và tiền cọc', 'finance.view', Wallet)],
+    items: [
+      item('/expenses', 'Thu chi', 'finance.view', Wallet),
+      item('/deposits', 'Tiền cọc', 'finance.view', Banknote),
+    ],
   },
   {
     name: 'Nhân sự',
@@ -106,6 +118,10 @@ export const navigationSections: NavigationSection[] = [
       item('/branches', 'Cơ sở', 'branches.view', Building2),
       item('/roles', 'Vai trò và quyền', 'roles.view', UserRoundCog),
       item('/audit-logs', 'Nhật ký hệ thống', 'audit.view', ScrollText),
+      {
+        ...item('/integrations', 'Tích hợp', 'settings.update', Settings),
+        additionalPermissions: ['settings.view'],
+      },
       item('/settings', 'Cấu hình hệ thống', 'settings.view', Settings),
     ],
   },

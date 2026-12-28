@@ -27,7 +27,15 @@ export const defaultCategories: Category[] = categories.map((name) => ({
   main: garments.some((g) => g === name),
   active: true,
 }));
-export type Work = { id: string; item: string; label: string; doneBy?: string; doneAt?: string };
+export type Work = {
+  id: string;
+  item: string;
+  label: string;
+  startedBy?: string;
+  startedAt?: string;
+  doneBy?: string;
+  doneAt?: string;
+};
 export const pendingDamage = (o: Rental) =>
   !o.resolution && Object.values(o.results ?? {}).some((v) => ['Hư hỏng', 'Thiếu'].includes(v));
 

@@ -68,6 +68,30 @@ export default function Reports() {
     <div className="finance-command financial-intelligence">
       <PageTitle title="Báo cáo cửa hàng" description="Theo dõi doanh thu và dòng tiền theo kỳ." />{' '}
       <div className="finance-filters panel">
+        {r.data && (
+          <button
+            disabled={days <= 0}
+            onClick={() => {
+              const a = document.createElement('a');
+              a.href = URL.createObjectURL(
+                new Blob(
+                  [
+                    '\ufeffTừ ngày,Đến ngày,Tiền thuê,Thu khác,Chi,Cọc đã thu,Cọc đã hoàn\n' +
+                      [from, to, s.rent, s.income, s.expense, s.held + s.refund, s.refund].join(
+                        ',',
+                      ),
+                  ],
+                  { type: 'text/csv' },
+                ),
+              );
+              a.download = 'chouvie-' + from + '-' + to + '.csv';
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            }}
+          >
+            Xuất báo cáo
+          </button>
+        )}
         <label>
           Kỳ báo cáo
           <select

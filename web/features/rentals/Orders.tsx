@@ -27,6 +27,8 @@ export function matchesJob(o: Rental, job: string) {
   const now = today(),
     pending = o.state === 'reserved' && o.start <= now;
   switch (job) {
+    case 'Giao hôm nay':
+      return pending && o.start === now;
     case 'Cần giao':
       return pending && o.region === 'LOCAL';
     case 'Gửi tỉnh':
@@ -112,7 +114,23 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
     refund: 'Xác nhận hoàn cọc',
   };
   return (
-    <Modal title={state(o)} close={close}>
+    <Modal className="cv-drawer" title={state(o)} close={close}>
+      <small>
+        #{o._id.slice(-8).toUpperCase()} · Mặc {displayDate(o.wear)}
+      </small>
+      <p>
+        {[
+          'Đã đặt',
+          o.work?.length ? 'Chuẩn bị' : '',
+          o.prepared ? 'Sẵn sàng giao' : '',
+          o.deliveredAt ? 'Đã giao' : '',
+          o.receivedAt ? 'Đã nhận trả' : '',
+          o.results ? 'Đã kiểm tra' : '',
+          o.state === 'closed' && !pendingDamage(o) ? 'Hoàn tất' : '',
+        ]
+          .filter(Boolean)
+          .join(' → ')}
+      </p>
       <Summary o={o} />
       <p>
         {o.channel} · Mặc {displayDate(o.wear)} · Thuê đã thu {cash(o.amount)} · Cọc{' '}
@@ -306,6 +324,7 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
   );
 }
 export default function Orders() {
+  const handover = window.location.pathname === '/handover';
   const auth = useAuth(),
     [params] = useSearchParams(),
     [id, M] = useState(params.get('id') ?? ''),
@@ -318,11 +337,12 @@ export default function Orders() {
     rows =
       r.data?.filter(
         (o) =>
+          (!handover || o.state === 'reserved' || o.state === 'out') &&
           (!params.get('customer') || params.get('customer') === o.customerId) &&
           (!params.get('job') || matchesJob(o, params.get('job')!)) &&
           (!status || state(o) === status) &&
           (!day || (o.start <= day && day <= o.due)) &&
-          [o.fullName, o.phone, o.shippingNote, ...o.lines.map((x) => x.code + ' ' + x.name)]
+          [o._id, o.fullName, o.phone, o.shippingNote, ...o.lines.map((x) => x.code + ' ' + x.name)]
             .join(' ')
             .toLowerCase()
             .includes(search.toLowerCase()),
@@ -331,7 +351,7 @@ export default function Orders() {
   return (
     <>
       <PageTitle
-        title="Lịch thuê trang phục"
+        title={handover ? 'Giao nhận' : 'Đơn thuê'}
         description="Theo dõi từ khi nhận đơn đến khi hoàn cọc."
       >
         {auth.hasPermission('rentals.create') && (
@@ -345,7 +365,7 @@ export default function Orders() {
           {params.get('job') ?? 'Lịch sử khách hàng'} · Xem tất cả đơn
         </Link>
       )}
-      <div className="panel form-grid">
+      <div className="panel form-grid cv-order-filters">
         <label>
           Trạng thái
           <select
@@ -392,7 +412,7 @@ export default function Orders() {
         </label>
       </div>
       <State {...r} retry={r.reload} empty={!rows.length}>
-        <div className="table-wrap">
+        <div className="table-wrap cv-orders">
           <table>
             <thead>
               <tr>
@@ -406,6 +426,8 @@ export default function Orders() {
               {rows.slice((page - 1) * 20, page * 20).map((o) => (
                 <tr key={o._id}>
                   <td>
+                    <Thumbnail id={o.lines[0]?.images[0]} />
+                    <small>#{o._id.slice(-8).toUpperCase()}</small>
                     <Summary o={o} />
                   </td>
                   <td>{displayDate(o.wear)}</td>

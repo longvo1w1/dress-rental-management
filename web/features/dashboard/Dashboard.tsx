@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import '../finance/financial-intelligence.css';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../app/providers/AuthProvider';
@@ -18,101 +19,115 @@ export default function Dashboard() {
   const rows = r.data ?? [],
     pending = rows.filter((o) => o.state === 'reserved' && o.start <= now),
     returns = rows.filter((o) => o.state === 'out' && o.due <= now);
-  const metrics = {
-    'Cần giao': pending.filter((o) => o.region === 'LOCAL').length,
-    'Gửi tỉnh': pending.filter((o) => o.region !== 'LOCAL').length,
-    'Cần chuẩn bị': pending.filter((o) => !o.prepared).length,
-    'Cần giặt': rows.filter((o) => matchesJob(o, 'Cần giặt')).length,
-    'Cần sửa': rows.filter((o) => matchesJob(o, 'Cần sửa')).length,
-    'Chờ hoàn cọc': rows.filter((o) => state(o) === 'Chờ hoàn cọc').length,
-    'Chờ xử lý': rows.filter((o) => state(o) === 'Chờ xử lý').length,
-    'Hẹn trả': returns.filter((o) => o.due === now).length,
-    'Quá hạn': returns.filter((o) => o.due < now).length,
+  const [tomorrow, set] = useState(false);
+  const list = tomorrow
+    ? rows.filter(
+        (o) =>
+          (o.state === 'reserved' && o.start === next) || (o.state === 'out' && o.due === next),
+      )
+    : [
+        ...returns,
+        ...pending,
+        ...rows.filter(
+          (o) =>
+            o.state === 'returned' ||
+            (state(o) === 'Chờ xử lý' && !['reserved', 'out'].includes(o.state)),
+        ),
+      ];
+  const jobs = [
+    'Quá hạn',
+    'Cần chuẩn bị',
+    'Cần giao',
+    'Gửi tỉnh',
+    'Chờ hoàn cọc',
+    'Cần giặt',
+    'Cần sửa',
+    'Chờ xử lý',
+  ];
+  const metrics = [
     ...(l.data
-      ? {
-          'Tiền thuê hôm nay': cash(totals(l.data, now).rent),
-          'Cọc đang giữ': cash(totals(l.data).held),
-        }
-      : {}),
-  };
+      ? [
+          [
+            'Tiền thuê hôm nay',
+            cash(totals(l.data, now, now).rent),
+            '/expenses?day=' + now + '&kind=rent',
+          ],
+        ]
+      : []),
+    ...(auth.hasPermission('rentals.view')
+      ? [
+          [
+            'Giao hôm nay',
+            String(pending.filter((o) => o.start === now).length),
+            '/orders?job=Giao hôm nay',
+          ],
+          [
+            'Hẹn trả hôm nay',
+            String(returns.filter((o) => o.due === now).length),
+            '/orders?job=Hẹn trả',
+          ],
+        ]
+      : []),
+    ...(l.data ? [['Cọc đang giữ', cash(totals(l.data).held), '/deposits']] : []),
+  ];
   return (
-    <div className="finance-command financial-intelligence">
-      <PageTitle
-        title="Tổng quan quản trị"
-        description={'Công việc cửa hàng · ' + displayDate(now)}
-      >
-        {auth.hasPermission('rentals.create') && (
-          <Link className="button primary" to="/rentals/new">
-            Tạo đơn thuê
-          </Link>
-        )}
-      </PageTitle>
+    <>
+      <PageTitle title="Tổng quan" description={'Hoạt động cửa hàng · ' + displayDate(now)} />
+      {l.error && <p role="alert">{l.error}</p>}
       <State {...r} retry={r.reload}>
-        <div className="finance-kpis">
-          {Object.entries(metrics).map(([label, value]) => (
-            <Link
-              key={label}
-              to={
-                label === 'Tiền thuê hôm nay' || label === 'Cọc đang giữ'
-                  ? '/expenses'
-                  : '/orders?job=' + encodeURIComponent(label)
-              }
-              className="finance-kpi"
-            >
-              <span>{label}</span>
+        <div className="cv-metrics">
+          {metrics.map(([title, value, path]) => (
+            <Link key={title} to={path}>
+              {title}
               <strong>{value}</strong>
             </Link>
           ))}
         </div>
-        <div className="finance-grid">
-          {[now, next].map((d) => {
-            const list =
-              d === now
-                ? [
-                    ...pending,
-                    ...returns,
-                    ...rows.filter((o) => o.state === 'returned' || state(o) === 'Chờ xử lý'),
-                  ]
-                : rows.filter(
-                    (o) =>
-                      (o.state === 'reserved' && o.start === next) ||
-                      (o.state === 'out' && o.due === next),
-                  );
-            return (
-              <section key={d} className="panel">
-                <h2>
-                  {d === now ? 'Hôm nay' : 'Ngày mai'} · {displayDate(d)}
-                </h2>
-                <State
-                  loading={false}
-                  error=""
-                  retry={r.reload}
-                  empty={!list.length}
-                  emptyTitle="Chưa có đơn cần xử lý"
-                  emptyDescription=""
-                >
-                  <div className="list">
-                    {list.map((o) => (
-                      <Link key={o._id} to={'/orders?id=' + o._id}>
-                        {o.lines.map((p) => (
-                          <Thumbnail key={p._id} id={p.images[0]} />
-                        ))}
-                        <Summary o={o} />
-                        {o.work?.map((w) => (
-                          <small key={w.id}>
-                            {w.label} · {w.doneBy || 'Chưa xong'}
-                          </small>
-                        ))}
-                        {state(o)}
-                      </Link>
-                    ))}
+        {auth.hasPermission('rentals.view') && (
+          <div className="cv-day">
+            <section className="panel">
+              <div className="actions">
+                <h2>Lịch giao nhận</h2>
+                {['Hôm nay', 'Ngày mai'].map((x, i) => (
+                  <button
+                    key={x}
+                    className={tomorrow === !!i ? 'primary' : ''}
+                    onClick={() => set(!!i)}
+                  >
+                    {x}
+                  </button>
+                ))}
+              </div>
+              {!list.length && <p>Chưa có đơn cần xử lý.</p>}
+              {list.map((o) => (
+                <Link key={o._id} className="cv-row" to={'/orders?id=' + o._id}>
+                  <Thumbnail id={o.lines[0]?.images[0]} />
+                  <div>
+                    <Summary o={o} />
                   </div>
-                </State>
-              </section>
-            );
-          })}
-        </div>
+                  <div>
+                    <span className={'cv-badge ' + (state(o) === 'Quá hạn' ? 'late' : '')}>
+                      {state(o)}
+                    </span>
+                    <small>
+                      #{o._id.slice(-8).toUpperCase()} · {cash(o.amount)}
+                    </small>
+                  </div>
+                </Link>
+              ))}
+            </section>
+            <section className="panel">
+              <h2>Công việc cần xử lý</h2>
+              {jobs.map((j) => (
+                <Link className="cv-row" key={j} to={'/orders?job=' + encodeURIComponent(j)}>
+                  {j}
+                  <b>{rows.filter((o) => matchesJob(o, j)).length} ›</b>
+                </Link>
+              ))}
+            </section>
+          </div>
+        )}
       </State>
-    </div>
+    </>
   );
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { useNavigate,Link } from 'react-router-dom';
-import { api, HttpError } from "../../infrastructure/api";
-import { useAuth } from "../../app/providers/AuthProvider";
+import { useNavigate, Link } from 'react-router-dom';
+import { api, HttpError } from '../../infrastructure/api';
+import { useAuth } from '../../app/providers/AuthProvider';
 import {
   Check,
   Field,
@@ -12,7 +12,7 @@ import {
   State,
   string,
   useResource,
-} from "../../shared/ui/components";
+} from '../../shared/ui/components';
 import {
   BranchSelect,
   Select,
@@ -21,24 +21,25 @@ import {
   type C,
   type Tag,
   type Page,
-} from "../../shared/business";
-import { customerInput, sources } from "../../../shared/business";
+} from '../../shared/business';
+import { customerInput, sources } from '../../../shared/business';
 export default function Customers() {
   const auth = useAuth(),
-    [filter, setFilter] = useState(''),
+    [filter, setFilter] = useState(
+      () => 'search=' + encodeURIComponent(new URLSearchParams(location.search).get('q') || ''),
+    ),
     [page, setPage] = useState(1),
     [create, setCreate] = useState(false),
     [quick, setQuick] = useState<string | null>(null);
-  const r = useResource<Page<C>>(
-      `/customers?${filter}&page=${page}`,
-    ),
+  const rentals = useResource<import('../../../shared/rentals').Rental[]>(
+    auth.hasPermission('rentals.view') ? '/rentals' : '',
+    auth.user?.activeBranch,
+  );
+  const r = useResource<Page<C>>(`/customers?${filter}&page=${page}`),
     tags = useResource<Tag[]>('/customer-tags');
   return (
     <>
-      <PageTitle
-        title="Khách hàng"
-        description="Tìm theo tên, số điện thoại hoặc mã khách."
-      >
+      <PageTitle title="Khách hàng" description="Tìm theo tên, số điện thoại hoặc mã khách.">
         <div className="actions">
           {auth.hasPermission('customers.create') && (
             <button className="primary" onClick={() => setCreate(true)}>
@@ -117,7 +118,26 @@ export default function Customers() {
               {r.data?.items.map((c) => (
                 <tr key={c._id}>
                   <td>
-                      <strong>{c.fullName}</strong>
+                    <span className="cv-avatar">{c.fullName.trim().split(' ').at(-1)?.[0]}</span>
+                    <strong>{c.fullName}</strong>
+                    {rentals.data &&
+                      (() => {
+                        const list = rentals.data.filter((o) => o.customerId === c._id);
+                        return (
+                          <small>
+                            {list.filter((o) => o.state !== 'closed').length} đơn mở
+                            {auth.hasPermission('finance.view') &&
+                              ' · Thuê ' +
+                                list.reduce((s, o) => s + o.amount, 0).toLocaleString('vi-VN') +
+                                'đ · Cọc ' +
+                                list
+                                  .filter((o) => o.state === 'out' || o.state === 'returned')
+                                  .reduce((s, o) => s + o.deposit, 0)
+                                  .toLocaleString('vi-VN') +
+                                'đ'}
+                          </small>
+                        );
+                      })()}
                     <small>{c.customerCode}</small>
                   </td>
                   <td>
@@ -137,7 +157,11 @@ export default function Customers() {
                   </td>
                   <td>
                     <button onClick={() => setQuick(c._id)}>Hồ sơ</button>
-{auth.hasPermission('rentals.view')&&<Link className="button" to={'/orders?customer='+c._id}>Lịch sử thuê</Link>}
+                    {auth.hasPermission('rentals.view') && (
+                      <Link className="button" to={'/orders?customer=' + c._id}>
+                        Lịch sử thuê
+                      </Link>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -156,8 +180,19 @@ export default function Customers() {
           }}
         />
       )}
- {quick&&<QuickCustomer customer={r.data?.items.find(x=>x._id===quick)} close={()=>setQuick(null)} saved={()=>{setQuick(null);r.reload()}}/>}
-</>)}
+      {quick && (
+        <QuickCustomer
+          customer={r.data?.items.find((x) => x._id === quick)}
+          close={() => setQuick(null)}
+          saved={() => {
+            setQuick(null);
+            r.reload();
+          }}
+        />
+      )}
+    </>
+  );
+}
 export function QuickCustomer({
   customer,
   close,
@@ -294,7 +329,7 @@ export function QuickCustomer({
                   type="button"
                   onClick={() => {
                     close();
-                    navigate(`/rentals/new?phone=${encodeURIComponent(c.phone??"")}`);
+                    navigate(`/rentals/new?phone=${encodeURIComponent(c.phone ?? '')}`);
                   }}
                 >
                   Dùng hồ sơ này

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../../infrastructure/api';
 import { useAuth } from '../../app/providers/AuthProvider';
 import {
@@ -27,7 +27,16 @@ import { ProductEditor } from './ProductEditor';
 export default function Wardrobe() {
   const cats = useCategories(),
     categories = cats.rows.map((c) => c.name);
-  const [view, mode] = useState('Bảng'),
+  const { pathname, search: query } = useLocation(),
+    navigate = useNavigate();
+  const [sort, orderBy] = useState('Ảnh trước');
+  const [view, mode] = useState(
+      pathname === '/calendar'
+        ? 'Lịch'
+        : localStorage.getItem('cv-mode') === 'Bảng'
+          ? 'Bảng'
+          : 'Lưới ảnh',
+    ),
     [from, F] = useState(''),
     [until, U] = useState(''),
     [color, C] = useState(''),
@@ -43,13 +52,16 @@ export default function Wardrobe() {
     [condition, setCondition] = useState(''),
     [day, D] = useState(''),
     [page, P] = useState(1),
-    [modal, M] = useState(''),
+    [modal, M] = useState(
+      pathname === '/categories' ? 'categories' : new URLSearchParams(query).get('id') || '',
+    ),
     [editing, setEditing] = useState(false),
     [busy, lock] = useState(false),
     [focus, show] = useState(''),
     toast = useToast();
   function close() {
     if (!busy) {
+      if (pathname === '/categories') navigate('/products');
       M('');
       setEditing(false);
       show('');
@@ -71,18 +83,28 @@ export default function Wardrobe() {
     '/rentals/new?item=' + p._id + '&wear=' + day + '&start=' + from + '&due=' + until;
   const counts = (p: Product) => stock.get(group(p)) ?? 0;
   for (const p of r.data ?? []) if (status(p) === 'Sẵn sàng') stock.set(group(p), counts(p) + 1);
-  const rows = (r.data ?? []).filter(
-      (p) =>
-        (!photo || (photo === 'yes') === !!album(p).length) &&
-        matchesProduct(p, search, category, size) &&
-        (!color ||
-          matchesProduct({ ...p, code: '', name: '', category: '', size: '' }, color, '', '')) &&
-        (!min || p.price >= Number(min)) &&
-        (!max || p.price <= Number(max)) &&
-        (!condition || p.condition === condition) &&
-        (view === 'Lịch' ||
-          (!invalid && (!(from || until || day || only) || status(p) === 'Sẵn sàng'))),
-    ),
+  const rows = (r.data ?? [])
+      .filter(
+        (p) =>
+          (!photo || (photo === 'yes') === !!album(p).length) &&
+          matchesProduct(p, search, category, size) &&
+          (!color ||
+            matchesProduct({ ...p, code: '', name: '', category: '', size: '' }, color, '', '')) &&
+          (!min || p.price >= Number(min)) &&
+          (!max || p.price <= Number(max)) &&
+          (!condition || p.condition === condition) &&
+          (view === 'Lịch' ||
+            (!invalid && (!(from || until || day || only) || status(p) === 'Sẵn sàng'))),
+      )
+      .sort((a, b) =>
+        sort === 'Giá tăng'
+          ? a.price - b.price
+          : sort === 'Giá giảm'
+            ? b.price - a.price
+            : sort === 'Tên'
+              ? a.name.localeCompare(b.name, 'vi')
+              : Number(!!album(b).length) - Number(!!album(a).length),
+      ),
     currentPage = Math.min(page, Math.max(1, Math.ceil(rows.length / 20))),
     selected = r.data?.find((p) => p._id === modal);
   async function update(path: string, method: string, body?: unknown) {
@@ -97,10 +119,10 @@ export default function Wardrobe() {
   return (
     <>
       <PageTitle
-        title="Kho trang phục"
+        title={view === 'Lịch' ? 'Lịch thuê' : 'Kho trang phục'}
         description="Kiểm tra lịch trống, hình ảnh và tình trạng từng món."
       >
-        {edit && (
+        {edit && pathname !== '/calendar' && (
           <button
             className="primary"
             onClick={() => {
@@ -112,13 +134,14 @@ export default function Wardrobe() {
           </button>
         )}
       </PageTitle>
-      <div className="actions catalog-modes">
+      <div className="actions catalog-modes" hidden={pathname === '/calendar'}>
         {['Bảng', 'Lưới ảnh', 'Lịch'].map((v) => (
           <button
             key={v}
             className={view === v ? 'primary' : ''}
             onClick={() => {
               mode(v);
+              if (v !== 'Lịch') localStorage.setItem('cv-mode', v);
               P(1);
             }}
           >
@@ -130,7 +153,7 @@ export default function Wardrobe() {
         )}
       </div>
       {modal === 'categories' && <CategoryManager close={close} />}
-      <section className="panel form-grid">
+      <section className="panel form-grid cv-filters">
         <label>
           Tìm sản phẩm
           <input
@@ -157,8 +180,22 @@ export default function Wardrobe() {
             />
           </label>
         )}
+        <label>
+          Sắp xếp
+          <select
+            value={sort}
+            onChange={(e) => {
+              orderBy(e.target.value);
+              P(1);
+            }}
+          >
+            {['Ảnh trước', 'Giá tăng', 'Giá giảm', 'Tên'].map((x) => (
+              <option key={x}>{x}</option>
+            ))}
+          </select>
+        </label>
         <details className="catalog-filters">
-          <summary>Bộ lọc · Danh mục, size, màu, giá và lịch</summary>
+          <summary>Bộ lọc nâng cao</summary>
           <div className="form-grid">
             <label>
               Loại sản phẩm
@@ -253,7 +290,8 @@ export default function Wardrobe() {
             )}
           </div>
         </details>
-        {(category ||
+        {(search ||
+          category ||
           size ||
           condition ||
           color ||
@@ -266,6 +304,7 @@ export default function Wardrobe() {
           day) && (
           <button
             onClick={() => {
+              Q('');
               setCategory('');
               setSize('');
               setCondition('');
@@ -387,7 +426,7 @@ export default function Wardrobe() {
       </State>
       <Pagination page={currentPage} total={rows.length} setPage={P} />
       {modal === 'new' && edit && (
-        <Modal title="Thêm sản phẩm" close={close}>
+        <Modal className="cv-drawer" title="Thêm sản phẩm" close={close}>
           <ProductEditor
             key={auth.user?.activeBranch}
             lock={lock}
@@ -412,7 +451,7 @@ export default function Wardrobe() {
         </Modal>
       )}
       {selected && (
-        <Modal title={selected.code + ' · ' + selected.name} close={close}>
+        <Modal className="cv-drawer" title={selected.code + ' · ' + selected.name} close={close}>
           {editing && edit ? (
             <ProductEditor
               item={selected}

@@ -10,6 +10,8 @@ import './shared/styles/operations.css';
 import './shared/styles/pos.css';
 import './shared/styles/workforce.css';
 import './shared/styles/ui-system.css';
+import '@fontsource-variable/inter';
+import './shared/styles/premium.css';
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <BrowserRouter>
