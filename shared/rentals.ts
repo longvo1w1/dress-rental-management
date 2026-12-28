@@ -129,6 +129,9 @@ export type Rental = Omit<z.infer<typeof reservation>, 'id' | 'channel' | 'regio
   region: z.infer<typeof reservation>['region'] | 'UNKNOWN';
   _id: string;
   branchId: string;
+  pendingFees?: string[];
+  tracking?: Record<string, import('./pricing/settlement.js').Tracking>;
+  feePaid?: number;
   pricing?: import('./pricing/engine.js').Price & {
     token: string;
     confirmedAt: string;
@@ -172,7 +175,10 @@ export type Movement = {
   _id: string;
   branchId: string;
   order?: string;
-  kind: 'rent' | 'deposit' | 'refund' | 'income' | 'expense';
+  rentalId?: string;
+  actor?: string;
+  fees?: { item: string; kind: import('./pricing/settlement.js').FeeKind; amount: number }[];
+  kind: 'surcharge' | 'rent' | 'deposit' | 'refund' | 'income' | 'expense';
   amount: number;
   method: string;
   day: string;

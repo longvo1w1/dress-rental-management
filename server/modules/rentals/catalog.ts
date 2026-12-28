@@ -124,7 +124,10 @@ export function catalog(app: Express, db: Database, core: Core) {
         } else row.condition = z.enum(conditions).parse(req.body.condition);
         if (before !== row.condition) {
           ensure(
-            !(await orders.findOne({ branchId, items: _id, state: 'out' }, { session })),
+            !(await orders.findOne(
+              { branchId, items: _id, state: 'out', ['results.' + _id]: { $exists: false } },
+              { session },
+            )),
             'Sản phẩm đang cho thuê',
           );
           if (row.condition === 'Ngừng cho thuê')

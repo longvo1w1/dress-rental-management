@@ -21,17 +21,20 @@ export function rentalStore(db: Database) {
     orders,
     ledger,
     photos,
-    busy: (branchId: string, start: string, due: string, session?: ClientSession) =>
-      orders.distinct(
-        'items',
-        {
-          branchId,
-          state: { $in: ['reserved', 'out'] },
-          start: { $lte: due },
-          $or: [{ due: { $gte: start } }, { state: 'out', due: { $lt: today() } }],
-        },
-        { session },
-      ),
+    busy: async (branchId: string, start: string, due: string, session?: ClientSession) =>
+      (
+        await orders
+          .find(
+            {
+              branchId,
+              state: { $in: ['reserved', 'out'] },
+              $and: [{ $or: [{ start: { $lte: due } }, { state: 'out' }] }],
+              $or: [{ due: { $gte: start } }, { state: 'out', due: { $lt: today() } }],
+            },
+            { session, projection: { items: 1, results: 1 } },
+          )
+          .toArray()
+      ).flatMap((o) => o.items.filter((k) => !o.results?.[k])),
   };
 }
 export async function initializeRentals(db: Database) {
@@ -46,6 +49,8 @@ export async function initializeRentals(db: Database) {
   await products.updateMany({ modelId: { $exists: false } }, [{ $set: { modelId: '$_id' } }]);
   await products.createIndex({ branchId: 1, modelId: 1, size: 1, color: 1 });
   await orders.createIndex({ branchId: 1, items: 1, state: 1, start: 1, due: 1 });
+  // Multi-payment records use rentalId and unique request _id. Keep the legacy order/kind constraint intact.
+  await ledger.createIndex({ branchId: 1, rentalId: 1, day: 1 });
   await ledger.createIndex(
     { order: 1, kind: 1 },
     { unique: true, partialFilterExpression: { order: { $exists: true } } },
