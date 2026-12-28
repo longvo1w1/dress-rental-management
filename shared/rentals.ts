@@ -113,10 +113,13 @@ export function policy(p: Product, region: string) {
     identity: p.price < 300000 && region === 'LOCAL',
   };
 }
-export type Rental = Omit<z.infer<typeof reservation>, 'id'> & {
+export type Rental = Omit<z.infer<typeof reservation>, 'id' | 'channel' | 'region'> & {
+  channel: z.infer<typeof reservation>['channel'] | 'Chưa ghi';
+  region: z.infer<typeof reservation>['region'] | 'UNKNOWN';
   _id: string;
   branchId: string;
   customerId: string;
+  excel?: { key: string; batch: string; sheet: string; row: number; deposit: string; extra: string; paid: string };
   lines: Product[];
   work?: Work[];
   resolution?: string;

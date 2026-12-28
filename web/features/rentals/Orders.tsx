@@ -72,9 +72,12 @@ export function Summary({ o }: { o: Rental }) {
         {o.lines.map((p) => [p.code, p.name, p.size, p.color].filter(Boolean).join(' ')).join(', ')}
       </small>
       <p>
-        {o.region === 'LOCAL'
-          ? 'Giao'
-          : 'Gửi ' + { NORTH: 'miền Bắc', CENTRAL: 'miền Trung', SOUTH: 'miền Nam' }[o.region]}{' '}
+        {o.excel || o.region === 'UNKNOWN'
+          ? 'Lấy'
+          : o.region === 'LOCAL'
+            ? 'Giao'
+            : 'Gửi ' +
+              { NORTH: 'miền Bắc', CENTRAL: 'miền Trung', SOUTH: 'miền Nam' }[o.region]}{' '}
         {displayDate(o.start)} · Trả {displayDate(o.due)}
       </p>
       {!o.prepared && (
@@ -116,13 +119,16 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
   return (
     <Modal className="cv-drawer" title={state(o)} close={close}>
       <small>
-        #{o._id.slice(-8).toUpperCase()} · Mặc {displayDate(o.wear)}
+        #{o._id.slice(-8).toUpperCase()} ·{' '}
+        {o.excel
+          ? 'Excel · ' + o.excel.sheet + ' · dòng ' + o.excel.row
+          : 'Mặc ' + displayDate(o.wear)}
       </small>
       <p>
         {[
-          'Đã đặt',
+          o.excel ? 'Đã giao' : 'Đã đặt',
           o.work?.length ? 'Chuẩn bị' : '',
-          o.prepared ? 'Sẵn sàng giao' : '',
+          o.prepared && !o.excel ? 'Sẵn sàng giao' : '',
           o.deliveredAt ? 'Đã giao' : '',
           o.receivedAt ? 'Đã nhận trả' : '',
           o.results ? 'Đã kiểm tra' : '',
@@ -132,11 +138,25 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
           .join(' → ')}
       </p>
       <Summary o={o} />
-      <p>
-        {o.channel} · Mặc {displayDate(o.wear)} · Thuê đã thu {cash(o.amount)} · Cọc{' '}
-        {cash(o.deposit)}
-      </p>
-      {o.region !== 'LOCAL' && (
+      {o.excel ? (
+        <>
+          <p>
+            Tổng bill {cash(o.amount)} · Phí thuê theo file: {o.excel.paid || 'Chưa ghi'}
+          </p>
+          <p>
+            Cọc theo file: {o.excel.deposit}
+            {o.deposit > 0 && o.state !== 'closed' ? ' · Đang giữ ' + cash(o.deposit) : ''}
+          </p>
+          {o.excel.extra && <p>Phụ kiện: {o.excel.extra}</p>}
+          {o.alteration && <p>Chỉnh sửa: {o.alteration}</p>}
+        </>
+      ) : (
+        <p>
+          {o.channel} · Mặc {displayDate(o.wear)} · Thuê đã thu {cash(o.amount)} · Cọc{' '}
+          {cash(o.deposit)}
+        </p>
+      )}
+      {!o.excel && o.region !== 'LOCAL' && (
         <div>
           <p>Địa chỉ nhận hàng · {o.address || 'Chưa ghi địa chỉ'}</p>
           <p>Vận chuyển · {o.shippingNote || 'Chưa có thông tin'}</p>
@@ -430,7 +450,7 @@ export default function Orders() {
                     <small>#{o._id.slice(-8).toUpperCase()}</small>
                     <Summary o={o} />
                   </td>
-                  <td>{displayDate(o.wear)}</td>
+                  <td>{o.excel ? 'Chưa ghi' : displayDate(o.wear)}</td>
                   <td>{cash(o.amount)}</td>
                   <td>
                     <button onClick={() => M(o._id)}>{state(o)}</button>
