@@ -256,10 +256,22 @@ try {
       }
       await fill('alteration', 'Sửa eo');
       await fill('wash', 'Giặt lại');
+      const source = page.locator('select[name=channel]');
+      const address = page.locator('input[name=address]');
+      const confirmOrder = page.getByRole('button', {name:/Xác nhận đơn/});
+      await expect(address).toHaveCount(0);
+      await source.selectOption('Online');
+      await expect(address).toHaveAttribute('required','');
+      await address.fill('12 Đường QA');
+      await expect(confirmOrder).toBeDisabled();
+      await address.fill('   ');
       await page
         .getByLabel('Số điện thoại', { exact: true })
         .fill('0900' + String(Date.now()).slice(-6));
       await page.getByLabel('Tên khách', { exact: true }).fill('Khách thử nghiệm');
+      await expect(confirmOrder).toBeDisabled();
+      await address.fill('12 Đường QA');
+      await expect(confirmOrder).toBeEnabled();
       await width();
       const sidebar = page.locator('#club-navigation');
       if (size < 1200) {
@@ -275,6 +287,7 @@ try {
       await snap('create-order');
       await click('Đã thu 520.000đ · Xác nhận đơn');
       await expect(page.getByRole('dialog', { name: 'Cần chuẩn bị' })).toBeVisible();
+      await expect(page.locator('dialog')).toContainText('12 Đường QA');
       await snap('prepare');
       const checkCalendar = await context.newPage();
       await checkCalendar.setViewportSize(page.viewportSize());

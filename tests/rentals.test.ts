@@ -178,6 +178,7 @@ it('reserves once across two users, enforces inspection, image permissions and s
     fullName: 'Mẫu',
     phone: '0900000000',
     channel: 'Online',
+    address: 'Địa chỉ QA',
     method: 'CASH',
     region: 'LOCAL',
     wear: day,
@@ -185,13 +186,16 @@ it('reserves once across two users, enforces inspection, image permissions and s
     start: day,
   });
   const lowOrder = await confirm(order([low, bag]));
+  for (const missing of [{ phone: undefined }, { phone: '  ' }, { address: undefined }, { address: '  ' }]) {
+    await post('rentals', { ...lowOrder, ...missing }).expect(400);
+  }
   const race = await Promise.all([
     post('rentals', lowOrder),
     post('rentals', { ...lowOrder, id: randomUUID() }, b),
   ]);
   expect(race.map((x) => x.status).sort()).toEqual([200, 409]);
   const o = race.find((x) => x.status === 200)!.body;
-  expect(o).toMatchObject({ amount: 280000, identity: true, deposit: 0 });
+  expect(o).toMatchObject({ address: 'Địa chỉ QA', amount: 280000, identity: true, deposit: 0 });
   const hand = { results: { [low]: 'OK', [bag]: 'OK' } },
     path = 'rentals/' + o._id + '/';
   await post(path + 'prepare', { task: o.work[0].id, start: true }).expect(200);
@@ -333,6 +337,9 @@ it('reserves once across two users, enforces inspection, image permissions and s
     }),
   ).expect(200);
   expect(shipment.body).toMatchObject({ start: day, deposit: 1500000 });
+  await post('rentals/' + shipment.body._id + '/handover', {
+    method: 'TRANSFER', address: '   ', results: { [shipment.body.items[0]]: 'OK' },
+  }).expect(409);
   const sent = await post('rentals/' + shipment.body._id + '/handover', {
     method: 'TRANSFER',
     results: { [shipment.body.items[0]]: 'OK' },
@@ -455,6 +462,7 @@ it('creates independent variants, protects the full interval and blocks unresolv
     phone: '0900000000',
     fullName: 'Khách QA',
     channel: 'Online',
+    address: 'Địa chỉ QA',
     region: 'LOCAL',
     method: 'CASH',
     total: 430000,
@@ -586,6 +594,7 @@ it('requires a matching customer ID when two customers share a phone', async () 
     phone,
     fullName: 'B',
     channel: 'Online',
+    address: 'Địa chỉ QA',
     method: 'CASH',
     region: 'LOCAL',
     wear: day,
@@ -641,6 +650,7 @@ it('TC27–33,37 revalidates prices, serializes coupon use, charges per actual r
     phone: '0900000113',
     method: 'CASH',
     channel: 'Online',
+    address: 'Địa chỉ QA',
     paid: true,
   };
   const offer = async (input: object) => (await post('pricing/quote', input).expect(200)).body;
@@ -776,6 +786,7 @@ it('uses approved per-order collateral for three dresses and preserves legacy an
     phone: '0900003789',
     method: 'CASH',
     channel: 'Online',
+    address: 'Địa chỉ QA',
     paid: true,
     total: 945000,
   };

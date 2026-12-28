@@ -1,5 +1,6 @@
 import { CalendarDays, Search, ChevronDown } from 'lucide-react';
 import './new-order.css';
+import { customerPhone } from '../../../shared/business';
 import { MoneyInput } from '../../shared/ui/MoneyInput';
 import { duration } from '../../../shared/pricing/duration';
 import type { Config } from '../../../shared/pricing/config';
@@ -54,7 +55,11 @@ export default function NewOrder() {
     [items, I] = useState<string[]>(params.getAll('item')),
     [name, N] = useState(''),
     [customerId, selectCustomer] = useState(''),
+    [channel, setChannel] = useState('Tại cửa hàng'),
+    [address, setAddress] = useState(''),
     [phone, F] = useState(params.get('phone') ?? '');
+  const online = channel === 'Online';
+  const phoneValid = !!customerPhone.safeParse(phone).data;
   const [received, setReceived] = useState(''),
     [shipping, setShipping] = useState('');
   const lead = useResource<Config['lead']>(
@@ -145,6 +150,7 @@ export default function NewOrder() {
       <section className="panel cv-checkout">
         <Form
           disabled={
+            (online && (!phoneValid || !address.trim())) ||
             matches.loading ||
             (options.length > 1 && !known) ||
             !rule ||
@@ -303,7 +309,6 @@ export default function NewOrder() {
             </div>
             {region !== 'LOCAL' && (
               <div className="form-grid">
-                <Field name="address" label="Địa chỉ nhận hàng" />
                 <Field name="carrier" label="Đơn vị vận chuyển" />
                 <Field name="trackingCode" label="Mã vận đơn" />
                 <label>
@@ -528,11 +533,32 @@ export default function NewOrder() {
               </label>
               <label>
                 Nguồn
-                <select name="channel">
+                <select name="channel" value={channel} onChange={(e) => setChannel(e.target.value)}>
                   <option>Tại cửa hàng</option>
                   <option>Online</option>
                 </select>
               </label>
+              {(online || region !== 'LOCAL') && (
+                <label>
+                  Địa chỉ nhận hàng
+                  <input
+                    name="address"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    maxLength={1000}
+                    required={online}
+                    autoComplete="street-address"
+                    placeholder="Số nhà, đường, phường/xã, tỉnh/thành"
+                  />
+                </label>
+              )}
+              {online && (!phoneValid || !address.trim()) && (
+                <small role="status">
+                  {!phoneValid && phone.trim()
+                    ? 'Số điện thoại không hợp lệ.'
+                    : 'Đơn online cần số điện thoại và địa chỉ nhận hàng.'}
+                </small>
+              )}
               <Field name="alteration" label="Yêu cầu chỉnh sửa" />
               <Field name="wash" label="Giặt lại" />
               <Payment />

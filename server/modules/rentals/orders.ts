@@ -15,6 +15,7 @@ import {
   method,
   note,
   reservation,
+  createReservation,
   today,
   type Rental,
 } from '../../../shared/rentals.js';
@@ -57,7 +58,7 @@ export function registerOrders(app: Express, db: Database, core: Core) {
   app.post('/api/rentals', async (req, res) =>
     res.json(
       await change(req, 'rentals.create', 'RESERVE', async (session, branchId, auth) => {
-        const { id, ...a } = reservation.parse(req.body);
+        const { id, ...a } = createReservation.parse(req.body);
         const lines = await products
           .find({ branchId, _id: { $in: a.items }, condition: 'Sẵn sàng' }, { session })
           .toArray();
@@ -323,7 +324,10 @@ if (req.body.address !== undefined) o.address = note.parse(req.body.address);
                   if (req.body.shippingNote !== undefined)
                     o.shippingNote = note.parse(req.body.shippingNote);
 const policy=o.pricing?.policy
-ensure(!policy?.addressRequired||o.address,'Nhập địa chỉ nhận')
+                  ensure(
+                    (o.channel !== 'Online' && !policy?.addressRequired) || o.address,
+                    'Nhập địa chỉ nhận',
+                  );
 ensure(!policy?.carrierRequired||o.carrier,'Nhập đơn vị vận chuyển')
 ensure(!policy?.trackingRequired||o.trackingCode,'Nhập mã vận đơn')
                 }

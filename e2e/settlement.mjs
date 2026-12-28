@@ -67,6 +67,7 @@ try {
       phone: '0901234001',
       fullName: 'Khách QA',
       channel: 'Online',
+      address: 'Địa chỉ QA',
     };
     const q = await post('pricing/quote', input);
     const order = await post('rentals', {

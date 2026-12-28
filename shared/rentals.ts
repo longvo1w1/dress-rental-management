@@ -92,6 +92,10 @@ export const reservation = z.object({
   wash: note,
   method,
 });
+export const createReservation = reservation.refine((order) => order.channel !== 'Online' || !!order.address, {
+  path: ['address'],
+  message: 'Đơn online cần địa chỉ nhận hàng',
+});
 export function isGarment(p: Product) {
   return p.main ?? garments.some((category) => category === p.category);
 }

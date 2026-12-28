@@ -260,16 +260,17 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
           </small>
         )}
       </section>
+      {!o.excel && (o.channel === 'Online' || o.region !== 'LOCAL') && (
+        <p>Địa chỉ nhận hàng · {o.address || 'Chưa ghi địa chỉ'}</p>
+      )}
       {!o.excel && o.region !== 'LOCAL' && (
         <div>
-          <p>Địa chỉ nhận hàng · {o.address || 'Chưa ghi địa chỉ'}</p>
           <p>
             Vận chuyển ·{' '}
             {[
               o.carrier,
               o.trackingCode,
               o.shippingFee != null ? cash(o.shippingFee) : '',
-              o.address,
               o.shippingNote,
             ]
               .filter(Boolean)
@@ -418,7 +419,12 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
             <>
               <label>
                 Địa chỉ nhận hàng
-                <input name="address" defaultValue={o.address} maxLength={1000} />
+                <input
+                  name="address"
+                  required={o.channel === 'Online'}
+                  defaultValue={o.address}
+                  maxLength={1000}
+                />
               </label>
               <label>
                 Đơn vị vận chuyển
