@@ -38,10 +38,24 @@ export default function Ledger() {
     r = useLedger(),
     [id, M] = useState(''),
     [page, P] = useState(1);
+  const deposits = location.pathname === '/deposits',
+    params = new URLSearchParams(location.search);
+  const [from, F] = useState(params.get('day') || ''),
+    [to, T] = useState(from),
+    [kind, K] = useState(params.get('kind') || '');
+  const rows = (r.data ?? []).filter(
+    (x) =>
+      (!deposits || ['deposit', 'refund'].includes(x.kind)) &&
+      (!from || x.day >= from) &&
+      (!to || x.day <= to) &&
+      (!kind || kind === x.kind),
+  );
+  const pageNo = Math.min(page, Math.max(1, Math.ceil(rows.length / 20)));
+  const summary = totals(rows);
   return (
     <>
       <PageTitle
-        title="Thu và chi"
+        title={deposits ? 'Tiền cọc' : 'Thu và chi'}
         description="Tiền thuê, thu khác và tiền cọc được theo dõi riêng."
       >
         {(auth.hasPermission('finance.create_expense') ||
@@ -51,7 +65,53 @@ export default function Ledger() {
           </button>
         )}
       </PageTitle>
-      <State {...r} retry={r.reload} empty={!r.data?.length}>
+      <div className="panel actions">
+        <label>
+          Từ ngày
+          <input type="date" value={from} onChange={(e) => F(e.target.value)} />
+        </label>
+        <label>
+          Đến ngày
+          <input type="date" min={from} value={to} onChange={(e) => T(e.target.value)} />
+        </label>
+        <label>
+          Loại
+          <select value={kind} onChange={(e) => K(e.target.value)}>
+            <option value="">Tất cả</option>
+            {!deposits && <option value="rent">Tiền thuê</option>}
+            <option value="deposit">Thu cọc</option>
+            <option value="refund">Hoàn cọc</option>
+          </select>
+        </label>
+        <button
+          disabled={!rows.length}
+          onClick={() => {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(
+              new Blob(
+                [
+                  '\ufeffNgày,Loại,Mã đơn,Phương thức,Số tiền\n' +
+                    rows
+                      .map((x) => [x.day, x.kind, x.order ?? '', x.method, x.amount].join(','))
+                      .join('\n'),
+                ],
+                { type: 'text/csv' },
+              ),
+            );
+            a.download = 'chouvie.csv';
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+          }}
+        >
+          Xuất CSV
+        </button>
+      </div>
+      <p>
+        {!deposits && 'Tiền thuê ' + cash(summary.rent) + ' · '}Thu cọc{' '}
+        {cash(summary.held + summary.refund)} · Đã hoàn {cash(summary.refund)} · Đang giữ toàn kỳ{' '}
+        {cash(totals(r.data ?? []).held)}
+      </p>
+      <State {...r} retry={r.reload} empty={!rows.length}>
         <div className="table-wrap">
           <table>
             <thead>
@@ -63,7 +123,7 @@ export default function Ledger() {
               </tr>
             </thead>
             <tbody>
-              {r.data?.slice((page - 1) * 20, page * 20).map((x) => (
+              {rows.slice((pageNo - 1) * 20, pageNo * 20).map((x) => (
                 <tr key={x._id}>
                   <td>{displayDate(x.day)}</td>
                   <td>
@@ -76,7 +136,7 @@ export default function Ledger() {
                         expense: 'Chi',
                       }[x.kind]
                     }{' '}
-                    {x.note}
+                    {x.note} {x.order && '#' + x.order.slice(-8).toUpperCase()}
                   </td>
                   <td>{x.method === 'CASH' ? 'Tiền mặt' : 'Chuyển khoản'}</td>
                   <td>{cash(x.amount)}</td>
@@ -86,7 +146,7 @@ export default function Ledger() {
           </table>
         </div>
       </State>
-      <Pagination page={page} total={r.data?.length ?? 0} setPage={P} />
+      <Pagination page={pageNo} total={rows.length} setPage={P} />
       {id && (
         <Modal title="Ghi thu chi" close={() => M('')}>
           <Form

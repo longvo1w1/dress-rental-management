@@ -30,7 +30,7 @@ export function ProductEditor({
     const all = urls.current;
     return () => all.forEach((url) => URL.revokeObjectURL(url));
   }, []);
-  function choose(input: HTMLInputElement) {
+  function choose(input: HTMLInputElement | DataTransfer) {
     const next = Array.from(input.files ?? []).map((file) => {
       const url = URL.createObjectURL(file);
       urls.current.add(url);
@@ -38,7 +38,7 @@ export function ProductEditor({
     });
     if (!item && !files.length && next.length) setCover(next[0].url);
     setFiles([...files, ...next]);
-    input.value = '';
+    if ('value' in input) input.value = '';
   }
   async function save(d: FormData, only?: string) {
     lock(true);
@@ -106,6 +106,94 @@ export function ProductEditor({
       submit={saved ? 'Thử lại ảnh chưa lưu' : item ? 'Lưu thay đổi' : 'Lưu sản phẩm'}
       onSave={save}
     >
+      <div
+        className="cv-drop"
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault();
+          if (!saved) choose(e.dataTransfer);
+        }}
+      >
+        <h3>Hình ảnh · Kéo thả hoặc chọn tệp</h3>{' '}
+        <label>
+          Chọn ảnh sản phẩm
+          <input
+            type="file"
+            multiple
+            accept="image/jpeg,image/png,image/webp"
+            onChange={(e) => choose(e.currentTarget)}
+          />
+        </label>
+        <label>
+          Chụp ảnh
+          <input
+            type="file"
+            capture="environment"
+            accept="image/*"
+            onChange={(e) => choose(e.currentTarget)}
+          />
+        </label>
+        <small>JPG, PNG, WebP · Tối đa 8 MB mỗi ảnh</small>
+        {files.map((f, i) => (
+          <div className="actions wardrobe-preview" key={f.url}>
+            <img
+              src={f.url}
+              alt={f.file.name}
+              width="80"
+              height="96"
+              style={{ objectFit: 'contain' }}
+            />
+            <button type="button" aria-pressed={cover === f.url} onClick={() => setCover(f.url)}>
+              {cover === f.url ? 'Ảnh đại diện' : 'Chọn làm đại diện'}
+            </button>
+            {!saved && i > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  const next = files.slice();
+                  next.splice(i, 1);
+                  next.splice(i - 1, 0, f);
+                  setFiles(next);
+                }}
+              >
+                Di chuyển lên
+              </button>
+            )}
+            {f.id ? (
+              <small>Đã lưu</small>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  const rest = files.filter((x) => x !== f);
+                  setFiles(rest);
+                  if (cover === f.url) setCover(rest[0]?.url ?? '');
+                  URL.revokeObjectURL(f.url);
+                  urls.current.delete(f.url);
+                }}
+              >
+                Bỏ ảnh
+              </button>
+            )}
+            {f.error && (
+              <button
+                disabled={!!progress}
+                type="button"
+                onClick={() => void save(new FormData(), f.url).catch(() => setProgress(''))}
+              >
+                Thử lại ảnh này
+              </button>
+            )}
+            {f.error && (
+              <span role="alert">
+                {f.file.name} · {f.error}
+              </span>
+            )}
+          </div>
+        ))}
+        {progress && <p role="status">{progress}</p>}
+      </div>
+      <h3>Thông tin sản phẩm</h3>{' '}
       <fieldset disabled={saved}>
         <div className="form-grid">
           <Field
@@ -125,6 +213,7 @@ export function ProductEditor({
           </label>
           <Field value={item?.size} name="size" label="Size" />
           <Field value={item?.color} name="color" label="Màu" />
+          <h3 style={{ gridColumn: '1/-1' }}>Giá và tồn kho</h3>
           <Money value={item?.price} name="price" label="Giá thuê (đ)" required />
           <Money value={item?.value} name="value" label="Giá trị cọc tỉnh (đ)" required />
           <label>
@@ -178,70 +267,6 @@ export function ProductEditor({
           </div>
         </details>
       </fieldset>
-      <label>
-        Chọn ảnh sản phẩm
-        <input
-          type="file"
-          multiple
-          accept="image/jpeg,image/png,image/webp"
-          onChange={(e) => choose(e.currentTarget)}
-        />
-      </label>
-      <label>
-        Chụp ảnh
-        <input
-          type="file"
-          capture="environment"
-          accept="image/*"
-          onChange={(e) => choose(e.currentTarget)}
-        />
-      </label>
-      <small>JPG, PNG, WebP · Tối đa 8 MB mỗi ảnh</small>
-      {files.map((f) => (
-        <div className="actions wardrobe-preview" key={f.url}>
-          <img
-            src={f.url}
-            alt={f.file.name}
-            width="80"
-            height="96"
-            style={{ objectFit: 'contain' }}
-          />
-          <button type="button" aria-pressed={cover === f.url} onClick={() => setCover(f.url)}>
-            {cover === f.url ? 'Ảnh đại diện' : 'Chọn làm đại diện'}
-          </button>
-          {f.id ? (
-            <small>Đã lưu</small>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                const rest = files.filter((x) => x !== f);
-                setFiles(rest);
-                if (cover === f.url) setCover(rest[0]?.url ?? '');
-                URL.revokeObjectURL(f.url);
-                urls.current.delete(f.url);
-              }}
-            >
-              Bỏ ảnh
-            </button>
-          )}
-          {f.error && (
-            <button
-              disabled={!!progress}
-              type="button"
-              onClick={() => void save(new FormData(), f.url).catch(() => setProgress(''))}
-            >
-              Thử lại ảnh này
-            </button>
-          )}
-          {f.error && (
-            <span role="alert">
-              {f.file.name} · {f.error}
-            </span>
-          )}
-        </div>
-      ))}
-      {progress && <p role="status">{progress}</p>}
     </Form>
   );
 }
