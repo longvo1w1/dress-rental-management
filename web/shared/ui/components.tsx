@@ -63,12 +63,14 @@ export function State({
   );
 }
 export function Modal({
+  heading,
   title,
   children,
   close,
   className = '',
   embedded = false,
 }: {
+  heading?: ReactNode;
   title: string;
   children: ReactNode;
   close: () => void;
@@ -106,7 +108,7 @@ export function Modal({
       onKeyDown={(event) => event.stopPropagation()}
     >
       <div className="modal-head">
-        <h2>{title}</h2>
+        <h2>{heading ?? title}</h2>
         <button type="button" className="icon-button" aria-label="Đóng" onClick={close}>
           <X size={18} aria-hidden />
         </button>

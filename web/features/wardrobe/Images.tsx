@@ -1,3 +1,4 @@
+import { Camera, ImagePlus } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '../../infrastructure/api';
 export function Upload({
@@ -15,9 +16,13 @@ export function Upload({
     [progress, status] = useState(''),
     [busy, wait] = useState(false);
   return (
-    <label>
-      {label}
+    <label className="image-picker">
+      <span>
+        {kind === 'damage' ? <Camera size={18} aria-hidden /> : <ImagePlus size={18} aria-hidden />}
+        {label}
+      </span>
       <input
+        aria-label={label}
         disabled={busy}
         type="file"
         accept="image/jpeg,image/png,image/webp"

@@ -120,67 +120,10 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
     inspect: 'Hoàn tất kiểm tra',
     refund: 'Xác nhận hoàn cọc',
   };
-  return (
-    <Modal className="cv-drawer booking-detail" title={state(o)} close={close}>
-      <small>
-        #{o._id.slice(-8).toUpperCase()} ·{' '}
-        {o.excel
-          ? 'Excel · ' + o.excel.sheet + ' · dòng ' + o.excel.row
-          : 'Mặc ' + displayDate(o.wear)}
-      </small>
-      <p>
-        {[
-          o.excel ? (o.excel.originalStatus ?? 'Đã giao') : 'Đã đặt',
-          o.work?.length ? 'Chuẩn bị' : '',
-          o.prepared && !o.excel ? 'Sẵn sàng giao' : '',
-          o.deliveredAt ? 'Đã giao' : '',
-          o.receivedAt ? 'Đã nhận trả' : '',
-          o.results ? 'Đã kiểm tra' : '',
-          o.state === 'closed' && !pendingDamage(o) ? 'Hoàn tất' : '',
-        ]
-          .filter(Boolean)
-          .join(' → ')}
-      </p>
-      <section className="booking-summary">
-        <Summary o={o} />
-      </section>
-      {o.excel ? (
-        <>
-          <p>
-            Tổng bill {o.excel.missingTotal ? o.excel.rawTotal || 'Chưa ghi' : cash(o.amount)} · Phí
-            thuê theo file: {o.excel.paid || 'Chưa ghi'}
-          </p>
-          <p>
-            Cọc theo file: {o.excel.deposit || 'Chưa ghi'}
-            {o.deposit > 0 && o.state !== 'closed' ? ' · Đang giữ ' + cash(o.deposit) : ''}
-          </p>
-          {o.excel.review?.length ? (
-            <p>
-              <strong>Cần kiểm tra</strong> · {o.excel.review.join(' · ')}
-            </p>
-          ) : null}
-          {o.excel.originalDates && (
-            <p>Ngày gốc trong file · {o.excel.originalDates.join(' – ')}</p>
-          )}
-          {o.excel.main && <p>Mã trong file · {o.excel.main}</p>}
-          {o.excel.extra && <p>Phụ kiện: {o.excel.extra}</p>}
-          {o.alteration && <p>Chỉnh sửa: {o.alteration}</p>}
-        </>
-      ) : (
-        <p>
-          {o.channel} · Mặc {displayDate(o.wear)} · Thuê đã thu {cash(o.amount)} · Cọc{' '}
-          {cash(o.deposit)}
-        </p>
-      )}
-      {!o.excel && o.region !== 'LOCAL' && (
-        <div>
-          <p>Địa chỉ nhận hàng · {o.address || 'Chưa ghi địa chỉ'}</p>
-          <p>Vận chuyển · {o.shippingNote || 'Chưa có thông tin'}</p>
-        </div>
-      )}
-      <p>
-        {o.handover} {o.inspection}
-      </p>
+  const checking = action === 'inspect' && can('rentals.inspect');
+  const handing = action === 'handover' && can('rentals.handover');
+  const uploads = (
+    <div className="order-uploads">
       {reserved &&
         o.identity &&
         can('rentals.handover') &&
@@ -206,6 +149,102 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
           reload={photos.reload}
         />
       )}
+      <small>JPG, PNG, WebP · Tối đa 8 MB mỗi ảnh</small>
+    </div>
+  );
+  return (
+    <Modal
+      className="cv-drawer booking-detail"
+      title={state(o)}
+      close={close}
+      heading={
+        <span className="order-heading">
+          Đơn #{o._id.slice(-8).toUpperCase()}
+          <span className={state(o) === 'Quá hạn' ? 'late' : ''}>{state(o)}</span>
+        </span>
+      }
+    >
+      <section className="order-overview">
+        <div className="order-contact">
+          <strong>{o.fullName || 'Chưa có tên khách'}</strong>
+          {o.phone && <a href={'tel:' + o.phone}>{o.phone}</a>}
+        </div>
+        <div className="order-dates">
+          <CalendarDays size={16} aria-hidden />
+          <span>
+            {o.excel || o.region === 'UNKNOWN'
+              ? 'Lấy'
+              : o.region === 'LOCAL'
+                ? 'Giao'
+                : 'Gửi ' +
+                  { NORTH: 'miền Bắc', CENTRAL: 'miền Trung', SOUTH: 'miền Nam' }[o.region]}{' '}
+            {displayDate(o.start) || 'Chưa rõ'}
+          </span>
+          {!o.excel && <span>Mặc {displayDate(o.wear)}</span>}
+          <span>Hẹn trả {displayDate(o.due) || 'Chưa rõ'}</span>
+        </div>
+        <div className="order-money">
+          <div>
+            {o.excel ? 'Tổng đơn' : 'Tiền thuê đã thu'}
+            <strong>
+              {o.excel?.missingTotal ? o.excel.rawTotal || 'Chưa ghi' : cash(o.amount)}
+            </strong>
+          </div>
+          <div>
+            {out && o.deposit > 0 ? 'Cọc đang giữ' : 'Tiền cọc'}
+            <strong>
+              {o.excel && !o.deposit ? o.excel.deposit || 'Chưa ghi' : cash(o.deposit)}
+            </strong>
+          </div>
+        </div>
+        {o.excel?.review?.length ? (
+          <p role="alert">Cần kiểm tra · {o.excel.review.join(' · ')}</p>
+        ) : null}
+        {o.excel && !o.lines.length && (
+          <p>{[o.excel.main, o.excel.extra].filter(Boolean).join(' · ')}</p>
+        )}
+        {o.alteration && <p>Chỉnh sửa: {o.alteration}</p>}
+        {o.wash && <p>Giặt: {o.wash}</p>}
+        {o.excel ? (
+          <details>
+            <summary>
+              Excel · {o.excel.sheet} · dòng {o.excel.row}
+            </summary>
+            <p>
+              {o.excel.originalStatus ?? 'Đã giao'} · Phí thuê: {o.excel.paid || 'Chưa ghi'} · Cọc:{' '}
+              {o.excel.deposit || 'Chưa ghi'}
+            </p>
+            {o.excel.originalDates && <p>Ngày gốc · {o.excel.originalDates.join(' – ')}</p>}
+            {o.excel.main && <p>Mã trong file · {o.excel.main}</p>}
+            {o.excel.extra && <p>Phụ kiện: {o.excel.extra}</p>}
+          </details>
+        ) : (
+          <small>
+            {o.channel} ·{' '}
+            {[
+              'Đã đặt',
+              o.work?.length && 'Chuẩn bị',
+              o.prepared && 'Sẵn sàng giao',
+              o.deliveredAt && 'Đã giao',
+              o.receivedAt && 'Đã nhận trả',
+              o.results && 'Đã kiểm tra',
+              o.state === 'closed' && !pendingDamage(o) && 'Hoàn tất',
+            ]
+              .filter(Boolean)
+              .join(' → ')}
+          </small>
+        )}
+      </section>
+      {!o.excel && o.region !== 'LOCAL' && (
+        <div>
+          <p>Địa chỉ nhận hàng · {o.address || 'Chưa ghi địa chỉ'}</p>
+          <p>Vận chuyển · {o.shippingNote || 'Chưa có thông tin'}</p>
+        </div>
+      )}
+      <p>
+        {o.handover} {o.inspection}
+      </p>
+      {reserved && !handing && can('rentals.handover') && uploads}
       {photos.data?.map((p) => (
         <div className="actions" key={p._id}>
           {
@@ -326,15 +365,20 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
           )}
           {(action === 'handover' || out) && (
             <>
+              <h3 className="check-heading">
+                {out ? 'Kiểm tra khi nhận trả' : 'Xác nhận giao hàng'}{' '}
+                <small>{o.lines.length} món</small>
+              </h3>
               {o.lines.map((p) => (
                 <label key={p._id} className="inspection-piece">
                   <Thumbnail id={p.images[0]} />
                   <span>
-                    {p.code} · {p.name} {p.size} {p.color}
+                    <strong>{p.name}</strong>
+                    <small>{[p.code, p.size, p.color].filter(Boolean).join(' · ')}</small>
                   </span>
                   {out ? (
                     <select name={p._id} required defaultValue="">
-                      <option value="">Kiểm tra</option>
+                      <option value="">Chọn tình trạng</option>
                       {conditions.map((k) => (
                         <option key={k} value={k}>
                           {k === 'Sẵn sàng' ? 'Đầy đủ' : k}
@@ -346,7 +390,17 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
                   )}
                 </label>
               ))}
-              <Field name="note" label="Ghi chú" />
+              {(checking || handing) && uploads}
+              <label className="order-note">
+                Ghi chú
+                <textarea
+                  rows={2}
+                  name="note"
+                  placeholder={
+                    out ? 'Ghi nhận tình trạng hoặc món còn thiếu…' : 'Ghi chú giao hàng…'
+                  }
+                />
+              </label>
             </>
           )}
           {(action === 'refund' || (action === 'handover' && !!o.deposit)) && <Payment />}
@@ -354,7 +408,7 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
       ) : (
         o.lines.map((p) => (
           <p key={p._id}>
-            {p.name} {o.results?.[p._id]}
+            {[p.code, p.name, p.size, p.color, o.results?.[p._id]].filter(Boolean).join(' · ')}
           </p>
         ))
       )}
