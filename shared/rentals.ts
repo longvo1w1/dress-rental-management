@@ -129,6 +129,11 @@ export type Rental = Omit<z.infer<typeof reservation>, 'id' | 'channel' | 'regio
   region: z.infer<typeof reservation>['region'] | 'UNKNOWN';
   _id: string;
   branchId: string;
+  pricing?: import('./pricing/engine.js').Price & {
+    token: string;
+    confirmedAt: string;
+    confirmedBy: string;
+  };
   customerId: string;
   excel?: {
     key: string;

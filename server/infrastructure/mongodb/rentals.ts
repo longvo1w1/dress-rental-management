@@ -50,6 +50,7 @@ export async function initializeRentals(db: Database) {
     { order: 1, kind: 1 },
     { unique: true, partialFilterExpression: { order: { $exists: true } } },
   );
+  await db.db.collection('rentalCoupons').createIndex({ branchId: 1, code: 1 }, { unique: true });
   await photos.createIndex(
     { subject: 1, kind: 1 },
     { unique: true, partialFilterExpression: { kind: { $in: ['front', 'back'] } } },

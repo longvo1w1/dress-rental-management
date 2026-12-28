@@ -1,3 +1,4 @@
+import { registerPricing } from '../pricing/service.js';
 import type { Express } from 'express';
 import type { Database } from '../../db.js';
 import type { Core } from '../../shared/core-contract.js';
@@ -30,6 +31,7 @@ function workFor(o: Pick<Rental, 'lines' | 'wash' | 'alteration'>) {
   );
 }
 export function registerOrders(app: Express, db: Database, core: Core) {
+  registerPricing(app, db, core);
   const { orders, products, photos, ledger, change, branch, busy } = storeFor(db, core);
   app.get('/api/rentals', core.guard('rentals.view'), async (req, res) => {
     const branchId = await branch(req);
