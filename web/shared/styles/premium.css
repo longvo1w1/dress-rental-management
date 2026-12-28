@@ -66,60 +66,6 @@ body,
 #root .wordmark i {
   color: #c49b63;
 }
-.cv-login {
-  display: grid;
-  grid-template-columns: 1.1fr 1fr;
-  min-height: 100dvh;
-  background: white;
-  align-items: center;
-}
-.cv-login > img {
-  width: 100%;
-  height: 100dvh;
-  object-fit: cover;
-}
-.cv-login > section {
-  width: min(380px, 88%);
-  margin: auto;
-  padding-block: 24px;
-}
-#root .cv-login .wordmark {
-  padding: 0;
-  margin-bottom: 48px;
-  font-size: 44px;
-}
-.cv-login h1 {
-  font-size: 25px;
-  margin: 0;
-}
-.cv-login p,
-.cv-login small {
-  color: #596174;
-  display: block;
-  margin: 8px 0 28px;
-}
-.cv-login fieldset {
-  position: relative;
-  display: grid;
-  gap: 20px;
-}
-.cv-login input,
-.cv-login .primary {
-  width: 100%;
-  min-height: 46px;
-}
-.cv-login input[name='password'] {
-  padding-right: 44px;
-}
-#root .cv-eye {
-  position: absolute;
-  bottom: 3px;
-  right: 4px;
-  border: 0;
-  background: white;
-  min-height: 38px;
-  color: var(--cv);
-}
 #root #club-navigation .wordmark {
   color: #fffaf0;
 }
@@ -371,6 +317,10 @@ body,
   font-size: 14px;
 }
 #root .catalog-grid article .button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
   margin-top: auto;
   align-self: stretch;
   text-align: center;
@@ -393,6 +343,7 @@ body,
   min-height: 0;
 }
 #root .cv-filters {
+  padding: 14px;
   display: grid;
   grid-template-columns: 2fr 1fr 1fr 2fr;
   align-items: end;
@@ -423,6 +374,7 @@ body,
   max-width: 100%;
   border-radius: 16px 0 0 16px;
   padding: 24px;
+  scroll-padding-block: 72px 88px;
 }
 #root .cv-drawer .form-footer,
 #root .cv-checkout .form-footer {
@@ -433,6 +385,40 @@ body,
   padding: 12px 0;
   border-top: 1px solid var(--line);
 }
+#root .cv-drawer fieldset > fieldset,
+#root .cv-checkout form > fieldset {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+#root .cv-drawer fieldset > fieldset > button {
+  justify-self: start;
+  min-height: 44px;
+}
+.cv-drawer > small,
+.cv-drawer > strong {
+  display: block;
+  margin: 8px 0;
+}
+.cv-drawer > details {
+  margin-block: 12px;
+}
+.cv-drawer > label {
+  margin: 12px 0;
+}
+#root .cv-drop input[type='file'] {
+  padding: 7px;
+  min-width: 0;
+}
+#root .cv-drop input::file-selector-button {
+  height: 28px;
+  border: 0;
+  border-radius: 5px;
+  color: var(--cv);
+  background: #f3e8d6;
+  font: inherit;
+  cursor: pointer;
+}
 #root .cv-drop {
   border: 1px dashed #b8a58a;
   background: #fbf9f5;
@@ -440,7 +426,7 @@ body,
   padding: 16px;
   display: grid;
   gap: 12px;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .cv-drop > *:not(label),
 .cv-cart .form-grid > * {
@@ -453,6 +439,16 @@ body,
   max-height: 54vh;
   overflow: auto;
 }
+#root .cv-items label input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--cv);
+}
+#root .cv-items label img {
+  align-self: center;
+}
 #root .cv-items label {
   display: flex;
   flex-direction: column;
@@ -463,7 +459,8 @@ body,
   font-size: 12px;
 }
 #root .cv-items label:has(:checked) {
-  border: 2px solid var(--cv);
+  border-color: var(--cv);
+  box-shadow: inset 0 0 0 1px var(--cv);
   background: #edf5ef;
 }
 .cv-cart {
@@ -472,7 +469,7 @@ body,
   border-radius: 12px;
 }
 @media (min-width: 1024px) {
-  #root .cv-checkout fieldset:has(.cv-cart) {
+  #root .cv-checkout form > fieldset:has(.cv-cart) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 320px;
     align-items: start;
@@ -502,10 +499,6 @@ body,
   }
 }
 @media (max-width: 767px) {
-  .cv-login {
-    grid-template-columns: 1fr;
-  }
-  .cv-login > img,
   #root .cv-timeline {
     display: none;
   }
@@ -582,11 +575,14 @@ body,
     font-size: 12px;
   }
   #root .cv-checkout .form-footer {
-    bottom: 58px;
+    position: static;
   }
   #root dialog.cv-drawer {
     border-radius: 0;
     padding: 14px;
+  }
+  #root .cv-row > a {
+    flex-basis: 65%;
   }
   #root .cv-drop {
     grid-template-columns: minmax(0, 1fr);
@@ -620,15 +616,7 @@ body,
   border-radius: 6px;
   margin-right: 10px;
 }
-#root .cv-eye {
-  bottom: 5px;
-  min-height: 34px;
-  padding: 6px;
-}
-#root .cv-filters {
-  padding: 14px;
-  align-items: center;
-}
+
 #root .cv-filters summary {
   cursor: pointer;
   padding: 10px 0;
@@ -760,10 +748,6 @@ body,
   color: #493619;
   border-color: #d8c4a5;
 }
-#root .cv-login {
-  background: #fbf9f5;
-}
-#root .cv-login .primary,
 #root .workspace .primary {
   box-shadow: none;
 }

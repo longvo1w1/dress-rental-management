@@ -1,9 +1,9 @@
-import { ClockInput } from "./ClockInput";
+import { ClockInput } from './ClockInput';
 import { useEffect, useRef, useState, type ReactNode, type FormEvent } from 'react';
 import { z } from 'zod';
-import { HttpError } from "../../infrastructure/api";
-import { initialSettings } from "../../../shared/validation";
-import type { CurrentUser } from "../types/auth";
+import { HttpError } from '../../infrastructure/api';
+import { initialSettings } from '../../../shared/validation';
+import type { CurrentUser } from '../types/auth';
 export { useResource } from '../../infrastructure/useResource';
 export function State({
   data,
@@ -170,12 +170,14 @@ export function Check({
 export function Form({
   children,
   onSave,
+  variant = 'standard',
   submit = 'Lưu thay đổi',
   disabled = false,
 }: {
   children: ReactNode;
   onSave: (data: FormData) => Promise<void>;
-  submit?: string;
+  variant?: 'standard' | 'login';
+  submit?: ReactNode;
   disabled?: boolean;
 }) {
   const [busy, setBusy] = useState(false),
@@ -206,16 +208,22 @@ export function Form({
     }
   }
   return (
-    <form onSubmit={(e) => void save(e)}>
+    <form aria-busy={busy} onSubmit={(e) => void save(e)}>
       <fieldset disabled={busy}>{children}</fieldset>
-      {error && (
-        <div className="error form-error" role="alert">
+      {variant === 'login' ? (
+        <div className="cv-login-feedback" role="alert">
           {error}
         </div>
+      ) : (
+        error && (
+          <div className="error form-error" role="alert">
+            {error}
+          </div>
+        )
       )}
-      <div className="form-footer">
+      <div className={variant === 'login' ? 'cv-login-submit' : 'form-footer'}>
         <button className="primary" disabled={busy || disabled}>
-          {busy ? 'Đang lưu…' : submit}
+          {busy ? (variant === 'login' ? 'Đang đăng nhập...' : 'Đang lưu…') : submit}
         </button>
       </div>
     </form>
