@@ -67,7 +67,7 @@ export default function Reports() {
         if (paid.has(o._id)) {
           count++;
           const line = o.pricing?.lines.find((x) => x.id === p._id);
-          if (line?.comboId || o.pricing?.discountTotal) pending = true;
+          if(line?.net!==undefined)amount+=line.net;else if (line?.comboId || o.pricing?.discountTotal) pending = true;
           else amount += line?.price ?? o.lines.find((x) => x._id === p._id)?.price ?? 0;
         }
         const end = Math.min(dayNumber(o.due), dayNumber(to));
@@ -194,16 +194,16 @@ export default function Reports() {
                   'Tiết kiệm combo': priced
                     .flatMap((p) => p.combos)
                     .reduce((n, c) => n + c.saving, 0),
-                  'Trước coupon / ưu đãi 3 váy': priced.reduce((n, p) => n + p.rentalSubtotal, 0),
+                  'Trước coupon / ưu đãi váy': priced.reduce((n, p) => n + p.rentalSubtotal, 0),
                   'Giảm thuê ngắn ngày': priced
                     .flatMap((p) => p.lines)
                     .reduce((n, x) => n + x.shortDiscount, 0),
                   'Giá trị combo': priced.flatMap((p) => p.combos).reduce((n, c) => n + c.total, 0),
-                  'Giảm 3 váy': priced.reduce(
-                    (n, p) => n + (p.choice === 'TRIPLE' ? p.discountTotal : 0),
+                  'Giảm nhiều váy': priced.reduce(
+                    (n, p) => n + (p.promotionDiscount??(p.choice === 'TRIPLE' ? p.discountTotal : 0)),
                     0,
                   ),
-                  'Giảm coupon': priced.reduce((n, p) => n + (p.coupon ? p.discountTotal : 0), 0),
+                  'Giảm coupon': priced.reduce((n, p) => n + (p.couponDiscount??(p.coupon ? p.discountTotal : 0)), 0),
                   'Công nợ hiện tại': (orders.data ?? [])
                     .filter((o) => o.pricing)
                     .reduce((n, o) => n + settlement(o).balance, 0),
@@ -235,9 +235,7 @@ export default function Reports() {
             </div>
             <p>
               Doanh thu theo ngày thu tiền. Tỷ lệ đặt là số ngày có lịch trên tổng ngày trong kỳ,
-              bao gồm đơn đã trả. Đơn có combo hoặc giảm giá toàn đơn chờ duyệt cách phân bổ theo
-              món. Phụ thu được báo cáo riêng theo ngày thu.
-            </p>
+              bao gồm đơn đã trả. Đơn mới phân bổ theo tỷ lệ giá thuê từng món. Phụ thu báo cáo riêng theo ngày thu.</p>
             {days > 0 ? (
               <div className="table-wrap">
                 <table>

@@ -11,7 +11,7 @@ const browser = await chromium.launch({
   ),
 });
 const qa = process.argv.includes('--qa') || process.argv.includes('--pricing');
-const base = 'http://127.0.0.1:' + (process.argv.includes('--pricing') ? 5177 : qa ? 5175 : 5173);
+const base = 'http://127.0.0.1:' + (process.argv.includes('--pricing') ? 5178 : qa ? 5175 : 5173);
 try {
   const context = await browser.newContext();
   for (const size of [390, 768, 1366, 1440, 1920]) {
@@ -181,7 +181,7 @@ try {
         .click();
       for (const k of ['Ngày mặc', 'Ngày giao', 'Hẹn trả'])
         await page.getByLabel(k, { exact: true }).fill(day);
-      await page.getByLabel('Số ngày thuê đã chốt').fill('3');
+      await page.getByLabel('Hẹn trả',{exact:true}).fill(new Date(Date.parse(day)+172800000).toISOString().slice(0,10));await expect(page.getByLabel('Số ngày thuê đã chốt')).toHaveValue('3');
       await expect(
         page
           .locator('label')

@@ -1,7 +1,7 @@
 import { chromium, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-const base = 'http://127.0.0.1:5177';
+const base = 'http://127.0.0.1:5178';
 const browser = await chromium.launch({ channel: 'chrome' });
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 950 } });

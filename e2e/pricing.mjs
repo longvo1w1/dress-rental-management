@@ -1,7 +1,7 @@
 import { chromium, expect } from '@playwright/test';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-const origin = 'http://127.0.0.1:5177',
+const origin = 'http://127.0.0.1:5178',
   dir = '.local/qa/pricing';
 mkdirSync(dir, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome' });
@@ -91,10 +91,10 @@ try {
     ['percent', [0], 3, 'COUPON', '297.500đ'],
     ['cap', [6], 3, 'COUPON', '0đ'],
   ]) {
-    const params = new URLSearchParams({ wear: day, due: day, start: day });
+    const params = new URLSearchParams({ wear: day, due: new Date(Date.parse(day)+(days-1)*86400000).toISOString().slice(0,10), start: day });
     for (const index of indexes) params.append('item', ids[index]);
     await page.goto(origin + '/rentals/new?' + params);
-    await page.getByLabel('Số ngày thuê đã chốt').fill(String(days));
+    await expect(page.getByLabel('Số ngày thuê đã chốt')).toHaveValue(String(days));
     if (choice !== 'NONE') {
       await page
         .getByLabel('Mã giảm giá', { exact: true })

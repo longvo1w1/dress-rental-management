@@ -43,6 +43,8 @@ const Payslips = lazy(() => import('../../features/payroll/Payslips'));
 const Tasks = lazy(() =>
   import('../../features/workforce/InternalTasks').then((m) => ({ default: m.InternalTasksPage })),
 );
+const RentalPolicies=lazy(()=>import('../../features/policies/Policies'))
+const FeeReview=lazy(()=>import('../../features/policies/FeeReview'))
 const Integrations = lazy(() => import('../../features/settings/Integrations'));
 const Care = lazy(() => import('../../features/rentals/Care'));
 function Login() {
@@ -407,6 +409,8 @@ export function App() {
             </PermissionGate>
           }
         />
+        <Route path="settings/rental-policies" element={<PermissionGate permission="pricing_policies.view"><RentalPolicies/></PermissionGate>}/>
+<Route path="finance/pending-fees" element={<PermissionGate permission="pricing_policies.reconcile"><FeeReview/></PermissionGate>}/>
         <Route
           path="settings"
           element={

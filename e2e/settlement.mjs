@@ -4,10 +4,10 @@ import { readFileSync, mkdirSync } from 'node:fs';
 import { MongoClient } from 'mongodb';
 import { Temporal } from '@js-temporal/polyfill';
 import { randomUUID } from 'node:crypto';
-const base = 'http://127.0.0.1:5177',
+const base = 'http://127.0.0.1:5178',
   dir = '.local/qa/pricing';
 mkdirSync(dir, { recursive: true });
-const mongo = new MongoClient('mongodb://127.0.0.1:27985/?directConnection=true', {
+const mongo = new MongoClient('mongodb://127.0.0.1:27986/?directConnection=true', {
   serverSelectionTimeoutMS: 4000,
 });
 const browser = await chromium.launch({ channel: 'chrome' });
@@ -36,7 +36,7 @@ try {
     console.log('PASS', name);
   };
   const date = (n) => Temporal.Now.plainDateISO('Asia/Ho_Chi_Minh').add({ days: n }).toString();
-  const db = mongo.db('pricing_preview');
+  const db = mongo.db('policy_preview');
   for (const n of [1, 3, 4, -2, -5]) {
     const lines = [];
     for (const category of n > 0 ? ['Váy'] : ['Váy', 'Giày']) {
@@ -113,10 +113,13 @@ try {
     ).toHaveText(expected);
     await snap(n > 0 ? 'early' + n : 'late' + -n, box);
     if (n < 0) {
+      const inspected = page.waitForResponse(r => r.url().endsWith('/' + id + '/inspect') && r.request().method() === 'POST');
       await dialog.getByRole('button', { name: 'Hoàn tất kiểm tra' }).click();
+      expect((await inspected).status()).toBe(200);
       await expect(dialog).toHaveCount(0);
       await page.goto(base + '/orders?id=' + id);
       const amount = dialog.locator('[name=amount]');
+      await expect(amount).toHaveValue(String(n === -2 ? 50000 : 105000));
       await amount.fill('10000');
       await snap('balance' + -n, dialog.locator('.price-box').filter({ hasText: 'Còn phải thu' }));
       await dialog.getByRole('button', { name: 'Xác nhận thu phụ phí' }).click();

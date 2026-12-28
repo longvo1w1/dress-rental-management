@@ -70,6 +70,16 @@ export function Breakdown({ q, o }: { q: Offer; o: Rental['lines'] }) {
       <div className="price-row">
         Tạm tính<strong>{cash(q.rentalSubtotal)}</strong>
       </div>
+      {q.discountBasis != null &&
+        q.discountBasis !== q.dressRentalTotal &&
+        q.tripleDressDiscountEligible && (
+          <small>Ưu đãi gửi tỉnh tính trên niêm yết {cash(q.discountBasis)}</small>
+        )}
+      {q.extraDays > 0 && (
+        <div className="price-row">
+          Thuê thêm {q.extraDays} ngày<strong>{cash(q.extraFee)}</strong>
+        </div>
+      )}
       {!q.issues.length && (
         <>
           <div className="price-row">
@@ -85,7 +95,9 @@ export function Breakdown({ q, o }: { q: Offer; o: Rental['lines'] }) {
         </>
       )}
       {q.dressLateFeeWaiverEligible && (
-        <small>Váy được miễn trễ đến ngày thứ 5 từ khi nhận. Không áp dụng cho phụ kiện.</small>
+        <small>
+          Miễn trả trễ đến ngày thứ {q.policy.waiverDays} theo chính sách {q.policy.version}.
+        </small>
       )}
     </section>
   );
@@ -98,11 +110,7 @@ export function EventPanel({ o, q, out }: { o: Rental; q: EventQuote; out: boole
       <strong>
         {out ? 'Nhận trả' : 'Giao thực tế'} · {displayDate(q.day)}
       </strong>
-      {q.freeReturnThrough && (
-        <p>
-          Miễn trả trễ váy đến hết {displayDate(q.freeReturnThrough)}. Phụ kiện không được miễn.
-        </p>
-      )}
+      {q.freeReturnThrough && <p>Miễn trả trễ váy đến hết {displayDate(q.freeReturnThrough)}.</p>}
       {q.lines.map((x) => (
         <div className="price-row" key={x.id}>
           <span>
@@ -122,11 +130,14 @@ export function EventPanel({ o, q, out }: { o: Rental; q: EventQuote; out: boole
           <strong>{x.pending?.length ? 'Chờ duyệt' : cash(x.earlyFee + x.lateFee)}</strong>
         </div>
       ))}
-      <small>
-        Váy {cash(policy.firstRate)}/ngày trong {policy.firstDays} ngày đầu, sau đó{' '}
-        {cash(policy.nextRate)}/ngày.{' '}
-        {out ? 'Phụ kiện ' + cash(policy.accessoryLate) + '/ngày/món.' : ''}
-      </small>
+      {policy.id && (
+        <small>
+          Váy ·{' '}
+          {(out ? policy.late : policy.early).bands
+            .map((b) => cash(b.rate) + '/ngày từ ngày ' + b.from)
+            .join(' · ')}
+        </small>
+      )}
       {q.issues.map((x) => (
         <p role="alert" key={x}>
           {x}

@@ -262,7 +262,18 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
       {!o.excel && o.region !== 'LOCAL' && (
         <div>
           <p>Địa chỉ nhận hàng · {o.address || 'Chưa ghi địa chỉ'}</p>
-          <p>Vận chuyển · {o.shippingNote || 'Chưa có thông tin'}</p>
+          <p>
+            Vận chuyển ·{' '}
+            {[
+              o.carrier,
+              o.trackingCode,
+              o.shippingFee != null ? cash(o.shippingFee) : '',
+              o.address,
+              o.shippingNote,
+            ]
+              .filter(Boolean)
+              .join(' · ') || 'Chưa có thông tin'}
+          </p>
         </div>
       )}
       <p>
@@ -379,6 +390,9 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
                 body: {
                   method: d.get('method'),
                   shippingNote: d.get('shippingNote') ?? undefined,
+                  carrier: d.get('carrier') ?? undefined,
+                  trackingCode: d.get('trackingCode') ?? undefined,
+                  shippingFee: d.get('shippingFee') ? Number(d.get('shippingFee')) : undefined,
                   address: d.get('address') ?? undefined,
                   note: d.get('note') ?? '',
                   eventToken: event?.token,
@@ -406,7 +420,19 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
                 <input name="address" defaultValue={o.address} maxLength={1000} />
               </label>
               <label>
-                Vận chuyển / mã vận đơn
+                Đơn vị vận chuyển
+                <input name="carrier" defaultValue={o.carrier} />
+              </label>
+              <label>
+                Mã vận đơn
+                <input name="trackingCode" defaultValue={o.trackingCode} />
+              </label>
+              <label>
+                Phí vận chuyển (đ)
+                <input name="shippingFee" type="number" min={0} defaultValue={o.shippingFee} />
+              </label>
+              <label>
+                Ghi chú vận chuyển
                 <input name="shippingNote" defaultValue={o.shippingNote} maxLength={1000} />
               </label>
             </>

@@ -31,7 +31,8 @@ export function Receipt({
         {o.fullName} · {o.phone}
       </strong>
       <p>
-        Nhận {displayDate(o.start)} · Mặc {displayDate(o.wear)} · Hẹn trả {displayDate(o.due)}
+        Nhận {displayDate(o.receive ?? o.start)} · Mặc {displayDate(o.wear)} · Hẹn trả{' '}
+        {displayDate(o.due)}
       </p>
       {o.deliveredAt && <p>Đã giao {displayDate(dateAt(o.deliveredAt))}</p>}
       {price.lines.map((x) => {
@@ -60,6 +61,16 @@ export function Receipt({
           </section>
         );
       })}
+      {price.extraDays > 0 && (
+        <p>
+          Thuê thêm {price.extraDays} ngày · {cash(price.extraFee)}
+        </p>
+      )}
+      {o.shippingFee != null && (
+        <p>
+          Vận chuyển riêng · {o.carrier} {o.trackingCode} · {cash(o.shippingFee)}
+        </p>
+      )}
       {price.combos.map((c) => (
         <p key={c.id}>
           {c.items.map(code).join(' + ')} · {cash(c.total)} · Tiết kiệm {cash(c.saving)}
@@ -67,7 +78,7 @@ export function Receipt({
       ))}
       <p>
         Tạm tính {cash(price.rentalSubtotal)} ·{' '}
-        {price.coupon?.code ?? (price.choice === 'TRIPLE' ? 'Ưu đãi 3 váy' : 'Giảm giá')}{' '}
+        {price.coupon?.code ?? (price.choice === 'TRIPLE' ? 'Ưu đãi nhiều váy' : 'Giảm giá')}{' '}
         {price.discountTotal ? '−' : ''}
         {cash(price.discountTotal)}
       </p>

@@ -78,6 +78,7 @@ export const navigationSections: NavigationSection[] = [
     icon: Wallet,
     items: [
       item('/expenses', 'Thu chi', 'finance.view', Wallet),
+      item('/finance/pending-fees','Chờ đối soát','pricing_policies.reconcile',ClipboardCheck),
       item('/deposits', 'Tiền cọc', 'finance.view', Banknote),
     ],
   },
@@ -121,6 +122,7 @@ export const navigationSections: NavigationSection[] = [
         ...item('/integrations', 'Tích hợp', 'settings.update', Settings),
         additionalPermissions: ['settings.view'],
       },
+      item('/settings/rental-policies','Chính sách cho thuê','pricing_policies.view',ClipboardCheck),
       item('/settings', 'Cấu hình hệ thống', 'settings.view', Settings),
     ],
   },

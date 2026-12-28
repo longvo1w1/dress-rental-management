@@ -776,4 +776,3 @@ const q=(await post('pricing/quote',data).expect(200)).body
   expect(await store.orders.findOne({ _id: legacy._id })).toEqual(legacy);
   await post('rentals/' + legacy._id + '/return-quote', { items: legacy.items }).expect(409);
 });
-

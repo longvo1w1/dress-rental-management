@@ -15,11 +15,11 @@ if (!reference && !pricingQA) {
   loadCloud();
 }
 const root = resolve(reference ? '.local/reference' : '.');
-const port = reference ? 5174 : pricingQA ? 5177 : qa ? 5175 : 5173,
-  backend = reference ? 4101 : pricingQA ? 4104 : qa ? 4102 : 4100;
+const port = reference ? 5174 : pricingQA ? 5178 : qa ? 5175 : 5173,
+  backend = reference ? 4101 : pricingQA ? 4105 : qa ? 4102 : 4100;
 const folder = resolve(
   '.local',
-  reference ? 'reference-db' : pricingQA ? 'pricing-preview-db' : qa ? 'qa-db' : 'shop-db',
+  reference ? 'reference-db' : pricingQA ? 'policy-approved-preview-db' : qa ? 'qa-db' : 'shop-db',
 );
 mkdirSync(folder, { recursive: true });
 const secret = resolve('.local', reference ? 'reference.secret' : qa ? 'qa.secret' : 'shop.secret');
@@ -36,7 +36,7 @@ const { Database } = await load('db'),
 const repl = await MongoMemoryReplSet.create({
   binary: { version: '7.0.24' },
   instanceOpts: [
-    { dbPath: folder, port: reference ? 27981 : pricingQA ? 27985 : qa ? 27983 : 27982 },
+    { dbPath: folder, port: reference ? 27981 : pricingQA ? 27986 : qa ? 27983 : 27982 },
   ],
   replSet: { count: 1, storageEngine: 'wiredTiger', ip: '127.0.0.1' },
 });
@@ -47,7 +47,7 @@ try {
     MONGODB_DB: reference
       ? 'reference_test'
       : pricingQA
-        ? 'pricing_preview'
+        ? 'policy_preview'
         : qa
           ? 'dress_qa'
           : 'dress_dev',
@@ -91,7 +91,7 @@ try {
   const server = createApp(db, config).listen(backend, '127.0.0.1');
   const vite = await createServer({
     root,
-    ...(qa ? { cacheDir: pricingQA ? 'node_modules/.vite-pricing' : 'node_modules/.vite-qa' } : {}),
+    ...(qa ? { cacheDir: pricingQA ? 'node_modules/.vite-policy' : 'node_modules/.vite-qa' } : {}),
     configFile: resolve(root, 'vite.config.ts'),
     server: {
       host: '127.0.0.1',

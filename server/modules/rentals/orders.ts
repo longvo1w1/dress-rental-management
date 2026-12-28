@@ -66,7 +66,7 @@ export function registerOrders(app: Express, db: Database, core: Core) {
           delete line.cost;
           delete line.history;
         }
-        
+
         const price = await pricing(db, branchId, { ...req.body, start: a.start }, lines, session);
 a.start=price.start;a.receive=price.receive;if(price.shippingFee!==undefined)a.shippingFee=price.shippingFee;else delete a.shippingFee
 ensure(a.start>=today()&&a.start<=a.wear&&a.wear<=a.due,'Kiểm tra ngày giao, mặc và trả')

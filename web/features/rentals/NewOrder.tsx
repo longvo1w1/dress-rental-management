@@ -1,3 +1,5 @@
+import { duration } from '../../../shared/pricing/duration';
+import type { Config } from '../../../shared/pricing/config';
 import { useQuote, Breakdown, type Offer } from './Pricing';
 import type { Choice } from '../../../shared/pricing/types';
 import { useState } from 'react';
@@ -44,17 +46,30 @@ export default function NewOrder() {
     [name, N] = useState(''),
     [customerId, selectCustomer] = useState(''),
     [phone, F] = useState(params.get('phone') ?? '');
+  const [received, setReceived] = useState(''),
+    [shipping, setShipping] = useState('');
+  const lead = useResource<Config['lead']>(
+    region === 'LOCAL' ? '' : '/pricing/shipping',
+    auth.user?.activeBranch,
+  );
+  const receive = region === 'LOCAL' ? pickup : received || wear;
   const start =
-    region === 'LOCAL' ? pickup : date.safeParse(wear).success ? dispatch(wear, region) : '';
+    region === 'LOCAL'
+      ? pickup
+      : date.safeParse(receive).success && lead.data
+        ? dispatch(receive, region, lead.data)
+        : '';
+  const days = receive && due ? duration(receive, due) : 0;
   const r = useResource<Product[]>(
     wear ? '/wardrobe?start=' + (start || wear) + '&due=' + (due || wear) : '',
     auth.user?.activeBranch,
   );
-  const [days, setDays] = useState(0),
-    [code, setCode] = useState(''),
+  const [code, setCode] = useState(''),
     [choice, choose] = useState<Choice>('NONE');
   const input = {
     days,
+    receive,
+    shippingFee: region !== 'LOCAL' && shipping ? Number(shipping) : undefined,
     code: code.trim().toUpperCase() || undefined,
     choice,
     items,
@@ -122,6 +137,8 @@ export default function NewOrder() {
                   total: q?.netRentalTotal,
                   token: q?.token,
                   days,
+                  receive,
+                  shippingFee: region !== 'LOCAL' && shipping ? Number(shipping) : undefined,
                   choice,
                   code: input.code,
                   wear,
@@ -136,6 +153,7 @@ export default function NewOrder() {
               go('/orders?id=' + id);
             } catch (error) {
               offer.refresh();
+              lead.reload();
               throw error;
             }
           }}
@@ -174,7 +192,18 @@ export default function NewOrder() {
                 />
               </label>
             ) : (
-              <strong>Ngày gửi {displayDate(start)}</strong>
+              <>
+                <label>
+                  Ngày nhận dự kiến
+                  <input
+                    type="date"
+                    max={wear}
+                    value={receive}
+                    onChange={(e) => setReceived(e.target.value)}
+                  />
+                </label>
+                <strong>Ngày gửi {displayDate(start)}</strong>
+              </>
             )}
             <label>
               Hẹn trả
@@ -188,14 +217,7 @@ export default function NewOrder() {
             </label>
             <label>
               Số ngày thuê đã chốt
-              <input
-                type="number"
-                min={1}
-                max={365}
-                required
-                value={days || ''}
-                onChange={(e) => setDays(Number(e.target.value))}
-              />
+              <input type="number" min={1} max={365} required value={days || ''} readOnly />
             </label>
           </div>
           {wear && (
@@ -203,7 +225,18 @@ export default function NewOrder() {
               {region !== 'LOCAL' && (
                 <div className="form-grid">
                   <Field name="address" label="Địa chỉ nhận hàng" />
-                  <Field name="shippingNote" label="Đơn vị vận chuyển, mã vận đơn hoặc ghi chú" />
+                  <Field name="carrier" label="Đơn vị vận chuyển" />
+                  <Field name="trackingCode" label="Mã vận đơn" />
+                  <label>
+                    Phí vận chuyển thực tế (đ)
+                    <input
+                      type="number"
+                      min="0"
+                      value={shipping}
+                      onChange={(e) => setShipping(e.target.value)}
+                    />
+                  </label>
+                  <Field name="shippingNote" label="Ghi chú vận chuyển" />
                 </div>
               )}
               {start && start < today() && (
@@ -285,8 +318,12 @@ export default function NewOrder() {
                     onChange={(e) => choose(e.target.value as Choice)}
                   >
                     <option value="NONE">Không áp dụng</option>
+                    {q?.policy.stack && q.tripleDressDiscountEligible && q.saving !== null && (
+                      <option value="BOTH">Ưu đãi váy và mã giảm giá</option>
+                    )}
                     <option disabled={!q?.tripleDressDiscountEligible} value="TRIPLE">
-                      3 váy · 10% {q?.triple ? '−' + cash(q.triple) : ''}
+                      {q?.policy.quantity} váy · {q?.policy.percentage}%{' '}
+                      {q?.triple ? '−' + cash(q.triple) : ''}
                     </option>
                     <option disabled={q?.saving == null} value="COUPON">
                       Dùng mã {q?.saving != null ? '−' + cash(q.saving) : ''}
@@ -299,7 +336,7 @@ export default function NewOrder() {
                 )}
                 {q?.tripleDressDiscountEligible && q.saving != null && (
                   <div className="price-row">
-                    <b>3 váy · {q.triple === null ? 'Chờ duyệt' : cash(q.triple)}</b>
+                    <b>Ưu đãi váy · {q.triple === null ? 'Chờ duyệt' : cash(q.triple)}</b>
                     <b>Mã · {cash(q.saving)}</b>
                   </div>
                 )}
@@ -321,7 +358,7 @@ export default function NewOrder() {
                       : (region === 'LOCAL' ? 'Cọc lúc giao ' : 'Cọc ngày gửi hàng ') +
                         cash(rule.deposit)
                     : q
-                      ? 'Chờ xác nhận chính sách cọc. Báo giá chưa gồm tiền cọc.'
+                      ? 'Kiểm tra điều kiện cọc.'
                       : ''}
                 </p>
                 <h3>Thông tin khách hàng</h3>
