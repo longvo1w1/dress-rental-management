@@ -7,8 +7,9 @@ export function conflict(p: Product, orders: Rental[], start: string, end: strin
   return orders.find(
     (o) =>
       o.items.includes(p._id) &&
+      !o.results?.[p._id] &&
       ['reserved', 'out'].includes(o.state) &&
-      o.start <= end &&
+      (o.state === 'out' || o.start <= end) &&
       (o.due >= start || (o.state === 'out' && o.due < today())),
   );
 }
@@ -28,12 +29,7 @@ export function ProductHistory({ p, orders }: { p: Product; orders: Rental[] }) 
   const finance = useAuth().hasPermission('finance.view');
   return (
     <details>
-      <summary>
-        Lịch và lịch sử · {list.length} đơn{' '}
-        {finance &&
-          ' · ' +
-            cash(list.reduce((s, o) => s + (o.lines.find((x) => x._id === p._id)?.price ?? 0), 0))}
-      </summary>
+      <summary>Lịch và lịch sử · {list.length} đơn </summary>
       <p>
         Vị trí · {p.location || '—'}{' '}
         {finance && p.cost !== undefined ? ' · Giá nhập ' + cash(p.cost) : ''}

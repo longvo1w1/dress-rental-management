@@ -2,6 +2,7 @@ import { useAuth } from '../../app/providers/AuthProvider';
 import '../finance/financial-intelligence.css';
 import { useState } from 'react';
 import { PageTitle, State, useResource } from '../../shared/ui/components';
+import { settlement } from '../../../shared/pricing/settlement';
 import { cash, today, type Product, type Rental } from '../../../shared/rentals';
 import { useLedger, totals } from '../finance/Ledger';
 const localDate = (date: Date) =>
@@ -43,12 +44,21 @@ export default function Reports() {
   const paid = new Set(
     r.data?.filter((x) => x.kind === 'rent' && x.day >= from && x.day <= to).map((x) => x.order),
   );
+  const priced = (orders.data ?? [])
+    .filter((o) => paid.has(o._id) && o.pricing)
+    .map((o) => o.pricing!);
+  const charges = (r.data ?? [])
+    .filter((x) => x.day >= from && x.day <= to)
+    .flatMap((x) => x.fees ?? []);
+  const fees = (...kinds: string[]) =>
+    charges.filter((x) => kinds.includes(x.kind)).reduce((n, x) => n + x.amount, 0);
   const sorted = (orders.data ?? [])
     .filter((o) => o.state !== 'review' && o.start && o.due)
     .sort((a, b) => a.start.localeCompare(b.start));
   const items = (inventory.data ?? [])
     .map((p) => {
-      let amount = 0,
+      let pending = false,
+        amount = 0,
         count = 0,
         used = 0,
         last = -Infinity;
@@ -56,13 +66,21 @@ export default function Reports() {
         if (!o.items.includes(p._id)) continue;
         if (paid.has(o._id)) {
           count++;
-          amount += o.lines.find((x) => x._id === p._id)?.price ?? 0;
+          const line = o.pricing?.lines.find((x) => x.id === p._id);
+          if (line?.comboId || o.pricing?.discountTotal) pending = true;
+          else amount += line?.price ?? o.lines.find((x) => x._id === p._id)?.price ?? 0;
         }
         const end = Math.min(dayNumber(o.due), dayNumber(to));
         used += Math.max(0, end - Math.max(dayNumber(o.start), dayNumber(from), last + 1) + 1);
         last = Math.max(last, end);
       }
-      return { ...p, count, amount, percent: days > 0 ? Math.round((used * 100) / days) : 0 };
+      return {
+        ...p,
+        count,
+        pending,
+        amount,
+        percent: days > 0 ? Math.round((used * 100) / days) : 0,
+      };
     })
     .sort((a, b) => (popular ? -1 : 1) * (a.count - b.count));
   const s = totals(r.data ?? [], from, to);
@@ -163,6 +181,26 @@ export default function Reports() {
         <div className="finance-kpis">
           {Object.entries({
             'Doanh thu thuê': s.rent,
+            ...(allowed
+              ? {
+                  'Trước ưu đãi đơn mới': priced.reduce((n, p) => n + p.rentalSubtotal, 0),
+                  'Giảm thuê ngắn ngày': priced
+                    .flatMap((p) => p.lines)
+                    .reduce((n, x) => n + x.shortDiscount, 0),
+                  'Giá trị combo': priced.flatMap((p) => p.combos).reduce((n, c) => n + c.total, 0),
+                  'Giảm 3 váy': priced.reduce(
+                    (n, p) => n + (p.choice === 'TRIPLE' ? p.discountTotal : 0),
+                    0,
+                  ),
+                  'Giảm coupon': priced.reduce((n, p) => n + (p.coupon ? p.discountTotal : 0), 0),
+                  'Công nợ hiện tại': (orders.data ?? [])
+                    .filter((o) => o.pricing)
+                    .reduce((n, o) => n + settlement(o).balance, 0),
+                }
+              : {}),
+            'Thu giao sớm': fees('EARLY_PICKUP_FEE'),
+            'Thu trễ váy': fees('LATE_RETURN_FEE'),
+            'Thu trễ phụ kiện': fees('ACCESSORY_LATE_FEE', 'JEWELRY_LATE_FEE'),
             'Thu khác': s.income,
             Chi: s.expense,
             'Hoàn cọc': s.refund,
@@ -206,7 +244,7 @@ export default function Reports() {
                           {p.code} · {p.name}
                         </td>
                         <td>{p.count}</td>
-                        <td>{cash(p.amount)}</td>
+                        <td>{p.pending ? 'Chờ phân bổ' : cash(p.amount)}</td>
                         <td>{p.percent}%</td>
                       </tr>
                     ))}

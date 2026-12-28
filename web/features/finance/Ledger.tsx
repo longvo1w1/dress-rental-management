@@ -26,7 +26,7 @@ export function totals(rows: Movement[], from = '', to = '9999') {
       .filter((x) => x.kind === kind && x.day >= from && x.day <= to)
       .reduce((n, x) => n + x.amount, 0);
   return {
-    rent: sum('rent'),
+    rent: sum('rent') + sum('surcharge'),
     held: sum('deposit') - sum('refund'),
     refund: sum('refund'),
     income: sum('income'),
@@ -78,7 +78,12 @@ export default function Ledger() {
           Loại
           <select value={kind} onChange={(e) => K(e.target.value)}>
             <option value="">Tất cả</option>
-            {!deposits && <option value="rent">Tiền thuê</option>}
+            {!deposits && (
+              <>
+                <option value="rent">Tiền thuê</option>
+                <option value="surcharge">Phụ thu</option>
+              </>
+            )}
             <option value="deposit">Thu cọc</option>
             <option value="refund">Hoàn cọc</option>
           </select>
@@ -92,7 +97,9 @@ export default function Ledger() {
                 [
                   '\ufeffNgày,Loại,Mã đơn,Phương thức,Số tiền\n' +
                     rows
-                      .map((x) => [x.day, x.kind, x.order ?? '', x.method, x.amount].join(','))
+                      .map((x) =>
+                        [x.day, x.kind, x.order ?? x.rentalId ?? '', x.method, x.amount].join(','),
+                      )
                       .join('\n'),
                 ],
                 { type: 'text/csv' },
@@ -141,13 +148,16 @@ export default function Ledger() {
                     {
                       {
                         rent: 'Tiền thuê',
+                        surcharge: 'Phụ thu',
                         refund: 'Hoàn cọc',
                         deposit: 'Thu cọc',
                         income: 'Thu khác',
                         expense: 'Chi',
                       }[x.kind]
                     }{' '}
-                    {x.note} {x.order && '#' + x.order.slice(-8).toUpperCase()}
+                    {x.note}{' '}
+                    {(x.order || x.rentalId) &&
+                      '#' + (x.order ?? x.rentalId)!.slice(-8).toUpperCase()}
                   </td>
                   <td>{x.method === 'CASH' ? 'Tiền mặt' : 'Chuyển khoản'}</td>
                   <td>{cash(x.amount)}</td>
