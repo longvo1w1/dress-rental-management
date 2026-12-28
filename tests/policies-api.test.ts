@@ -1,0 +1,281 @@
+import { vi, it, expect, afterAll, beforeAll } from 'vitest';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
+import request from 'supertest';
+
+import { Database } from '../server/db';
+import { seed } from '../server/seed';
+import { configSchema } from '../server/config';
+import { createApp } from '../server/app';
+import { today, shift } from '../shared/rentals';
+import { rentalStore, initializeRentals } from '../server/infrastructure/mongodb/rentals';
+let db: Database, repl: MongoMemoryReplSet, app: ReturnType<typeof createApp>;
+const password = randomUUID(),
+  headers = { Origin: 'http://127.0.0.1:5173', 'X-Requested-With': '79sports' };
+beforeAll(async () => {
+  for (const name of ['CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET'])
+    vi.stubEnv(name, '');
+  process.env.RENTAL_IMAGE_KEY = randomBytes(32).toString('hex');
+  repl = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+  db = await new Database(repl.getUri(), 'policy_test').connect();
+  await seed(db, 'admin', password, false);
+  await db.users.updateOne({ username: 'admin' }, { $set: { forcePasswordChange: false } });
+  app = createApp(
+    db,
+    configSchema.parse({
+      MONGODB_URI: repl.getUri(),
+      FRONTEND_URL: headers.Origin,
+      NODE_ENV: 'test',
+    }),
+  );
+});
+afterAll(async () => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  await db?.client.close();
+  await repl?.stop();
+});
+async function agent(name: string) {
+  const c = request.agent(app);
+  await c.post('/api/auth/login').set(headers).send({ username: name, password }).expect(200);
+  return c;
+}
+it('isolates simulation, publishes immutable branch revisions, schedules and restores without a cron job', async () => {
+  const a = await agent('admin'),
+    path = '/api/pricing-policies';
+  const root = await db.users.findOne({ username: 'admin' });
+  for (const code of ['STAFF', 'MANAGER', 'ADMIN']) {
+    const role = await db.roles.findOne({ code });
+    await db.users.insertOne({
+      ...root!,
+      username: 'test' + code.toLowerCase(),
+      employeeCode: 'QA' + code,
+      _id: randomUUID(),
+      roleIds: [role!._id],
+    });
+  }
+  const staff = await agent('teststaff'),
+    manager = await agent('testmanager'),
+    other = await agent('testadmin');
+  const current = (await a.get(path + '/current').expect(200)).body;
+  const draft = {
+    note: 'QA',
+    config: {
+      ...current.config,
+      percentage: 15,
+      late: { ...current.config.late, bands: [{ from: 1, to: null, rate: 30000 }] },
+    },
+    base: current._id,
+  };
+  const create = (data: object) => a.post(path).set(headers).send(data);
+  const publish = (id: string, data: object) =>
+    a
+      .post(path + '/' + id + '/publish')
+      .set(headers)
+      .send(data);
+  await manager.get(path + '/current').expect(200);
+  await staff.get(path + '/current').expect(403);
+  for (const client of [manager, staff])
+    await client.post(path).set(headers).send(draft).expect(403);
+  const { orders, products, ledger } = rentalStore(db);
+  const counts = () =>
+    Promise.all([
+      orders.countDocuments(),
+      products.countDocuments(),
+      ledger.countDocuments(),
+      db.db.collection('rentalPricingPolicies').countDocuments(),
+      db.db.collection('rentalCoupons').find().toArray(),
+    ]);
+  const before = await counts();
+  const request = {
+    config: draft.config,
+    start: today(),
+    due: shift(today(), 2),
+    early: 0,
+    late: 0,
+    shippingFee: 0,
+    choice: 'TRIPLE',
+    region: 'LOCAL',
+    items: Array.from({ length: 3 }, () => ({
+      pricingType: 'DRESS',
+      price: 350000,
+      value: 1000000,
+    })),
+  };
+  const sim = (
+    await manager
+      .post(path + '/simulate')
+      .set(headers)
+      .send(request)
+      .expect(200)
+  ).body;
+  expect(sim.before.total).toBe(945000);
+  expect(sim.after.total).toBe(892500);
+  expect(await counts()).toEqual(before);
+  const items = [];
+  for (let i = 0; i < 3; i++)
+    items.push(
+      (
+        await a
+          .post('/api/wardrobe')
+          .set(headers)
+          .send({
+            code: randomUUID(),
+            name: 'QA',
+            category: 'Váy',
+            condition: 'Sẵn sàng',
+            price: 350000,
+            value: 1200000,
+          })
+          .expect(200)
+      ).body._id,
+    );
+  const receive = shift(today(), 3);
+  const book = {
+    items,
+    id: randomUUID(),
+    region: 'SOUTH',
+    start: today(),
+    receive,
+    wear: receive,
+    due: shift(receive, 1),
+    shippingFee: 38000,
+    carrier: 'QA',
+    trackingCode: 'QA001',
+    address: 'QA',
+    choice: 'TRIPLE',
+    days: 99,
+    paid: true,
+    method: 'CASH',
+    channel: 'Online',
+    phone: '0900012548',
+    fullName: 'Khách QA',
+  };
+  const offer = async (body: object) =>
+    (await a.post('/api/pricing/quote').set(headers).send(body).expect(200)).body;
+  const old = await offer(book);
+  expect(old).toMatchObject({
+    netRentalTotal: 885000,
+    days: 2,
+    discountTotal: 105000,
+    rule: { deposit: 3600000 },
+    start: shift(receive, -2),
+  });
+  const confirmed = (
+    await a
+      .post('/api/rentals')
+      .set(headers)
+      .send({ ...book, token: old.token, total: old.netRentalTotal })
+      .expect(200)
+  ).body;
+  expect(confirmed.shippingFee).toBe(38000);
+  expect(confirmed.amount).toBe(885000);
+  const d = (await create(draft).expect(200)).body;
+  await create({ ...draft, config: { ...draft.config, percentage: 110 } }).expect(400);
+  const attempts = await Promise.all(
+    [a, other].map((c) =>
+      c
+        .patch(path + '/' + d._id)
+        .set(headers)
+        .send(draft),
+    ),
+  );
+  expect(attempts.map((x) => x.status).sort()).toEqual([200, 409]);
+  const next = attempts.find((x) => x.status === 200)!.body;
+  const input = { requestId: randomUUID(), base: current._id };
+  await publish(next._id, input).expect(200);
+  await publish(next._id, input).expect(200);
+  await a
+    .patch(path + '/' + next._id)
+    .set(headers)
+    .send(draft)
+    .expect(409);
+  expect((await offer(book)).netRentalTotal).toBe(832500);
+  await a
+    .post('/api/rentals')
+    .set(headers)
+    .send({ ...book, id: randomUUID(), token: old.token, total: old.netRentalTotal })
+    .expect(409);
+  expect((await orders.findOne({ _id: book.id }))?.pricing?.policy.late.bands[0].rate).toBe(20000);
+  const restored = (
+    await a
+      .post(path + '/' + current._id + '/restore')
+      .set(headers)
+      .send({ base: next._id, note: 'Trở lại' })
+      .expect(200)
+  ).body;
+  const when = new Date(Date.now() + 86400000).toISOString();
+  await publish(restored._id, {
+    base: next._id,
+    effectiveAt: when,
+    requestId: randomUUID(),
+  }).expect(200);
+  await initializeRentals(db);
+  await initializeRentals(db);
+  const { current: effective } = await import('../server/modules/pricing/policies');
+  expect((await effective(db, current.branchId))._id).toBe(next._id);
+  expect((await effective(db, current.branchId, undefined, when))._id).toBe(restored._id);
+  expect(
+    (await a.get(path + '/history').expect(200)).body.filter(
+      (r: { status: string }) => r.status === 'ACTIVE',
+    ),
+  ).toHaveLength(1);
+  expect(await db.audits.countDocuments({ module: 'pricing_policies', action: 'PUBLISH' })).toBe(2);
+}, 60000);
+it('resolves pending fee without collecting it or netting against the deposit', async () => {
+  const a = await agent('admin'),
+    { orders, ledger } = rentalStore(db);
+  const post = (path: string, data: object) =>
+    a
+      .post('/api/' + path)
+      .set(headers)
+      .send(data);
+  const id = (
+    await post('wardrobe', {
+      code: randomUUID(),
+      name: 'Mẫu',
+      category: 'Váy',
+      condition: 'Sẵn sàng',
+      price: 350000,
+      value: 1200000,
+    }).expect(200)
+  ).body._id;
+  const data = {
+    items: [id],
+    id: randomUUID(),
+    region: 'LOCAL',
+    start: today(),
+    wear: today(),
+    due: today(),
+    choice: 'NONE',
+    paid: true,
+    method: 'CASH',
+    channel: 'Online',
+    phone: '0900012548',
+    fullName: 'Khách QA',
+  };
+  const q = (await post('pricing/quote', data).expect(200)).body;
+  await post('rentals', { ...data, token: q.token, total: q.netRentalTotal }).expect(200);
+  const path = 'rentals/' + data.id + '/';
+  await post(path + 'handover', { method: 'CASH', results: { [id]: 'OK' } }).expect(200);
+  await post(path + 'inspect', { results: { [id]: 'Sẵn sàng' } }).expect(200);
+  await orders.updateOne(
+    { _id: data.id },
+    { $set: { pendingFees: ['QA'], ['tracking.' + id + '.pending']: ['QA'] } },
+  );
+  await post(path + 'refund', { method: 'CASH' }).expect(409);
+  const decision = { expected: ['QA'], item: id, amount: 30000, reason: 'QA' };
+  await post(path + 'reconcile', { ...decision, reason: '' }).expect(400);
+  await post(path + 'reconcile', decision).expect(200);
+  await post(path + 'reconcile', decision).expect(409);
+  expect(await ledger.countDocuments({ rentalId: data.id })).toBe(0);
+  await post(path + 'refund', { method: 'CASH' }).expect(409);
+  await post(path + 'payments', {
+    amount: 30000,
+    balance: 30000,
+    method: 'CASH',
+    paymentId: randomUUID(),
+  }).expect(200);
+  await post(path + 'refund', { method: 'CASH' }).expect(200);
+  expect((await ledger.findOne({ order: data.id, kind: 'refund' }))?.amount).toBe(500000);
+});

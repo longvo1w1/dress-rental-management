@@ -36,7 +36,7 @@ export function storeFor(db: Database, core: Core) {
           ...('pricing' in row && row.pricing
             ? {
                 amount: 'amount' in row ? row.amount : undefined,
-                pricing: row.pricing,
+                pricing: row.pricing,reconciliation:'reconciliation' in row?row.reconciliation:undefined,
                 tracking: 'tracking' in row ? row.tracking : undefined,
                 feePaid: 'feePaid' in row ? row.feePaid : undefined,
               }

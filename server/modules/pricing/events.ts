@@ -37,6 +37,7 @@ export async function preview(
     pickup,
     handover ? undefined : day,
     o.region === 'LOCAL',
+    o.tracking,
   );
   const through = [o.due, day, q.freeReturnThrough ?? ''].sort().pop()!;
   const overlaps = await orders
@@ -124,6 +125,71 @@ export async function collect(
 }
 export function registerEvents(app: Express, db: Database, core: Core) {
   const { orders, branch, change, ledger } = storeFor(db, core);
+  app.get('/api/rentals/pending-fees', core.guard('pricing_policies.reconcile'), async (req, res) =>
+    res.json(
+      await orders
+        .find({ branchId: await branch(req), 'pendingFees.0': { $exists: true } })
+        .toArray(),
+    ),
+  );
+  app.post('/api/rentals/:id/reconcile', async (req, res) =>
+    res.json(
+      await change(
+        req,
+        'pricing_policies.reconcile',
+        'RECONCILE',
+        async (session, branchId, auth) => {
+          const input = z
+            .object({
+              item: z.uuid(),
+              reason: z.string().trim().min(1).max(500),
+              amount: z.number().int().min(0).max(1e9),
+              expected: z.array(z.string()),
+            })
+            .parse(req.body);
+          const o = await orders.findOne(
+            { branchId, _id: z.uuid().parse(req.params.id) },
+            { session },
+          );
+          ensure(
+            o?.pricing &&
+              o.pendingFees?.length &&
+              JSON.stringify(input.expected) === JSON.stringify(o.pendingFees),
+            'Danh sách đã thay đổi',
+          );
+          const line = o.tracking?.[input.item];
+          const marked = Object.values(o.tracking ?? {}).filter((t) => t.pending?.length);
+          ensure(
+            line?.actualReturnAt &&
+              !line.lateFee &&
+              (line.pending?.length || (!marked.length && !o.reconciliation?.length)),
+            'Khoản phí đã đối soát',
+          );
+          o.reconciliation ??= [];
+          o.reconciliation.push({
+            at: new Date().toISOString(),
+            by: auth.user.fullName,
+            reason: input.reason,
+            amount: input.amount,
+            items: [line.id],
+            issues: line.pending?.length ? line.pending : o.pendingFees,
+          });
+          line.lateFee = input.amount;
+          line.pending = [];
+          o.pendingFees = [...new Set(marked.flatMap((t) => t.pending ?? []))];
+          if (
+            !o.pendingFees.length &&
+            !o.deposit &&
+            o.state === 'returned' &&
+            !settlement(o).balance
+          )
+            o.state = 'closed';
+          await orders.replaceOne({ _id: o._id, branchId }, o, { session });
+          return o;
+        },
+      ),
+    ),
+  );
   for (const h of [true, false]) {
     app.post(
       '/api/rentals/:id/' + (h ? 'handover-quote' : 'return-quote'),
@@ -171,7 +237,13 @@ export function registerEvents(app: Express, db: Database, core: Core) {
             return o;
           }
           await collect(db, o, req.body, auth.user.fullName, session);
-          if (!o.deposit && o.state === 'returned' && !settlement(o).balance) o.state = 'closed';
+          if (
+            !o.pendingFees?.length &&
+            !o.deposit &&
+            o.state === 'returned' &&
+            !settlement(o).balance
+          )
+            o.state = 'closed';
           await orders.replaceOne({ _id: o._id, branchId }, o, { session });
           return o;
         },

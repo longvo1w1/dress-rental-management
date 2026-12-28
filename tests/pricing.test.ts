@@ -179,16 +179,13 @@ it('holds unresolved money and rejects invalid coupons', () => {
     { type: 'PERCENTAGE' as const, value: 101 },
   ])
     expect(q([d], 2, 'COUPON', { ...coupon, ...c }).issues.length).toBeGreaterThan(0);
-  for (const x of [
-    q([d], 4),
-    q([d, j, j, j]),
-    q([s, b, h, h]),
-    q([item('OTHER')]),
-    q([item('DRESS', 350001), d, d], 3, 'TRIPLE'),
-  ])
-    expect(x.issues.length).toBeGreaterThan(0);
-  expect(late([d, j]).amount).toBeNull();
-  expect(late([d, d, d, d]).amount).toBeNull();
+expect(q([item('OTHER')]).issues.length).toBeGreaterThan(0)
+expect(q([d],4).netRentalTotal).toBe(370000)
+expect(q([d,j,j,j]).netRentalTotal).toBe(370000)
+expect(q([s,b,h,h]).netRentalTotal).toBe(200000)
+expect(q([item('DRESS',350001),d,d],3,'TRIPLE').netRentalTotal).toBe(945001)
+expect(late([d,j]).amount).toBe(50000)
+expect(late([d,d,d,d]).amount).toBe(0)
   expect(q([item('DRESS', 1000)], 1).netRentalTotal).toBe(0);
   expect(() => vnd(Number.MAX_SAFE_INTEGER + 1)).toThrow();
 });

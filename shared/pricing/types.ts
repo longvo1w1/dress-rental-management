@@ -12,23 +12,7 @@ export type Group = z.infer<typeof group>;
 export function classify(category: string): Group {
   return group.options.find((k) => groups[k] === category) ?? 'OTHER';
 }
-export const policyV1 = {
-  version: 'CHOUVIE-1',
-  currency: 'VND',
-  shortDay: 20000,
-  single: 70000,
-  pair: 100000,
-  freeJewels: 2,
-  jewel: 20000,
-  percentage: 10,
-  standardDays: 3,
-  waiverDays: 5,
-  firstRate: 20000,
-  nextRate: 10000,
-  firstDays: 3,
-  accessoryLate: 5000,
-};
-export type Policy = typeof policyV1;
+export { policyV1, type Policy } from './config.js';
 export type Item = {
   _id: string;
   pricingType?: Group;
@@ -36,7 +20,7 @@ export type Item = {
   value: number;
   borrowable?: boolean;
 };
-export const selection = z.enum(['NONE', 'TRIPLE', 'COUPON']);
+export const selection = z.enum(['NONE', 'TRIPLE', 'COUPON', 'BOTH']);
 export type Choice = z.infer<typeof selection>;
 export const code = z
   .string()
@@ -74,5 +58,5 @@ export function sum(values: number[]) {
 }
 export function percent(base: number, rate: number) {
   const product = BigInt(vnd(base)) * BigInt(vnd(rate));
-  return product % 100n === 0n ? Number(product / 100n) : null;
+  return Number((product + 50n) / 100n);
 }

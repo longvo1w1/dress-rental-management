@@ -1,5 +1,5 @@
 import type { Price } from './engine.js';
-import { addDays, daysBetween, tier } from './duration.js';
+import { addDays, daysBetween, scaleCost } from './duration.js';
 import { sum, vnd } from './types.js';
 export type FeeKind =
   'EARLY_PICKUP_FEE' | 'LATE_RETURN_FEE' | 'ACCESSORY_LATE_FEE' | 'JEWELRY_LATE_FEE';
@@ -25,6 +25,7 @@ export type Tracking = EventLine & {
   inspectionStatus: string;
   conditionAfterReturn?: string;
 };
+import { historicalQuote } from './historical.js';
 export function eventQuote(
   price: Price,
   ids: string[],
@@ -33,61 +34,83 @@ export function eventQuote(
   pickup: string,
   returned: string | undefined,
   local: boolean,
+  tracking: Record<string, Tracking> = {},
 ) {
-  const p = price.policy,
-    issues = new Set<string>(),
-    count = price.lines.filter((x) => x.type === 'DRESS').length;
+  const p = price.policy;
+  if (!p.id) return historicalQuote(price, ids, start, due, pickup, returned, local);
   const freeReturnThrough =
-    price.dressLateFeeWaiverEligible && local ? addDays(pickup, p.waiverDays - 1) : undefined;
+    price.dressLateFeeWaiverEligible && local
+      ? addDays(p.actual ? pickup : start, p.waiverDays - 1)
+      : undefined;
   const earlyDays = daysBetween(pickup, start),
     actualLateDays = returned ? daysBetween(due, returned) : 0;
-  const lines: EventLine[] = price.lines
-    .filter((x) => ids.includes(x.id))
-    .map((x) => {
-      const pending = new Set<string>();
-      const dress = x.type === 'DRESS';
-      const waivedLateDays =
-        dress && freeReturnThrough
-          ? Math.min(actualLateDays, daysBetween(due, freeReturnThrough))
-          : 0;
-      const chargeableLateDays = actualLateDays - waivedLateDays;
-      if (!local && ((!returned && earlyDays) || actualLateDays))
-        pending.add('Chờ duyệt phí vận chuyển tỉnh');
-      if (dress && count > 1 && ((!returned && earlyDays) || chargeableLateDays))
-        pending.add('Chờ duyệt phụ thu nhiều váy');
-      if (dress && count >= 4 && actualLateDays) pending.add('Chờ duyệt miễn trễ từ bốn váy');
-      if (dress && waivedLateDays && chargeableLateDays)
-        pending.add('Chờ duyệt bậc phí sau ngày miễn');
-      if (dress && chargeableLateDays && earlyDays)
-        pending.add('Chờ duyệt phí vừa giao sớm vừa trả trễ');
-      if (actualLateDays && x.mode === 'BORROWED_WITH_DRESS')
-        pending.add('Chờ duyệt phí trang sức mượn');
-      const earlyFee = dress && !returned ? tier(earlyDays, p) : 0;
-      const lateFee = dress
-        ? tier(chargeableLateDays, p)
-        : vnd(chargeableLateDays * p.accessoryLate);
-      for (const issue of pending) issues.add(issue);
-      return {
-        pending: [...pending],
-        id: x.id,
-        scheduledPickupDate: start,
-        scheduledReturnDate: due,
-        earlyDays,
-        earlyFee: pending.size ? 0 : earlyFee,
-        actualLateDays,
-        waivedLateDays,
-        chargeableLateDays,
-        lateFee: pending.size ? 0 : lateFee,
-        freeReturnThrough: dress ? freeReturnThrough : undefined,
-        kind: !returned
-          ? 'EARLY_PICKUP_FEE'
-          : dress
-            ? 'LATE_RETURN_FEE'
-            : x.type === 'JEWELRY'
-              ? 'JEWELRY_LATE_FEE'
-              : 'ACCESSORY_LATE_FEE',
-      };
+  const issues = new Set<string>();
+  const seen = new Map<string, number>();
+  const lines: EventLine[] = [];
+  // The incremental difference of cumulative tariffs bills each group-day exactly once.
+  for (const x of [...price.lines].sort((a, b) => a.id.localeCompare(b.id))) {
+    if (!ids.includes(x.id)) continue;
+    const dress = x.type === 'DRESS',
+      jewel = x.type === 'JEWELRY';
+    const through =
+      freeReturnThrough && x.type !== 'OTHER' && p.waiverGroups.includes(x.type)
+        ? freeReturnThrough
+        : undefined;
+    const waivedLateDays = through ? Math.min(actualLateDays, daysBetween(due, through)) : 0;
+    const chargeableLateDays = actualLateDays - waivedLateDays;
+    const bucket = dress ? 'DRESS' : jewel ? 'JEWELRY' : 'ACCESSORY';
+    const scale = !returned ? p.early : dress ? p.late : jewel ? p.jewelry : p.accessory;
+    const days = returned ? chargeableLateDays : dress ? earlyDays : 0;
+    const pending: string[] = [];
+    if (!local && days) pending.push('Đối soát trách nhiệm vận chuyển');
+    for (const message of pending) issues.add(message);
+    const eligible =
+      !pending.length && !(jewel && x.mode === 'BORROWED_WITH_DRESS' && !p.chargeBorrowed);
+    const prev =
+      seen.get(bucket) ??
+      (returned
+        ? Math.max(
+            0,
+            ...price.lines
+              .filter(
+                (l) =>
+                  (dress
+                    ? l.type === 'DRESS'
+                    : jewel
+                      ? l.type === 'JEWELRY'
+                      : !['DRESS', 'JEWELRY'].includes(l.type)) &&
+                  tracking[l.id]?.actualReturnAt &&
+                  !tracking[l.id].pending?.length &&
+                  !(jewel && l.mode === 'BORROWED_WITH_DRESS' && !p.chargeBorrowed),
+              )
+              .map((l) => tracking[l.id].chargeableLateDays),
+          )
+        : 0);
+    const amount = eligible
+      ? Math.max(0, scaleCost(days, scale) - (scale.perItem ? 0 : scaleCost(prev, scale)))
+      : 0;
+    if (eligible) seen.set(bucket, Math.max(prev, days));
+    lines.push({
+      id: x.id,
+      pending,
+      scheduledPickupDate: start,
+      scheduledReturnDate: due,
+      earlyDays,
+      actualLateDays,
+      waivedLateDays,
+      chargeableLateDays,
+      freeReturnThrough: through,
+      earlyFee: returned ? 0 : amount,
+      lateFee: returned ? amount : 0,
+      kind: !returned
+        ? 'EARLY_PICKUP_FEE'
+        : dress
+          ? 'LATE_RETURN_FEE'
+          : jewel
+            ? 'JEWELRY_LATE_FEE'
+            : 'ACCESSORY_LATE_FEE',
     });
+  }
   return {
     lines,
     freeReturnThrough,

@@ -38,6 +38,7 @@ export function rentalStore(db: Database) {
   };
 }
 export async function initializeRentals(db: Database) {
+ await (await import('../../modules/pricing/policies.js')).initializePolicies(db)
   const { products, orders, ledger, photos } = rentalStore(db);
   for (const [pricingType, category] of Object.entries(groups)) {
     await products.updateMany(

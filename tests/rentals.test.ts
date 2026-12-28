@@ -154,7 +154,7 @@ it('reserves once across two users, enforces inspection, image permissions and s
   ]);
   expect(race.map((x) => x.status).sort()).toEqual([200, 409]);
   const o = race.find((x) => x.status === 200)!.body;
-  expect(o).toMatchObject({ amount: 320000, identity: true, deposit: 0 });
+  expect(o).toMatchObject({ amount: 280000, identity: true, deposit: 0 });
   const hand = { results: { [low]: 'OK', [bag]: 'OK' } },
     path = 'rentals/' + o._id + '/';
   await post(path + 'prepare', { task: o.work[0].id, start: true }).expect(200);
@@ -261,16 +261,16 @@ it('reserves once across two users, enforces inspection, image permissions and s
   expect(ledger.map((x) => [x.kind, x.amount])).toEqual([
     ['deposit', 500000],
     ['refund', 500000],
-    ['rent', 450000],
+    ['rent', 410000],
   ]);
-  await post('rentals', await confirm(order([await add(300000)]))).expect(409);
-  await post('rentals', await confirm(order([high, await add(250000)]))).expect(409);
+  expect((await post('rentals', await confirm(order([await add(300000)]))).expect(200)).body.deposit).toBe(500000)
+  expect((await post('rentals', await confirm(order([high, await add(250000)]))).expect(200)).body.deposit).toBe(500000)
   for (const [i, region] of ['SOUTH', 'CENTRAL', 'NORTH'].entries()) {
     const product = await add(400000),
       wear = shift(day, 2 + i),
       data = { ...order([product]), region, wear, due: wear };
     const result = await post('rentals', await confirm(data)).expect(200);
-    expect(result.body).toMatchObject({ start: day, deposit: 1500000, amount: 400000 });
+    expect(result.body).toMatchObject({ start: day, deposit: 1500000, amount: 360000 });
     await post('rentals/' + data.id + '/handover', {
       method: 'CASH',
       results: { [product]: 'OK' },
@@ -278,11 +278,11 @@ it('reserves once across two users, enforces inspection, image permissions and s
   }
   const shirt = await add(240000, 'Áo'),
     shoes = await add(100000, 'Giày');
-  await post('rentals', await confirm(order([shoes]))).expect(409);
+  expect((await post('rentals', await confirm(order([await add(100000,'Giày')]))).expect(200)).body).toMatchObject({deposit:0,identity:true})
   await post('rentals', await confirm(order([shirt, await add(120000, 'Quần')]))).expect(409);
   await post('rentals', await confirm(order([shirt, shoes]))).expect(409);
   const local = await post('rentals', await confirm(order([await add(240000), shoes]))).expect(200);
-  expect(local.body).toMatchObject({ identity: true, deposit: 0, amount: 310000 });
+  expect(local.body).toMatchObject({ identity: true, deposit: 0, amount: 270000 });
   const set = await add(390000, 'Bộ trang phục');
   await post('rentals', await confirm(order([set]))).expect(409);
   const shipment = await post(
@@ -420,7 +420,7 @@ it('creates independent variants, protects the full interval and blocks unresolv
     channel: 'Online',
     region: 'LOCAL',
     method: 'CASH',
-    total: 410000,
+    total: 430000,
     paid: true,
   };
   Object.assign(order, { days: 3, choice: 'NONE' });
@@ -495,7 +495,7 @@ it('replays model migration safely and preserves future reservations across cond
     channel: 'Tại cửa hàng',
     region: 'LOCAL',
     method: 'TRANSFER',
-    total: 420000,
+    total: 380000,
     paid: true,
   };
   Object.assign(data, { days: 3, choice: 'NONE' });
@@ -555,7 +555,7 @@ it('requires a matching customer ID when two customers share a phone', async () 
     start: day,
     due: day,
     paid: true,
-    total: item.price,
+    total: item.price-40000,
   };
   Object.assign(data, { days: 3, choice: 'NONE' });
   Object.assign(data, { token: (await post('pricing/quote', data).expect(200)).body.token });
@@ -611,7 +611,7 @@ it('TC27–33,37 revalidates prices, serializes coupon use, charges per actual r
   await store.products.updateOne({ _id: dress }, { $set: { price: 460000 } });
   await post('rentals', { ...data, total: old.netRentalTotal, token: old.token }).expect(409);
   const q = await offer(data);
-  expect(q.netRentalTotal).toBe(480000);
+  expect(q.netRentalTotal).toBe(440000);
   expect(
     (await a.get('/api/coupons')).body.find((c: { _id: string }) => c._id === coupon._id).uses,
   ).toBe(0);
@@ -632,7 +632,7 @@ it('TC27–33,37 revalidates prices, serializes coupon use, charges per actual r
     .expect(200);
   expect((await offer(data)).issues.length).toBeGreaterThan(0);
   await store.products.updateOne({ _id: dress }, { $set: { price: 500000 } });
-  expect((await store.orders.findOne({ _id: row._id }))?.pricing?.netRentalTotal).toBe(480000);
+  expect((await store.orders.findOne({ _id: row._id }))?.pricing?.netRentalTotal).toBe(440000);
   const path = 'rentals/' + row._id + '/';
   await post(path + 'prepare', { task: row.work[0].id }).expect(200);
   await post(path + 'handover', {
@@ -702,7 +702,7 @@ it('TC27–33,37 revalidates prices, serializes coupon use, charges per actual r
   expect((await store.orders.findOne({ _id: future.id }))?.start).toBe(next);
 }, 60000);
 
-it('uses explicit QA collateral approval for three dresses and preserves legacy and future schedules', async () => {
+it('uses approved per-order collateral for three dresses and preserves legacy and future schedules', async () => {
   const a = await agent('admin');
   const post = (path: string, data: object) =>
     a
@@ -744,32 +744,9 @@ it('uses explicit QA collateral approval for three dresses and preserves legacy 
   };
   const old = (await post('pricing/quote', data).expect(200)).body;
   expect(old.netRentalTotal).toBe(945000);
-  expect(old.rule).toBeNull();
-  await post('rentals', { ...data, token: old.token }).expect(409);
-  await db.db
-    .collection('rentalCollateralApprovals')
-    .insertOne({
-      active: true,
-      branchId: lines[0].branchId,
-      version: 'test',
-      approvedBy: 'QA',
-      identity: false,
-      deposit: 123456,
-      basis: {
-        region: 'LOCAL',
-        days: 3,
-        choice: 'TRIPLE',
-        net: 945000,
-        items: old.lines.map((x: { id: string }) => ({
-          id: x.id,
-          list: 350000,
-          type: 'DRESS',
-          value: 900000,
-        })),
-      },
-    });
-  const q = (await post('pricing/quote', data).expect(200)).body;
-  expect(q.rule.deposit).toBe(123456);
+  expect(old.rule.deposit).toBe(500000)
+await post('rentals',{...data,token:'stale'}).expect(409)
+const q=(await post('pricing/quote',data).expect(200)).body
   await post('rentals', { ...data, token: q.token }).expect(200);
   const path = 'rentals/' + data.id + '/';
   const future = shift(day, 3);
@@ -781,7 +758,7 @@ it('uses explicit QA collateral approval for three dresses and preserves legacy 
     wear: future,
     choice: 'NONE',
     items: [items[1]],
-    total: 350000,
+    total: 310000,
   };
   const offer = (await post('pricing/quote', next).expect(200)).body;
   await post('rentals', { ...next, token: offer.token }).expect(200);
@@ -799,3 +776,4 @@ it('uses explicit QA collateral approval for three dresses and preserves legacy 
   expect(await store.orders.findOne({ _id: legacy._id })).toEqual(legacy);
   await post('rentals/' + legacy._id + '/return-quote', { items: legacy.items }).expect(409);
 });
+

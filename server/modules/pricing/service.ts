@@ -1,3 +1,6 @@
+import { registerPolicies, current } from './policies.js';
+import { asPolicy } from '../../../shared/pricing/config.js';
+import { duration } from '../../../shared/pricing/duration.js';
 import { collateral } from './deposits.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -6,21 +9,23 @@ import type { ClientSession } from 'mongodb';
 import type { Database } from '../../db.js';
 import type { Core } from '../../shared/core-contract.js';
 import { storeFor, ensure } from '../rentals/context.js';
-import {
-  code,
-  type Coupon,
-  couponInput,
-  selection,
-  policyV1,
-} from '../../../shared/pricing/types.js';
+import { code, type Coupon, couponInput, selection } from '../../../shared/pricing/types.js';
 import { quote } from '../../../shared/pricing/engine.js';
 import { dispatch, today, product, reservation, type Product } from '../../../shared/rentals.js';
 export const digest = (value: unknown) =>
   createHash('sha256').update(JSON.stringify(value)).digest('hex');
 export const coupons = (db: Database) => db.db.collection<Coupon>('rentalCoupons');
 const request = reservation
-  .pick({ items: true, region: true, start: true, due: true, wear: true })
-  .extend({ days: z.number().int().min(1).max(365), choice: selection, code: code.optional() });
+  .pick({
+    items: true,
+    region: true,
+    start: true,
+    due: true,
+    wear: true,
+    receive: true,
+    shippingFee: true,
+  })
+  .extend({ days: z.number().int().optional(), choice: selection, code: code.optional() });
 export async function pricing(
   db: Database,
   branchId: string,
@@ -29,7 +34,12 @@ export async function pricing(
   session?: ClientSession,
 ) {
   const a = request.parse(body);
-  if (a.region !== 'LOCAL') a.start = dispatch(a.wear, a.region);
+  const policy = asPolicy(await current(db, branchId, session));
+  const receive = a.region === 'LOCAL' ? a.start : (a.receive ?? a.wear);
+  if (a.region !== 'LOCAL') a.start = dispatch(receive, a.region, policy.lead);
+  ensure(receive <= a.wear && a.wear <= a.due, 'Kiểm tra ngày nhận, mặc và trả');
+  a.days = duration(receive, a.due);
+  if (a.region === 'LOCAL') delete a.shippingFee;
   ensure(
     items.length === a.items.length &&
       items.every(
@@ -47,13 +57,15 @@ export async function pricing(
     a.choice,
     coupon ?? undefined,
     today(),
-    policyV1,
+    policy,
+    a.region,
   );
-  const rule = await collateral(db, branchId, a.region, items, result, session);
+  const rule = collateral(a.region, items, result);
   const token = digest([branchId, a, result, rule]);
-  return { ...result, rule, token };
+  return { ...result, rule, token, start: a.start, receive, shippingFee: a.shippingFee };
 }
 export function registerPricing(app: Express, db: Database, core: Core) {
+  registerPolicies(app, db, core);
   const { orders, products, branch, change } = storeFor(db, core);
   const store = coupons(db);
   app.post('/api/pricing/quote', core.guard('rentals.create'), async (req, res) => {

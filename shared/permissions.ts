@@ -15,6 +15,7 @@ export const catalog = {
   roles: ['view', 'create', 'update', 'delete', 'assign'],
   branches: ['view', 'create', 'update', 'disable'],
   'branch.network_policy': ['view', 'manage'],
+  pricing_policies:['view','create','update','publish','history','simulate','reconcile'],
   settings: ['view', 'update'],
   audit: ['view'],
   customers: [
@@ -156,7 +157,7 @@ export const defaultRoles: Record<string, string[]> = {
   ADMIN: permissions.filter((p) => !p.startsWith('roles.') && p !== 'payroll.cross_branch_view'),
   OWNER: permissions.filter(
     (p) =>
-      !p.startsWith('roles.') && !p.startsWith('settings.') && !p.startsWith('employees.reset_'),
+      !p.startsWith('pricing_policies.') && !p.startsWith('roles.') && !p.startsWith('settings.') && !p.startsWith('employees.reset_'),
   ),
   STAFF: expand([
     'dashboard.view',
@@ -173,7 +174,7 @@ export const defaultRoles: Record<string, string[]> = {
     'tasks.view',
     'payslip.view_self',
   ]),
-  MANAGER: expand([
+  MANAGER: expand(['pricing_policies.view','pricing_policies.simulate',
     'rentals.*',
     'dashboard.view',
     'employees.view',

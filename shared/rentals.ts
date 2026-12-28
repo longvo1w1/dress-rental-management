@@ -87,7 +87,7 @@ export const reservation = z.object({
   fullName: z.string().trim().min(1),
   phone: z.string().trim().min(1),
   address: note.optional(),
-  shippingNote: note.optional(),
+  shippingNote: note.optional(),carrier:note.optional(),trackingCode:note.optional(),shippingFee:z.number().int().min(0).max(1e9).optional(),receive:date.optional(),
   alteration: note,
   wash: note,
   method,
@@ -114,22 +114,15 @@ export function matchesProduct(p: Product, query: string, category: string, size
 export const shift = (date: string, days: number) =>
   Temporal.PlainDate.from(date).add({ days }).toString();
 export const today = () => Temporal.Now.plainDateISO('Asia/Ho_Chi_Minh').toString();
-export function dispatch(wear: string, region: string) {
-  return shift(wear, -({ SOUTH: 2, CENTRAL: 3, NORTH: 4 }[region] ?? 0));
-}
-export function policy(p: Product, region: string) {
-  if (p.price === 300000) return null;
-  return {
-    deposit: region !== 'LOCAL' ? p.value : p.price > 300000 ? 500000 : 0,
-    identity: p.price < 300000 && region === 'LOCAL',
-  };
+export function dispatch(wear:string,region:string,lead:import('./pricing/config.js').Config['lead']){
+ return shift(wear,-(lead[region as keyof typeof lead]??0))
 }
 export type Rental = Omit<z.infer<typeof reservation>, 'id' | 'channel' | 'region'> & {
   channel: z.infer<typeof reservation>['channel'] | 'Chưa ghi';
   region: z.infer<typeof reservation>['region'] | 'UNKNOWN';
   _id: string;
   branchId: string;
-  pendingFees?: string[];
+  reconciliation?:{by:string,at:string,reason:string,amount:number,items:string[],issues:string[]}[];pendingFees?: string[];
   tracking?: Record<string, import('./pricing/settlement.js').Tracking>;
   feePaid?: number;
   pricing?: import('./pricing/engine.js').Price & {

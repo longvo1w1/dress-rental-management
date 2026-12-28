@@ -11,7 +11,7 @@ import {
   inspectionResults,
   pendingDamage,
   isGarment,
-  dispatch,
+
   method,
   note,
   reservation,
@@ -58,11 +58,6 @@ export function registerOrders(app: Express, db: Database, core: Core) {
     res.json(
       await change(req, 'rentals.create', 'RESERVE', async (session, branchId, auth) => {
         const { id, ...a } = reservation.parse(req.body);
-        if (a.region !== 'LOCAL') a.start = dispatch(a.wear, a.region);
-        ensure(
-          a.start >= today() && a.start <= a.wear && a.wear <= a.due,
-          'Kiểm tra ngày giao, mặc và trả.',
-        );
         const lines = await products
           .find({ branchId, _id: { $in: a.items }, condition: 'Sẵn sàng' }, { session })
           .toArray();
@@ -71,11 +66,13 @@ export function registerOrders(app: Express, db: Database, core: Core) {
           delete line.cost;
           delete line.history;
         }
-        ensure(req.body.days !== undefined, 'Cần báo giá trước khi chốt');
+        
         const price = await pricing(db, branchId, { ...req.body, start: a.start }, lines, session);
+a.start=price.start;a.receive=price.receive;if(price.shippingFee!==undefined)a.shippingFee=price.shippingFee;else delete a.shippingFee
+ensure(a.start>=today()&&a.start<=a.wear&&a.wear<=a.due,'Kiểm tra ngày giao, mặc và trả')
         ensure(!price.issues.length, price.issues.join(' · '));
         const rule = price.rule;
-        ensure(rule, 'Chưa xác nhận chính sách cọc');
+
         ensure(
           req.body.paid === true &&
             req.body.total === price.netRentalTotal &&
@@ -319,9 +316,16 @@ export function registerOrders(app: Express, db: Database, core: Core) {
                   );
                 if (o.deposit) await pay('deposit');
                 if (o.region !== 'LOCAL') {
-                  if (req.body.address !== undefined) o.address = note.parse(req.body.address);
+                  if(req.body.shippingFee!==undefined)o.shippingFee=reservation.shape.shippingFee.parse(req.body.shippingFee)
+if(req.body.carrier!==undefined)o.carrier=note.parse(req.body.carrier)
+if(req.body.trackingCode!==undefined)o.trackingCode=note.parse(req.body.trackingCode)
+if (req.body.address !== undefined) o.address = note.parse(req.body.address);
                   if (req.body.shippingNote !== undefined)
                     o.shippingNote = note.parse(req.body.shippingNote);
+const policy=o.pricing?.policy
+ensure(!policy?.addressRequired||o.address,'Nhập địa chỉ nhận')
+ensure(!policy?.carrierRequired||o.carrier,'Nhập đơn vị vận chuyển')
+ensure(!policy?.trackingRequired||o.trackingCode,'Nhập mã vận đơn')
                 }
                 o.deliveredAt = stamp;
                 o.deliveredBy = auth.user.fullName;
