@@ -262,3 +262,154 @@
     padding-bottom: 255px;
   }
 }
+
+#root .rp .rp-body > nav {
+  padding: 8px;
+  background: white;
+  border: 1px solid #dfe6eb;
+  border-radius: 15px;
+  gap: 3px;
+}
+#root .rp .rp-body > nav button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.35;
+  padding: 13px 12px;
+  border-radius: 9px;
+  min-height: 46px;
+}
+#root .rp .rp-body > nav button svg {
+  flex: none;
+}
+#root .rp .rp-body > nav button:hover {
+  background: #f3f6f9;
+}
+#root .rp .rp-body > nav button[aria-pressed='true'] {
+  color: #155e56;
+  background: #e7f3ef;
+  font-weight: 700;
+}
+#root .rp .rp-editor {
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}
+#root .rp .rp-editor h2 {
+  font-size: 23px;
+  letter-spacing: -0.5px;
+  margin: 0 0 6px;
+}
+#root .rp .rp-editor .rp-help {
+  margin: 0 0 24px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #e6ebed;
+}
+#root .rp .rate-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 28px 0 14px;
+  color: #52667b;
+  font-size: 13px;
+}
+#root .rp .rate-title h3 {
+  margin: 0;
+  color: #172a45;
+  font-size: 17px;
+}
+#root .rp .rate-list {
+  border: 1px solid #dfe7ed;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+#root .rp .rate-list :is(.rate-head, .rp-line) {
+  display: grid;
+  grid-template-columns: 0.7fr 1fr 1.2fr 1.1fr 38px;
+  align-items: center;
+  padding: 12px 16px;
+  gap: 14px;
+}
+#root .rp .rate-head {
+  background: #f3f6f8;
+  color: #506075;
+  font-size: 13px;
+  font-weight: 600;
+}
+#root .rp .rate-head span:last-child,
+#root .rp .rate-preview {
+  text-align: right;
+}
+#root .rp .rate-preview {
+  color: #17655b;
+  font-size: 15px;
+}
+#root .rp .rate-list label > span {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+#root .rp .rate-list button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: transparent;
+  color: #687889;
+  box-shadow: none;
+  border: none;
+}
+#root .rp .rate-list button:hover {
+  color: #ab3139;
+  background: #fff1ef;
+}
+#root .rp .rate-list .rp-line:hover {
+  background: #fafcfc;
+}
+@container (max-width:620px) {
+  #root .rp .rate-list .rate-head {
+    display: none;
+  }
+  #root .rp .rate-list .rp-line {
+    grid-template-columns: 0.8fr 1fr 1.2fr;
+    gap: 10px;
+    padding: 14px 12px;
+  }
+  #root .rp .rate-list label > span {
+    position: static;
+    clip-path: none;
+    width: auto;
+    height: auto;
+    font-size: 12px;
+  }
+  #root .rp .rate-list :is(select, input) {
+    padding-inline: 7px;
+    font-size: 14px;
+  }
+  #root .rp .rate-list .rate-preview {
+    grid-column: 1/3;
+    text-align: left;
+  }
+  #root .rp .rate-preview:before {
+    content: 'Giá mẫu · ';
+    font-weight: 400;
+    font-size: 13px;
+  }
+  #root .rp .rate-list button {
+    justify-self: end;
+    width: 40px;
+  }
+}
+
+#root .rp button.primary:has(svg){display:inline-flex;align-items:center;justify-content:center;gap:8px}
+#root .rp :is(input,button,select,textarea){scroll-margin-block:110px 200px}
+#root .rp .rp-editor .rate-list input{font-variant-numeric:tabular-nums}
+@media(max-width:700px){
+#root .rp .rp-editor .rp-help{padding-bottom:12px;margin-bottom:16px;font-size:13px}
+#root .rp .rp-editor p{font-size:13px}
+#root .rp .rate-title{margin-top:20px}
+}

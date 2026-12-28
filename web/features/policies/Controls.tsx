@@ -1,3 +1,4 @@
+import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { cash } from '../../../shared/rentals';
 import { groups } from '../../../shared/pricing/types';
@@ -19,7 +20,7 @@ export function Num({
   const [focus, F] = useState(false);
   return (
     <label>
-      {label}
+      <span>{label}</span>
       <input
         type="text"
         inputMode={signed ? 'text' : 'numeric'}
@@ -166,47 +167,61 @@ export function Editor({ tab, c, set }: { tab: number; c: Config; set: (v: Confi
           {num('standardDays', 'Thời hạn tiêu chuẩn (ngày)')}
           {toggle('allowLong', 'Cho phép thuê dài ngày')}
         </div>
-        <p>
-          Tính cả ngày nhận và trả. Giá bằng VND, làm tròn đến 1 đồng. Ngày vượt hạn tính theo biểu
-          phí thuê thêm.
-        </p>
-        <h3>Điều chỉnh theo ngày</h3>
-        {c.adjustments.map((x, i) => {
-          const update = (v: Partial<typeof x>) =>
-            patch({ adjustments: c.adjustments.map((y, k) => (k === i ? { ...y, ...v } : y)) });
-          const price = dressPrice(350000, x.days, { ...policyV1, ...c });
-          return (
-            <div className="rp-line" key={i}>
-              <Num n={x.days} label="Số ngày" set={(days) => update({ days })} />
-              <label>
-                Điều chỉnh
-                <select
-                  value={x.delta > 0 ? 'plus' : 'minus'}
-                  onChange={(e) =>
-                    update({
-                      delta: (e.target.value === 'plus' ? 1 : -1) * (Math.abs(x.delta) || 1),
-                    })
-                  }
+        <p>Tính cả ngày nhận và trả. Ngày vượt hạn áp dụng biểu phí thuê thêm.</p>
+        <div className="rate-title">
+          <h3>Điều chỉnh theo ngày</h3>
+          <span>
+            Giá mẫu <b>350.000đ</b>
+          </span>
+        </div>
+        <div className="rate-list">
+          <div aria-hidden="true" className="rate-head">
+            <span>Số ngày</span>
+            <span>Điều chỉnh</span>
+            <span>Số tiền (đ)</span>
+            <span>Giá sau chỉnh</span>
+          </div>
+          {c.adjustments.map((x, i) => {
+            const update = (v: Partial<typeof x>) =>
+              patch({ adjustments: c.adjustments.map((y, k) => (k === i ? { ...y, ...v } : y)) });
+            const price = dressPrice(350000, x.days, { ...policyV1, ...c });
+            return (
+              <div className="rp-line" key={i}>
+                <Num n={x.days} label="Số ngày" set={(days) => update({ days })} />
+                <label>
+                  <span>Điều chỉnh</span>
+                  <select
+                    value={x.delta > 0 ? 'plus' : 'minus'}
+                    onChange={(e) =>
+                      update({
+                        delta: (e.target.value === 'plus' ? 1 : -1) * (Math.abs(x.delta) || 1),
+                      })
+                    }
+                  >
+                    <option value="minus">Giảm</option>
+                    <option value="plus">Tăng</option>
+                  </select>
+                </label>
+                <Num
+                  label="Số tiền (đ)"
+                  n={Math.abs(x.delta)}
+                  money
+                  set={(n) => update({ delta: x.delta > 0 ? n : -n })}
+                />
+                <strong className="rate-preview">
+                  {price === null ? 'Kiểm tra mốc' : cash(price)}
+                </strong>
+                <button
+                  aria-label={'Xóa mốc ' + x.days + ' ngày'}
+                  title="Xóa mốc"
+                  onClick={() => patch({ adjustments: c.adjustments.filter((_, k) => i !== k) })}
                 >
-                  <option value="minus">Giảm</option>
-                  <option value="plus">Tăng</option>
-                </select>
-              </label>
-              <Num
-                label="Số tiền (đ)"
-                n={Math.abs(x.delta)}
-                money
-                set={(n) => update({ delta: x.delta > 0 ? n : -n })}
-              />
-              <button
-                onClick={() => patch({ adjustments: c.adjustments.filter((_, k) => i !== k) })}
-              >
-                Xóa
-              </button>
-              <small>Váy 350.000đ → {price === null ? 'Kiểm tra mốc' : cash(price)}</small>
-            </div>
-          );
-        })}
+                  <Trash2 size={16} />
+                </button>
+              </div>
+            );
+          })}
+        </div>
         <button
           onClick={() =>
             patch({

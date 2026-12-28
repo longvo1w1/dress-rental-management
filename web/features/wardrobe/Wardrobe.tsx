@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight, ImageOff, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../../infrastructure/api';
@@ -103,6 +104,13 @@ export default function Wardrobe() {
       ),
     currentPage = Math.min(page, Math.max(1, Math.ceil(rows.length / 20))),
     selected = r.data?.find((p) => p._id === modal);
+  const photos = selected ? album(selected) : [];
+  const index = Math.max(0, photos.indexOf(focus));
+  const activePhoto = photos[index];
+  const name = selected?.name.replace(/^(.+?)\s*[-·]\s+/, (prefix, code) =>
+    code.trim() === selected.code ? '' : prefix,
+  );
+
   async function update(path: string, method: string, body?: unknown) {
     try {
       await api(path, { method, body });
@@ -452,7 +460,17 @@ export default function Wardrobe() {
         </Modal>
       )}
       {selected && (
-        <Modal className="cv-drawer" title={selected.code + ' · ' + selected.name} close={close}>
+        <Modal
+          className={editing ? 'cv-drawer' : 'cv-drawer item-detail'}
+          title={selected.code + ' · ' + selected.name}
+          heading={
+            <>
+              {!editing && <span className="item-code">{selected.code}</span>}
+              {name || selected.name}
+            </>
+          }
+          close={close}
+        >
           {editing && edit ? (
             <ProductEditor
               item={selected}
@@ -464,19 +482,114 @@ export default function Wardrobe() {
               }}
             />
           ) : (
-            <>
-              <p>
-                Giá trị {cash(selected.value)} · {selected.note}
-              </p>
-              <ProductHistory p={selected} orders={orders} />
-              {edit && (
-                <>
-                  <button className="primary" onClick={() => setEditing(true)}>
-                    Sửa sản phẩm và thêm ảnh
-                  </button>
-                  <small>Chọn nhiều ảnh cùng lúc. Ảnh đầu tiên là ảnh đại diện.</small>
-                  <label>
-                    Tình trạng
+            <div className="item-content">
+              <section className="item-gallery" aria-label="Ảnh sản phẩm">
+                <div className="item-stage">
+                  {activePhoto ? (
+                    <img alt="Xem ảnh lớn" src={'/api/rental-images/' + activePhoto} />
+                  ) : (
+                    <span>
+                      <ImageOff size={26} />
+                      Chưa có ảnh
+                    </span>
+                  )}
+                  {photos.length > 1 && (
+                    <>
+                      {[-1, 1].map((step) => (
+                        <button
+                          key={step}
+                          aria-label={step < 0 ? 'Ảnh trước' : 'Ảnh sau'}
+                          onClick={() =>
+                            show(photos[(index + step + photos.length) % photos.length])
+                          }
+                        >
+                          {step < 0 ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
+                        </button>
+                      ))}
+                      <small>
+                        {index + 1} / {photos.length}
+                      </small>
+                    </>
+                  )}
+                </div>
+                {photos.length > 1 && (
+                  <div className="item-strip">
+                    {photos.map((id, i) => (
+                      <button
+                        key={id}
+                        aria-label={'Xem ảnh ' + (i + 1)}
+                        aria-pressed={i === index}
+                        onClick={() => show(id)}
+                      >
+                        <Thumbnail id={id} />
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {edit && selected.images.length > 0 && (
+                  <div className="item-tools">
+                    {index === 0 ? (
+                      <span>Ảnh đại diện</span>
+                    ) : (
+                      <>
+                        <button
+                          onClick={() => {
+                            const images = [...selected.images];
+                            images.splice(index, 1);
+                            images.splice(index - 1, 0, activePhoto);
+                            void update('/wardrobe/' + modal, 'PATCH', { images });
+                          }}
+                        >
+                          Dịch lên
+                        </button>
+                        <button
+                          onClick={() =>
+                            void update('/wardrobe/' + modal, 'PATCH', { cover: activePhoto })
+                          }
+                        >
+                          Đưa lên đầu
+                        </button>
+                      </>
+                    )}
+                    <button
+                      onClick={() => {
+                        if (confirm('Xóa ảnh này khỏi ' + selected.code + '?'))
+                          void update('/rental-images/' + activePhoto, 'DELETE');
+                      }}
+                    >
+                      <Trash2 size={15} /> Xóa ảnh
+                    </button>
+                  </div>
+                )}
+              </section>
+              <section className="item-info">
+                <div className="item-prices">
+                  <div>
+                    Giá thuê<strong>{selected.price ? cash(selected.price) : 'Chưa có giá'}</strong>
+                  </div>
+                  <div>
+                    Giá trị<strong>{cash(selected.value)}</strong>
+                  </div>
+                </div>
+                <dl>
+                  {[
+                    ['Danh mục', selected.category],
+                    ['Kích cỡ', selected.size],
+                    ['Màu sắc', selected.color],
+                    ['Ghi chú', selected.note],
+                  ].map(
+                    ([label, v]) =>
+                      v && (
+                        <div key={label}>
+                          <dt>{label}</dt>
+                          <dd>{v}</dd>
+                        </div>
+                      ),
+                  )}
+                </dl>
+                <label>
+                  Tình trạng
+                  {edit ? (
                     <select
                       value={selected.condition}
                       onChange={(e) =>
@@ -487,87 +600,19 @@ export default function Wardrobe() {
                         <option key={k}>{k}</option>
                       ))}
                     </select>
-                  </label>
-                </>
-              )}
-              {!selected.images.length && selected.modelImages?.length ? (
-                <div>
-                  {selected.modelImages.map((id) => (
-                    <Thumbnail key={id} id={id} />
-                  ))}
-                </div>
-              ) : null}
-              {selected.images.length > 0 && (
-                <section>
-                  <img
-                    alt="Xem ảnh lớn"
-                    style={{ width: '100%', height: '35vh', objectFit: 'contain' }}
-                    src={
-                      '/api/rental-images/' +
-                      (selected.images.includes(focus) ? focus : selected.images[0])
-                    }
-                  />
-                  {selected.images.length > 1 && (
-                    <div className="actions">
-                      {[-1, 1].map((step) => (
-                        <button
-                          key={step}
-                          onClick={() =>
-                            show(
-                              selected.images[
-                                (Math.max(0, selected.images.indexOf(focus)) +
-                                  step +
-                                  selected.images.length) %
-                                  selected.images.length
-                              ],
-                            )
-                          }
-                        >
-                          {step < 0 ? 'Ảnh trước' : 'Ảnh sau'}
-                        </button>
-                      ))}
-                    </div>
+                  ) : (
+                    <strong>{selected.condition}</strong>
                   )}
-                </section>
-              )}
-              {selected.images.map((id, i) => (
-                <div key={id} className="actions">
-                  <button aria-label={'Xem ảnh ' + (i + 1)} onClick={() => show(id)}>
-                    <Thumbnail id={id} />
+                </label>
+                <ProductHistory p={selected} orders={orders} />
+                {edit && (
+                  <button className="primary" onClick={() => setEditing(true)}>
+                    <Pencil size={16} />
+                    Sửa sản phẩm và thêm ảnh
                   </button>
-                  {edit && (
-                    <>
-                      {i > 0 && (
-                        <button
-                          onClick={() => {
-                            const images = [...selected.images];
-                            images.splice(i, 1);
-                            images.splice(i - 1, 0, id);
-                            void update('/wardrobe/' + modal, 'PATCH', { images });
-                          }}
-                        >
-                          Dịch lên
-                        </button>
-                      )}
-                      <button
-                        disabled={i === 0}
-                        onClick={() => void update('/wardrobe/' + modal, 'PATCH', { cover: id })}
-                      >
-                        {i ? 'Đưa lên đầu' : 'Ảnh đại diện'}
-                      </button>
-                      <button
-                        onClick={() => {
-                          if (confirm('Xóa ảnh này khỏi ' + selected.code + '?'))
-                            void update('/rental-images/' + id, 'DELETE');
-                        }}
-                      >
-                        Xóa ảnh
-                      </button>
-                    </>
-                  )}
-                </div>
-              ))}
-            </>
+                )}
+              </section>
+            </div>
           )}
         </Modal>
       )}

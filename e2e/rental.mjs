@@ -115,12 +115,14 @@ try {
         expect(info.width).toBe(240);
       }
       await click('Ảnh sau');
+      await click('Xem ảnh 3');
       await page.getByText('Dịch lên').last().click();
       await expect.poll(async () => (await find())[0].images[1]).toBe(product.images[2]);
       await expect(page.getByLabel('Xem ảnh 3', { exact: true }).locator('img')).toHaveAttribute(
         'src',
         '/api/rental-images/' + product.images[1],
       );
+      await click('Xem ảnh 3');
       await page.getByText('Đưa lên đầu').last().click();
       await expect.poll(async () => (await find())[0].images[0]).toBe(product.images[1]);
       await click('Sửa sản phẩm và thêm ảnh');
