@@ -48,7 +48,7 @@ export default function Ledger() {
       (!deposits || ['deposit', 'refund'].includes(x.kind)) &&
       (!from || x.day >= from) &&
       (!to || x.day <= to) &&
-      (!kind || kind === x.kind),
+      (!kind || kind === x.kind || (kind === 'revenue' && ['rent', 'surcharge'].includes(x.kind))),
   );
   const pageNo = Math.min(page, Math.max(1, Math.ceil(rows.length / 20)));
   const summary = totals(rows);
@@ -80,6 +80,7 @@ export default function Ledger() {
             <option value="">Tất cả</option>
             {!deposits && (
               <>
+                <option value="revenue">Thuê và phụ thu</option>
                 <option value="rent">Tiền thuê</option>
                 <option value="surcharge">Phụ thu</option>
               </>

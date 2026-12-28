@@ -1,3 +1,4 @@
+import { collateral } from './deposits.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { Express } from 'express';
@@ -13,7 +14,7 @@ import {
   policyV1,
 } from '../../../shared/pricing/types.js';
 import { quote } from '../../../shared/pricing/engine.js';
-import { today, policy, product, reservation, type Product } from '../../../shared/rentals.js';
+import { dispatch, today, product, reservation, type Product } from '../../../shared/rentals.js';
 export const digest = (value: unknown) =>
   createHash('sha256').update(JSON.stringify(value)).digest('hex');
 export const coupons = (db: Database) => db.db.collection<Coupon>('rentalCoupons');
@@ -28,6 +29,7 @@ export async function pricing(
   session?: ClientSession,
 ) {
   const a = request.parse(body);
+  if (a.region !== 'LOCAL') a.start = dispatch(a.wear, a.region);
   ensure(
     items.length === a.items.length &&
       items.every(
@@ -47,18 +49,7 @@ export async function pricing(
     today(),
     policyV1,
   );
-  const dresses = items.filter((x) => x.pricingType === 'DRESS');
-  let rule = dresses.length === 1 ? policy(dresses[0], a.region) : null;
-  if (rule && a.region === 'LOCAL') {
-    const d = result.lines.find((x) => x.type === 'DRESS')!;
-    if (
-      d.price === null ||
-      d.price === 300000 ||
-      d.list > 300000 !== d.price > 300000 ||
-      (d.list > 300000 && d.price - result.discountTotal <= 300000)
-    )
-      rule = null;
-  }
+  const rule = await collateral(db, branchId, a.region, items, result, session);
   const token = digest([branchId, a, result, rule]);
   return { ...result, rule, token };
 }
@@ -112,7 +103,7 @@ export function registerPricing(app: Express, db: Database, core: Core) {
             }
             const row = await store.findOneAndUpdate(
               {
-                _id: z.uuid().parse(req.params.id),
+                _id: z.uuid().parse('id' in req.params ? req.params.id : undefined),
                 branchId,
                 revision: z.number().int().parse(req.body.revision),
               },

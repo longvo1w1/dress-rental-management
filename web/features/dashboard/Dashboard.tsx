@@ -40,6 +40,8 @@ export default function Dashboard() {
     'Cần chuẩn bị',
     'Cần giao',
     'Gửi tỉnh',
+    'Đã trả một phần',
+    'Chờ thu phụ phí',
     'Chờ hoàn cọc',
     'Cần giặt',
     'Cần sửa',
@@ -51,7 +53,7 @@ export default function Dashboard() {
           [
             'Tiền thuê hôm nay',
             cash(totals(l.data, now, now).rent),
-            '/expenses?day=' + now + '&kind=rent',
+            '/expenses?day=' + now + '&kind=revenue',
           ],
         ]
       : []),

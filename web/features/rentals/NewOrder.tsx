@@ -1,3 +1,5 @@
+import { useQuote, Breakdown, type Offer } from './Pricing';
+import type { Choice } from '../../../shared/pricing/types';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../../infrastructure/api';
@@ -7,11 +9,9 @@ import { Thumbnail } from '../wardrobe/Images';
 import {
   cash,
   matchesProduct,
-  isGarment,
   date,
   dispatch,
   displayDate,
-  policy,
   today,
   type Product,
 } from '../../../shared/rentals';
@@ -50,9 +50,26 @@ export default function NewOrder() {
     wear ? '/wardrobe?start=' + (start || wear) + '&due=' + (due || wear) : '',
     auth.user?.activeBranch,
   );
+  const [days, setDays] = useState(0),
+    [code, setCode] = useState(''),
+    [choice, choose] = useState<Choice>('NONE');
+  const input = {
+    days,
+    code: code.trim().toUpperCase() || undefined,
+    choice,
+    items,
+    start,
+    due,
+    region,
+    wear,
+  };
+  const offer = useQuote<Offer>(
+    items.length && start && due && wear && days > 0 ? '/pricing/quote' : '',
+    input,
+  );
+  const q = offer.data,
+    rule = q?.rule;
   const selected = r.data?.filter((p) => items.includes(p._id)) ?? [],
-    garments = selected.filter(isGarment),
-    rule = garments.length === 1 ? policy(garments[0], region) : null,
     visible = r.data?.filter((p) => matchesProduct(p, search, category, size)) ?? [];
   const matches = useResource<
     { _id: string; customerCode: string; fullName: string; phone: string }[]
@@ -73,6 +90,7 @@ export default function NewOrder() {
             matches.loading ||
             (options.length > 1 && !known) ||
             !rule ||
+            !!q?.issues.length ||
             !wear ||
             !start ||
             start > wear ||
@@ -86,27 +104,40 @@ export default function NewOrder() {
           submit={
             !selected.length
               ? 'Chọn trang phục để tiếp tục'
-              : 'Đã thu ' + cash(selected.reduce((n, p) => n + p.price, 0)) + ' · Xác nhận đơn'
+              : !q
+                ? 'Chờ báo giá'
+                : !rule || q.issues.length
+                  ? 'Cần xác nhận chính sách'
+                  : 'Đã thu ' + cash(q.netRentalTotal) + ' · Xác nhận đơn'
           }
           onSave={async (d) => {
-            await api('/rentals', {
-              method: 'POST',
-              body: {
-                ...Object.fromEntries(d),
-                id,
-                items,
-                paid: true,
-                total: selected.reduce((n, p) => n + p.price, 0),
-                wear,
-                region,
-                start,
-                due,
-                customerId: known?._id,
-                fullName: known?.fullName ?? name,
-                phone,
-              },
-            });
-            go('/orders?id=' + id);
+            try {
+              await api('/rentals', {
+                method: 'POST',
+                body: {
+                  ...Object.fromEntries(d),
+                  id,
+                  items,
+                  paid: true,
+                  total: q?.netRentalTotal,
+                  token: q?.token,
+                  days,
+                  choice,
+                  code: input.code,
+                  wear,
+                  region,
+                  start,
+                  due,
+                  customerId: known?._id,
+                  fullName: known?.fullName ?? name,
+                  phone,
+                },
+              });
+              go('/orders?id=' + id);
+            } catch (error) {
+              offer.refresh();
+              throw error;
+            }
           }}
         >
           <div className="form-grid booking-dates">
@@ -155,6 +186,17 @@ export default function NewOrder() {
                 onChange={(e) => D(e.target.value)}
               />
             </label>
+            <label>
+              Số ngày thuê đã chốt
+              <input
+                type="number"
+                min={1}
+                max={365}
+                required
+                value={days || ''}
+                onChange={(e) => setDays(Number(e.target.value))}
+              />
+            </label>
           </div>
           {wear && (
             <>
@@ -191,19 +233,6 @@ export default function NewOrder() {
                   />
                 </label>
               </div>
-              {selected.length > 0 && (
-                <div>
-                  <strong>Đã chọn · {cash(selected.reduce((sum, p) => sum + p.price, 0))}</strong>
-                  {selected.map((p) => (
-                    <p key={p._id}>
-                      {p.code} · {p.name} {p.size} {p.color} · {cash(p.price)}{' '}
-                      <button type="button" onClick={() => I(items.filter((x) => x !== p._id))}>
-                        Bỏ
-                      </button>
-                    </p>
-                  ))}
-                </div>
-              )}
               <State
                 {...r}
                 retry={r.reload}
@@ -217,31 +246,9 @@ export default function NewOrder() {
                       <input
                         type="checkbox"
                         checked={items.includes(p._id)}
-                        onChange={(e) => {
-                          if (
-                            e.target.checked &&
-                            isGarment(p) &&
-                            garments.length &&
-                            !confirm(
-                              'Thay ' +
-                                garments[0].code +
-                                ' bằng ' +
-                                p.code +
-                                '? Phụ kiện được giữ nguyên.',
-                            )
-                          )
-                            return;
-                          I(
-                            e.target.checked
-                              ? [
-                                  ...(isGarment(p)
-                                    ? items.filter((x) => !garments.some((g) => g._id === x))
-                                    : items),
-                                  p._id,
-                                ]
-                              : items.filter((x) => x !== p._id),
-                          );
-                        }}
+                        onChange={(e) =>
+                          I(e.target.checked ? [...items, p._id] : items.filter((x) => x !== p._id))
+                        }
                       />
                       {p.code} · {p.name} {p.size} {p.color} · {cash(p.price)}
                     </label>
@@ -261,12 +268,42 @@ export default function NewOrder() {
                     </button>
                   </div>
                 ))}
-                <p>
-                  Trang phục · {cash(garments.reduce((s, p) => s + p.price, 0))}
-                  <br />
-                  Phụ kiện ·{' '}
-                  {cash(selected.filter((p) => !isGarment(p)).reduce((s, p) => s + p.price, 0))}
-                </p>
+                <label>
+                  Mã giảm giá
+                  <input
+                    value={code}
+                    placeholder="Nhập mã nếu có"
+                    maxLength={40}
+                    onChange={(e) => setCode(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Ưu đãi
+                  <select
+                    aria-label="Ưu đãi"
+                    value={choice}
+                    onChange={(e) => choose(e.target.value as Choice)}
+                  >
+                    <option value="NONE">Không áp dụng</option>
+                    <option disabled={!q?.tripleDressDiscountEligible} value="TRIPLE">
+                      3 váy · 10% {q?.triple ? '−' + cash(q.triple) : ''}
+                    </option>
+                    <option disabled={q?.saving == null} value="COUPON">
+                      Dùng mã {q?.saving != null ? '−' + cash(q.saving) : ''}
+                    </option>
+                  </select>
+                </label>
+                {offer.error && <p role="alert">{offer.error}</p>}
+                {q && code && q.saving === null && (
+                  <p role="alert">Kiểm tra mã, hiệu lực hoặc quy tắc làm tròn.</p>
+                )}
+                {q?.tripleDressDiscountEligible && q.saving != null && (
+                  <div className="price-row">
+                    <b>3 váy · {q.triple === null ? 'Chờ duyệt' : cash(q.triple)}</b>
+                    <b>Mã · {cash(q.saving)}</b>
+                  </div>
+                )}
+                {q && <Breakdown q={q} o={selected} />}
                 {items.length !== selected.length && (
                   <button
                     type="button"
@@ -283,9 +320,9 @@ export default function NewOrder() {
                       ? 'Cần ảnh hai mặt CCCD trước khi giao'
                       : (region === 'LOCAL' ? 'Cọc lúc giao ' : 'Cọc ngày gửi hàng ') +
                         cash(rule.deposit)
-                    : garments.length === 1
-                      ? 'Giá thuê đúng 300.000đ đang chờ xác nhận chính sách.'
-                      : 'Chọn một trang phục chính hoặc một bộ. Chọn mẫu khác để đổi, vẫn giữ phụ kiện.'}
+                    : q
+                      ? 'Chờ xác nhận chính sách cọc. Báo giá chưa gồm tiền cọc.'
+                      : ''}
                 </p>
                 <h3>Thông tin khách hàng</h3>
                 <div className="form-grid">

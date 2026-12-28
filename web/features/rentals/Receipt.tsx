@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { cash, displayDate, type Rental } from '../../../shared/rentals';
 import { dateAt } from '../../../shared/pricing/duration';
 import { settlement } from '../../../shared/pricing/settlement';
@@ -19,79 +20,81 @@ export function Receipt({
   if (!price) return null;
   const s = settlement(o);
   const code = (k: string) => o.lines.find((x) => x._id === k)?.code;
+  const receipt = (
+    <article className="receipt">
+      <h3>RENT BY CHOUVIE</h3>
+      <p>
+        #{o._id.slice(-8).toUpperCase()} · {displayDate(dateAt(price.confirmedAt))} · {price.days}{' '}
+        ngày
+      </p>
+      <strong>
+        {o.fullName} · {o.phone}
+      </strong>
+      <p>
+        Nhận {displayDate(o.start)} · Mặc {displayDate(o.wear)} · Hẹn trả {displayDate(o.due)}
+      </p>
+      {o.deliveredAt && <p>Đã giao {displayDate(dateAt(o.deliveredAt))}</p>}
+      {price.lines.map((x) => {
+        const p = o.lines.find((i) => i._id === x.id)!,
+          t = o.tracking?.[x.id];
+        return (
+          <section key={x.id}>
+            <strong>
+              {p.name} · {p.code} {p.size} {p.color}
+            </strong>
+            <div>
+              Niêm yết {cash(x.list)} {x.shortDiscount > 0 && ' · Giảm ' + cash(x.shortDiscount)} ·{' '}
+              {x.comboId
+                ? 'Theo combo'
+                : x.mode === 'BORROWED_WITH_DRESS'
+                  ? 'Mượn miễn phí'
+                  : cash(x.price!)}
+            </div>
+            {t && (
+              <div>
+                {t.actualReturnAt ? 'Trả ' + displayDate(dateAt(t.actualReturnAt)) : 'Đang thuê'} ·
+                Lấy sớm {cash(t.earlyFee)} · Trễ {t.actualLateDays} ngày, miễn {t.waivedLateDays} ·{' '}
+                {t.pending?.length ? 'Chờ đối soát' : cash(t.lateFee)}
+              </div>
+            )}
+          </section>
+        );
+      })}
+      {price.combos.map((c) => (
+        <p key={c.id}>
+          {c.items.map(code).join(' + ')} · {cash(c.total)} · Tiết kiệm {cash(c.saving)}
+        </p>
+      ))}
+      <p>
+        Tạm tính {cash(price.rentalSubtotal)} ·{' '}
+        {price.coupon?.code ?? (price.choice === 'TRIPLE' ? 'Ưu đãi 3 váy' : 'Giảm giá')}{' '}
+        {price.discountTotal ? '−' : ''}
+        {cash(price.discountTotal)}
+      </p>
+      {o.pendingFees?.length ? <b>Chờ đối soát phụ thu · Số liệu tạm tính</b> : null}
+      {Object.entries({
+        'Tiền thuê': o.amount,
+        'Phụ thu': s.surchargeTotal,
+        'Tổng tiền': s.finalRentalTotal,
+        'Đã thu': s.paid,
+        'Còn lại': s.balance,
+        'Cọc đã thu': s.held + s.refunded,
+        'Cọc đang giữ': s.held,
+        'Đã hoàn cọc': s.refunded,
+      }).map(([key, value]) => (
+        <div className="price-row" key={key}>
+          {key}
+          <strong>{cash(value)}</strong>
+        </div>
+      ))}
+    </article>
+  );
   return (
     <>
       <details className="print-preview">
         <summary>Xem phiếu thuê và quyết toán</summary>
-        <article className="receipt">
-          <h3>RENT BY CHOUVIE</h3>
-          <p>
-            #{o._id.slice(-8).toUpperCase()} · {displayDate(dateAt(price.confirmedAt))} ·{' '}
-            {price.days} ngày
-          </p>
-          <strong>
-            {o.fullName} · {o.phone}
-          </strong>
-          <p>
-            Nhận {displayDate(o.start)} · Mặc {displayDate(o.wear)} · Hẹn trả {displayDate(o.due)}
-          </p>
-          {o.deliveredAt && <p>Đã giao {displayDate(dateAt(o.deliveredAt))}</p>}
-          {price.lines.map((x) => {
-            const p = o.lines.find((i) => i._id === x.id)!,
-              t = o.tracking?.[x.id];
-            return (
-              <section key={x.id}>
-                <strong>
-                  {p.name} · {p.code} {p.size} {p.color}
-                </strong>
-                <div>
-                  Niêm yết {cash(x.list)}{' '}
-                  {x.shortDiscount > 0 && ' · Giảm ' + cash(x.shortDiscount)} ·{' '}
-                  {x.comboId
-                    ? 'Theo combo'
-                    : x.mode === 'BORROWED_WITH_DRESS'
-                      ? 'Mượn miễn phí'
-                      : cash(x.price!)}
-                </div>
-                {t && (
-                  <div>
-                    {t.actualReturnAt
-                      ? 'Trả ' + displayDate(dateAt(t.actualReturnAt))
-                      : 'Đang thuê'}{' '}
-                    · Lấy sớm {cash(t.earlyFee)} · Trễ {t.actualLateDays} ngày, miễn{' '}
-                    {t.waivedLateDays} · {o.pendingFees?.length ? 'Chờ đối soát' : cash(t.lateFee)}
-                  </div>
-                )}
-              </section>
-            );
-          })}
-          {price.combos.map((c) => (
-            <p key={c.id}>
-              {c.items.map(code).join(' + ')} · {cash(c.total)} · Tiết kiệm {cash(c.saving)}
-            </p>
-          ))}
-          <p>
-            Tạm tính {cash(price.rentalSubtotal)} ·{' '}
-            {price.coupon?.code ?? (price.choice === 'TRIPLE' ? 'Ưu đãi 3 váy' : 'Giảm giá')} −
-            {cash(price.discountTotal)}
-          </p>
-          {o.pendingFees?.length ? <b>Chờ đối soát phụ thu · Số liệu tạm tính</b> : null}
-          {Object.entries({
-            'Tiền thuê': o.amount,
-            'Phụ thu': s.surchargeTotal,
-            'Tổng tiền': s.finalRentalTotal,
-            'Đã thu': s.paid,
-            'Còn lại': s.balance,
-            'Cọc đã thu': s.held + s.refunded,
-            'Cọc đang giữ': s.held,
-            'Đã hoàn cọc': s.refunded,
-          }).map(([key, value]) => (
-            <div className="price-row" key={key}>
-              {key}
-              <strong>{cash(value)}</strong>
-            </div>
-          ))}
-        </article>
+        {receipt}
+        {createPortal(<div className="chouvie-print">{receipt}</div>, document.body)}
         <button type="button" onClick={() => window.print()}>
           In / Lưu PDF
         </button>
@@ -104,7 +107,7 @@ export function Receipt({
       {s.balance > 0 && (
         <section className="price-box">
           <strong>Còn phải thu {cash(s.balance)}</strong>
-          {collect && !o.pendingFees?.length && (
+          {collect && (
             <Form
               key={s.balance}
               submit="Xác nhận thu phụ phí"

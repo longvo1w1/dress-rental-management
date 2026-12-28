@@ -83,10 +83,7 @@ export async function collect(
 ) {
   const amount = money.parse(body.amount),
     balance = settlement(o).balance;
-  ensure(
-    !o.pendingFees?.length && amount <= balance && body.balance === balance,
-    'Số dư đã thay đổi, kiểm tra lại',
-  );
+  ensure(amount <= balance && body.balance === balance, 'Số dư đã thay đổi, kiểm tra lại');
   let skip = o.feePaid ?? 0,
     left = amount;
   const fees: NonNullable<Movement['fees']> = [];

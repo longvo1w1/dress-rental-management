@@ -140,13 +140,15 @@ export function registerOrders(app: Express, db: Database, core: Core) {
             confirmedAt: new Date().toISOString(),
             confirmedBy: auth.user.fullName,
           },
-          ...rule,
+          deposit: rule.deposit,
+          identity: rule.identity,
         };
         await orders.insertOne(row, { session });
         await ledger.insertOne(
           {
             _id: randomUUID(),
             branchId,
+            actor: auth.user.fullName,
             kind: 'rent',
             order: id,
             amount: row.amount,
@@ -178,6 +180,7 @@ export function registerOrders(app: Express, db: Database, core: Core) {
                   order: _id,
                   kind,
                   method: method.parse(req.body.method),
+                  actor: auth.user.fullName,
                   amount: o.deposit,
                   day: today(),
                 },
@@ -272,7 +275,7 @@ export function registerOrders(app: Express, db: Database, core: Core) {
                     ensure(track && !track.actualReturnAt);
                     Object.assign(track, {
                       ...line,
-                      lateFee: event.amount === null ? 0 : line.lateFee,
+                      lateFee: line.lateFee,
                       earlyFee: track.earlyFee,
                       actualReturnAt: stamp,
                       returnedBy: auth.user.fullName,

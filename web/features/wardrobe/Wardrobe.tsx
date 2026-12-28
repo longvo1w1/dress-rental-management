@@ -41,6 +41,7 @@ export default function Wardrobe() {
   const auth = useAuth(),
     edit = auth.hasPermission('rentals.catalog'),
     [search, Q] = useState(''),
+    [review, check] = useState(false),
     [category, setCategory] = useState(''),
     [size, setSize] = useState(''),
     [condition, setCondition] = useState(''),
@@ -80,6 +81,7 @@ export default function Wardrobe() {
   const rows = (r.data ?? [])
       .filter(
         (p) =>
+          (!review || p.pricingType === 'OTHER' || !p.pricingType) &&
           (!photo || (photo === 'yes') === !!album(p).length) &&
           matchesProduct(p, search, category, size) &&
           (!color ||
@@ -188,6 +190,17 @@ export default function Wardrobe() {
         </label>
         <details className="catalog-filters">
           <summary>Bộ lọc nâng cao</summary>
+          <label>
+            <input
+              type="checkbox"
+              checked={review}
+              onChange={(e) => {
+                check(e.target.checked);
+                P(1);
+              }}
+            />{' '}
+            Cần kiểm tra nhóm giá
+          </label>
           <div className="form-grid">
             <label>
               Loại sản phẩm

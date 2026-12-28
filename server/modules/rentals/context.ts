@@ -35,7 +35,7 @@ export function storeFor(db: Database, core: Core) {
           action,
           ...('pricing' in row && row.pricing
             ? {
-                amount: (row as unknown as import('../../../shared/rentals.js').Rental).amount,
+                amount: 'amount' in row ? row.amount : undefined,
                 pricing: row.pricing,
                 tracking: 'tracking' in row ? row.tracking : undefined,
                 feePaid: 'feePaid' in row ? row.feePaid : undefined,

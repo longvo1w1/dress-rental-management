@@ -149,7 +149,11 @@ export default function Customers() {
                             {auth.hasPermission('finance.view') &&
                               ' · Thuê ' +
                                 list
-                                  .reduce((s, o) => s + (o.state === 'review' ? 0 : o.amount), 0)
+                                  .reduce(
+                                    (s, o) =>
+                                      s + (o.state === 'review' ? 0 : o.amount + (o.feePaid ?? 0)),
+                                    0,
+                                  )
                                   .toLocaleString('vi-VN') +
                                 'đ · Cọc ' +
                                 list

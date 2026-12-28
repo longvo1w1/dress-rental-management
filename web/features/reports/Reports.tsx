@@ -183,7 +183,18 @@ export default function Reports() {
             'Doanh thu thuê': s.rent,
             ...(allowed
               ? {
-                  'Trước ưu đãi đơn mới': priced.reduce((n, p) => n + p.rentalSubtotal, 0),
+                  'Trước giảm giá · đơn mới': priced.reduce(
+                    (n, p) =>
+                      n +
+                      p.rentalSubtotal +
+                      p.lines.reduce((a, x) => a + x.shortDiscount, 0) +
+                      p.combos.reduce((a, c) => a + c.saving, 0),
+                    0,
+                  ),
+                  'Tiết kiệm combo': priced
+                    .flatMap((p) => p.combos)
+                    .reduce((n, c) => n + c.saving, 0),
+                  'Trước coupon / ưu đãi 3 váy': priced.reduce((n, p) => n + p.rentalSubtotal, 0),
                   'Giảm thuê ngắn ngày': priced
                     .flatMap((p) => p.lines)
                     .reduce((n, x) => n + x.shortDiscount, 0),
@@ -224,7 +235,8 @@ export default function Reports() {
             </div>
             <p>
               Doanh thu theo ngày thu tiền. Tỷ lệ đặt là số ngày có lịch trên tổng ngày trong kỳ,
-              bao gồm đơn đã trả.
+              bao gồm đơn đã trả. Đơn có combo hoặc giảm giá toàn đơn chờ duyệt cách phân bổ theo
+              món. Phụ thu được báo cáo riêng theo ngày thu.
             </p>
             {days > 0 ? (
               <div className="table-wrap">

@@ -14,6 +14,7 @@ export type EventLine = {
   chargeableLateDays: number;
   lateFee: number;
   kind: FeeKind;
+  pending?: string[];
   freeReturnThrough?: string;
 };
 export type Tracking = EventLine & {
@@ -43,6 +44,7 @@ export function eventQuote(
   const lines: EventLine[] = price.lines
     .filter((x) => ids.includes(x.id))
     .map((x) => {
+      const pending = new Set<string>();
       const dress = x.type === 'DRESS';
       const waivedLateDays =
         dress && freeReturnThrough
@@ -50,30 +52,32 @@ export function eventQuote(
           : 0;
       const chargeableLateDays = actualLateDays - waivedLateDays;
       if (!local && ((!returned && earlyDays) || actualLateDays))
-        issues.add('Chờ duyệt phí vận chuyển tỉnh');
+        pending.add('Chờ duyệt phí vận chuyển tỉnh');
       if (dress && count > 1 && ((!returned && earlyDays) || chargeableLateDays))
-        issues.add('Chờ duyệt phụ thu nhiều váy');
-      if (dress && count >= 4 && actualLateDays) issues.add('Chờ duyệt miễn trễ từ bốn váy');
+        pending.add('Chờ duyệt phụ thu nhiều váy');
+      if (dress && count >= 4 && actualLateDays) pending.add('Chờ duyệt miễn trễ từ bốn váy');
       if (dress && waivedLateDays && chargeableLateDays)
-        issues.add('Chờ duyệt bậc phí sau ngày miễn');
+        pending.add('Chờ duyệt bậc phí sau ngày miễn');
       if (dress && chargeableLateDays && earlyDays)
-        issues.add('Chờ duyệt phí vừa giao sớm vừa trả trễ');
+        pending.add('Chờ duyệt phí vừa giao sớm vừa trả trễ');
       if (actualLateDays && x.mode === 'BORROWED_WITH_DRESS')
-        issues.add('Chờ duyệt phí trang sức mượn');
+        pending.add('Chờ duyệt phí trang sức mượn');
       const earlyFee = dress && !returned ? tier(earlyDays, p) : 0;
       const lateFee = dress
         ? tier(chargeableLateDays, p)
         : vnd(chargeableLateDays * p.accessoryLate);
+      for (const issue of pending) issues.add(issue);
       return {
+        pending: [...pending],
         id: x.id,
         scheduledPickupDate: start,
         scheduledReturnDate: due,
         earlyDays,
-        earlyFee,
+        earlyFee: pending.size ? 0 : earlyFee,
         actualLateDays,
         waivedLateDays,
         chargeableLateDays,
-        lateFee,
+        lateFee: pending.size ? 0 : lateFee,
         freeReturnThrough: dress ? freeReturnThrough : undefined,
         kind: !returned
           ? 'EARLY_PICKUP_FEE'

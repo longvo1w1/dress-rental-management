@@ -1,3 +1,4 @@
+import { groups, classify } from '../../../shared/pricing/types';
 import { useEffect, useState, useRef } from 'react';
 import { Field, Form } from '../../shared/ui/components';
 import { api } from '../../infrastructure/api';
@@ -46,6 +47,8 @@ export function ProductEditor({
       if (!saved) {
         const values = {
           ...Object.fromEntries(d),
+          borrowable: d.has('borrowable'),
+          pricingType: d.get('pricingType') || classify(String(d.get('category'))),
           price: parseMoney(d.get('price')),
           value: parseMoney(d.get('value')),
           cost: d.get('cost') ? parseMoney(d.get('cost')) : undefined,
@@ -214,8 +217,23 @@ export function ProductEditor({
           <Field value={item?.size} name="size" label="Size" />
           <Field value={item?.color} name="color" label="Màu" />
           <h3 style={{ gridColumn: '1/-1' }}>Giá và tồn kho</h3>
-          <Money value={item?.price} name="price" label="Giá thuê (đ)" required />
-          <Money value={item?.value} name="value" label="Giá trị cọc tỉnh (đ)" required />
+          <label>
+            Nhóm tính giá
+            <select name="pricingType" defaultValue={item?.pricingType ?? ''}>
+              <option value="">Theo loại chuẩn khi tạo</option>
+              {Object.entries(groups).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <input type="checkbox" name="borrowable" defaultChecked={item?.borrowable ?? true} />{' '}
+            Cho mượn trang sức kèm váy
+          </label>
+          <Money value={item?.price} name="price" label="Giá thuê niêm yết (đ)" required />
+          <Money value={item?.value} name="value" label="Giá trị sản phẩm (đ)" required />
           <label>
             Tình trạng
             <select defaultValue={item?.condition} name="condition">

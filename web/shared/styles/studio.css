@@ -1570,3 +1570,63 @@
     gap: 6px;
   }
 }
+
+.price-box,
+.receipt {
+  margin: 14px 0;
+  padding: 16px;
+  background: #f5f8fb;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.price-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 7px 0;
+}
+.price-row small {
+  display: block;
+  font-size: 12px;
+  margin-top: 4px;
+}
+.price-row strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.print-preview summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 14px 0;
+}
+.receipt section {
+  padding: 10px 0;
+  border-bottom: 1px solid #dde4ee;
+}
+
+.chouvie-print {
+  display: none;
+}
+@media print {
+  body:has(> .chouvie-print) {
+    overflow: visible !important;
+    height: auto !important;
+  }
+  body:has(> .chouvie-print) > * {
+    display: none !important;
+  }
+  body:has(> .chouvie-print) > .chouvie-print {
+    display: block !important;
+  }
+  .chouvie-print .receipt {
+    background: white;
+    max-width: none;
+    color: black;
+    margin: 0;
+  }
+  .chouvie-print .receipt section,
+  .chouvie-print .price-row {
+    break-inside: avoid;
+  }
+}
