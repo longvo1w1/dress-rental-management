@@ -1,3 +1,4 @@
+import { MoneyInput, parseMoney } from '../../shared/ui/MoneyInput';
 import { createPortal } from 'react-dom';
 import { cash, displayDate, type Rental } from '../../../shared/rentals';
 import { dateAt } from '../../../shared/pricing/duration';
@@ -127,7 +128,7 @@ export function Receipt({
                   method: 'POST',
                   body: {
                     method: d.get('method'),
-                    amount: Number(d.get('amount')),
+                    amount: parseMoney(d.get('amount')),
                     balance: s.balance,
                     paymentId: id,
                   },
@@ -138,8 +139,7 @@ export function Receipt({
             >
               <label>
                 Thu đợt này (đ)
-                <input
-                  type="number"
+                <MoneyInput
                   min={1}
                   max={s.balance}
                   required

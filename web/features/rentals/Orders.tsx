@@ -1,3 +1,4 @@
+import { MoneyInput, parseMoney } from '../../shared/ui/MoneyInput';
 import { Coupons } from './Coupons';
 import { Receipt } from './Receipt';
 import { EventPanel, useQuote } from './Pricing';
@@ -392,7 +393,7 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
                   shippingNote: d.get('shippingNote') ?? undefined,
                   carrier: d.get('carrier') ?? undefined,
                   trackingCode: d.get('trackingCode') ?? undefined,
-                  shippingFee: d.get('shippingFee') ? Number(d.get('shippingFee')) : undefined,
+                  shippingFee: d.get('shippingFee') ? parseMoney(d.get('shippingFee')) : undefined,
                   address: d.get('address') ?? undefined,
                   note: d.get('note') ?? '',
                   eventToken: event?.token,
@@ -429,7 +430,7 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
               </label>
               <label>
                 Phí vận chuyển (đ)
-                <input name="shippingFee" type="number" min={0} defaultValue={o.shippingFee} />
+                <MoneyInput name="shippingFee" defaultValue={o.shippingFee} />
               </label>
               <label>
                 Ghi chú vận chuyển

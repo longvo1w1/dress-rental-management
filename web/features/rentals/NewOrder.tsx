@@ -1,3 +1,4 @@
+import { MoneyInput } from '../../shared/ui/MoneyInput';
 import { duration } from '../../../shared/pricing/duration';
 import type { Config } from '../../../shared/pricing/config';
 import { useQuote, Breakdown, type Offer } from './Pricing';
@@ -229,12 +230,7 @@ export default function NewOrder() {
                   <Field name="trackingCode" label="Mã vận đơn" />
                   <label>
                     Phí vận chuyển thực tế (đ)
-                    <input
-                      type="number"
-                      min="0"
-                      value={shipping}
-                      onChange={(e) => setShipping(e.target.value)}
-                    />
+                    <MoneyInput value={shipping} onValue={setShipping} />
                   </label>
                   <Field name="shippingNote" label="Ghi chú vận chuyển" />
                 </div>

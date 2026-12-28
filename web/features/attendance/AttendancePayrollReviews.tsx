@@ -1,3 +1,4 @@
+import { MoneyInput, parseMoney } from '../../shared/ui/MoneyInput';
 import { formatTime24, formatDateTime24 } from "../../shared/time-format";
 import { useEffect, useRef, useState } from 'react';
 import { api } from "../../infrastructure/api";
@@ -711,7 +712,7 @@ export function AttendancePayrollReviews({
                               data.get(needsResolution ? 'recognizedPaidMinutes' : 'paidMinutes'),
                             )
                           : null,
-                      deductionAmount: action === 'DEDUCTION' ? Number(data.get('deduction')) : 0,
+                      deductionAmount: action === 'DEDUCTION' ? parseMoney(data.get('deduction')) : 0,
                       reason: String(data.get('reason')),
                       ...(override && action === 'APPLY_PENALTY'
                         ? {
@@ -719,7 +720,7 @@ export function AttendancePayrollReviews({
                               .filter((type) => selected.exceptions.includes(type))
                               .map((exceptionType) => ({
                                 exceptionType,
-                                amount: Number(data.get(`override-${exceptionType}`)),
+                                amount: parseMoney(data.get(`override-${exceptionType}`)),
                                 note: String(data.get('reason')),
                               })),
                           }
@@ -859,11 +860,8 @@ export function AttendancePayrollReviews({
                     .map((type) => (
                       <label key={type}>
                         Mức phạt {type === 'LATE' ? 'đi trễ' : 'về sớm'} (VND)
-                        <input
+                        <MoneyInput
                           name={`override-${type}`}
-                          type="number"
-                          step="1"
-                          min="0"
                           required
                           defaultValue={
                             selected.penaltyDeductions?.find((p) => p.exceptionType === type)
@@ -945,7 +943,7 @@ export function AttendancePayrollReviews({
             {action === 'DEDUCTION' && (
               <label>
                 Số tiền khấu trừ (VND)
-                <input name="deduction" type="number" min="0" step="1" required />
+                <MoneyInput name="deduction" required />
               </label>
             )}
             <label>

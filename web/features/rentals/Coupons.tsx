@@ -1,3 +1,4 @@
+import { MoneyInput, parseMoney } from '../../shared/ui/MoneyInput';
 import { useState } from 'react';
 import { api } from '../../infrastructure/api';
 import { Form, Modal, useResource } from '../../shared/ui/components';
@@ -55,7 +56,7 @@ export function Coupons() {
                 body: {
                   ...Object.fromEntries(d),
                   revision: row?.revision,
-                  value: Number(d.get('value')),
+                  value: parseMoney(d.get('value')),
                   active: d.has('active'),
                   from: d.get('from') || undefined,
                   to: d.get('to') || undefined,
@@ -80,17 +81,7 @@ export function Coupons() {
                 Tên chương trình
                 <input name="name" required defaultValue={row?.name} />
               </label>
-              <label>
-                Loại
-                <select name="type" defaultValue={row?.type}>
-                  <option value="FIXED_AMOUNT">Số tiền (đ)</option>
-                  <option value="PERCENTAGE">Phần trăm</option>
-                </select>
-              </label>
-              <label>
-                Giá trị
-                <input type="number" min={1} required name="value" defaultValue={row?.value} />
-              </label>
+              <CouponValue row={row} />
               <label>
                 Từ ngày
                 <input type="date" name="from" defaultValue={row?.from} />
@@ -111,6 +102,41 @@ export function Coupons() {
           </Form>
         </Modal>
       )}
+    </>
+  );
+}
+
+function CouponValue({ row }: { row?: Row }) {
+  const [kind, change] = useState<string>(row?.type ?? 'FIXED_AMOUNT');
+  return (
+    <>
+      <label>
+        Loại
+        <select name="type" value={kind} onChange={(e) => change(e.target.value)}>
+          <option value="FIXED_AMOUNT">Số tiền (đ)</option>
+          <option value="PERCENTAGE">Phần trăm</option>
+        </select>
+      </label>
+      <label>
+        Giá trị
+        {kind === 'FIXED_AMOUNT' ? (
+          <MoneyInput
+            min={1}
+            required
+            name="value"
+            defaultValue={row?.type === kind ? row.value : undefined}
+          />
+        ) : (
+          <input
+            type="number"
+            min={1}
+            max={100}
+            required
+            name="value"
+            defaultValue={row?.type === kind ? row.value : undefined}
+          />
+        )}
+      </label>
     </>
   );
 }

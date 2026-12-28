@@ -1,3 +1,4 @@
+import { MoneyInput } from '../../shared/ui/MoneyInput';
 import { ChevronLeft, ChevronRight, ImageOff, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -278,11 +279,11 @@ export default function Wardrobe() {
             </label>
             <label>
               Giá từ
-              <input type="number" min="0" value={min} onChange={(e) => L(e.target.value)} />
+              <MoneyInput value={min} onValue={L} />
             </label>
             <label>
               Đến giá
-              <input type="number" min="0" value={max} onChange={(e) => H(e.target.value)} />
+              <MoneyInput value={max} onValue={H} />
             </label>
             <>
               <label>

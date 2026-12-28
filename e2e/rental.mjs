@@ -69,7 +69,18 @@ try {
         value: '1800000',
       }))
         await fill(k, v);
-      await expect(page.locator('[name=price]')).toHaveValue('450.000');
+      const priceField=page.locator('[name=price]');
+      await priceField.fill('');
+      await priceField.pressSequentially('3000');
+      await expect(priceField).toHaveValue('3,000');
+      await priceField.press('Home');
+      await priceField.press('ArrowRight');
+      await priceField.press('5');
+      await expect(priceField).toHaveValue('35,000');
+      await priceField.press('Backspace');
+      await expect(priceField).toHaveValue('3,000');
+      await priceField.fill('450.000');
+      await expect(priceField).toHaveValue('450,000');
       await click('+ Thêm size hoặc màu');
       await page.getByLabel('Size bổ sung').fill('M');
       await page.getByLabel('Số chiếc').last().fill('2');

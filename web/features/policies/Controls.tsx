@@ -1,3 +1,4 @@
+import { MoneyInput } from '../../shared/ui/MoneyInput';
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { cash } from '../../../shared/rentals';
@@ -18,13 +19,28 @@ export function Num({
   signed?: boolean;
 }) {
   const [focus, F] = useState(false);
+  if (money)
+    return (
+      <label>
+        <span>{label}</span>
+        <MoneyInput
+          onBlur={() => F(false)}
+          maxDigits={12}
+          value={focus && n === 0 ? '' : String(n)}
+          onValue={(raw) => {
+            F(raw === '');
+            set(Number(raw));
+          }}
+        />
+      </label>
+    );
   return (
     <label>
       <span>{label}</span>
       <input
         type="text"
         inputMode={signed ? 'text' : 'numeric'}
-        value={money && !focus ? n.toLocaleString('vi-VN') : focus && n === 0 ? '' : String(n)}
+        value={focus && n === 0 ? '' : String(n)}
         onFocus={() => F(true)}
         onBlur={() => F(false)}
         onChange={(e) => {

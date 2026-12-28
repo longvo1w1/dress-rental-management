@@ -1,3 +1,4 @@
+import { MoneyInput } from '../../shared/ui/MoneyInput';
 import { useState } from 'react';
 import { useAuth } from '../../app/providers/AuthProvider';
 import { Form, Field, Modal, State, useResource } from '../../shared/ui/components';
@@ -56,8 +57,7 @@ export function CategoryManager({ close }: { close: () => void }) {
     </Modal>
   );
 }
-export const parseMoney = (v: FormDataEntryValue | null) =>
-  Number(String(v ?? '').replaceAll('.', ''));
+export { parseMoney } from '../../shared/ui/MoneyInput';
 export function Money({
   name,
   label,
@@ -69,20 +69,10 @@ export function Money({
   value?: number;
   required?: boolean;
 }) {
-  const [amount, set] = useState(value?.toLocaleString('vi-VN') ?? '');
   return (
     <label>
       {label}
-      <input
-        name={name}
-        inputMode="numeric"
-        required={required}
-        value={amount}
-        onChange={(e) => {
-          const v = e.target.value.replaceAll('.', '');
-          if (/^\d{0,13}$/.test(v)) set(v ? Number(v).toLocaleString('vi-VN') : '');
-        }}
-      />
+      <MoneyInput name={name} required={required} defaultValue={value} />
     </label>
   );
 }

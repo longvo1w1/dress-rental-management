@@ -119,7 +119,7 @@ try {
       await expect(dialog).toHaveCount(0);
       await page.goto(base + '/orders?id=' + id);
       const amount = dialog.locator('[name=amount]');
-      await expect(amount).toHaveValue(String(n === -2 ? 50000 : 105000));
+      await expect(amount).toHaveValue(n === -2 ? '50,000' : '105,000');
       await amount.fill('10000');
       await snap('balance' + -n, dialog.locator('.price-box').filter({ hasText: 'Còn phải thu' }));
       await dialog.getByRole('button', { name: 'Xác nhận thu phụ phí' }).click();

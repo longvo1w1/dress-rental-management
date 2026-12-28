@@ -1,3 +1,4 @@
+import { MoneyInput, parseMoney } from '../../shared/ui/MoneyInput';
 import { useHrBranchScope } from '../workforce/public/useHrBranchScope';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -761,12 +762,12 @@ function SalaryPanel({ employee }: { employee: Employee }) {
                 body: {
                   employeeId: employee._id,
                   payType,
-                  monthlySalary: Number(d.get('monthlySalary') ?? 0),
-                  hourlyRate: Number(d.get('hourlyRate') ?? 0),
-                  shiftRate: Number(d.get('shiftRate') ?? 0),
+                  monthlySalary: parseMoney(d.get('monthlySalary')),
+                  hourlyRate: parseMoney(d.get('hourlyRate')),
+                  shiftRate: parseMoney(d.get('shiftRate')),
                   standardWorkingDays: Number(d.get('standardWorkingDays') ?? 26),
-                  overtimeRate: Number(d.get('overtimeRate') ?? 0),
-                  allowances: Number(d.get('allowances') ?? 0),
+                  overtimeRate: parseMoney(d.get('overtimeRate')),
+                  allowances: parseMoney(d.get('allowances')),
                   allowanceItems: [],
                   reason: string(d, 'reason'),
                   effectiveFrom: string(d, 'effectiveFrom'),
@@ -788,29 +789,17 @@ function SalaryPanel({ employee }: { employee: Employee }) {
             </label>
             <label>
               Lương tháng
-              <input
-                name="monthlySalary"
-                type="number"
-                min="0"
-                defaultValue={current?.monthlySalary ?? 0}
+              <MoneyInput name="monthlySalary" defaultValue={current?.monthlySalary ?? 0}
               />
             </label>
             <label>
               Đơn giá giờ
-              <input
-                name="hourlyRate"
-                type="number"
-                min="0"
-                defaultValue={current?.hourlyRate ?? 0}
+              <MoneyInput name="hourlyRate" defaultValue={current?.hourlyRate ?? 0}
               />
             </label>
             <label>
               Đơn giá ca
-              <input
-                name="shiftRate"
-                type="number"
-                min="0"
-                defaultValue={current?.shiftRate ?? 0}
+              <MoneyInput name="shiftRate" defaultValue={current?.shiftRate ?? 0}
               />
             </label>
             <label>
@@ -825,20 +814,12 @@ function SalaryPanel({ employee }: { employee: Employee }) {
             </label>
             <label>
               Đơn giá OT/giờ
-              <input
-                name="overtimeRate"
-                type="number"
-                min="0"
-                defaultValue={current?.overtimeRate ?? 0}
+              <MoneyInput name="overtimeRate" defaultValue={current?.overtimeRate ?? 0}
               />
             </label>
             <label>
               Phụ cấp cố định
-              <input
-                name="allowances"
-                type="number"
-                min="0"
-                defaultValue={current?.allowances ?? 0}
+              <MoneyInput name="allowances" defaultValue={current?.allowances ?? 0}
               />
             </label>
             <label>

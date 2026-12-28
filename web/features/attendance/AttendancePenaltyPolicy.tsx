@@ -1,3 +1,4 @@
+import { MoneyInput } from '../../shared/ui/MoneyInput';
 import { useEffect, useState } from 'react';
 import { api } from "../../infrastructure/api";
 import { useAuth } from "../../app/providers/AuthProvider";
@@ -135,13 +136,10 @@ export default function AttendancePenaltyPolicy() {
                         />
                       </td>
                       <td>
-                        <input
+                        <MoneyInput
                           aria-label={`${type} tiền ${index + 1}`}
-                          type="number"
-                          min="0"
-                          step="1"
-                          value={rule.amount}
-                          onChange={(e) => update(index, { amount: Number(e.target.value) })}
+                          value={String(rule.amount)}
+                          onValue={(raw) => update(index, { amount: Number(raw) })}
                         />
                       </td>
                       <td>
@@ -225,13 +223,10 @@ export default function AttendancePenaltyPolicy() {
           </label>
           <label>
             Số tiền phạt mỗi ca (VND)
-            <input
-              type="number"
-              min="0"
-              step="1"
-              value={policy[key].amount}
-              onChange={(e) =>
-                setPolicy({ ...policy, [key]: { ...policy[key], amount: Number(e.target.value) } })
+            <MoneyInput
+              value={String(policy[key].amount)}
+              onValue={(raw) =>
+                setPolicy({ ...policy, [key]: { ...policy[key], amount: Number(raw) } })
               }
             />
           </label>
