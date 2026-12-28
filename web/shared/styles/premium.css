@@ -1,17 +1,34 @@
 :root,
 body,
 #root .app {
-  --green: #183b36;
-  --primary: #183b36;
+  --midnight: #121e32;
+  --champagne: #ebd3ad;
+  --ui-green-950: #101c30;
+  --ui-green-900: #1c2b43;
+  --ui-green-800: #263b59;
+  --ui-green-700: #374f6e;
+  --ui-green-600: #435d80;
+  --ui-green-500: #587290;
+  --ui-green-200: #dfd6c8;
+  --ui-green-100: #f2eadc;
+  --ui-green-50: #faf7f1;
+  --ui-border: #e6e1d9;
+  --ui-border-strong: #c9c2b7;
+  --ui-canvas: #f7f5f1;
+  --ui-surface-soft: #fbf9f5;
+  --ui-text: #182236;
+  --ui-muted: #596174;
+  --green: #1c2b43;
+  --primary: #1c2b43;
   --ui-font: 'Inter Variable', sans-serif;
-  --border: #e2e8e5;
-  --ink: #18211f;
-  --muted: #586862;
-  --cv: #183b36;
-  --line: #e2e8e5;
+  --border: #e6e1d9;
+  --ink: #182236;
+  --muted: #596174;
+  --cv: #1c2b43;
+  --line: #e6e1d9;
   font-family: var(--ui-font);
-  color: #18211f;
-  background: #f7f8f7;
+  color: #182236;
+  background: #f7f5f1;
 }
 #root :is(input, select, textarea, button, .button) {
   font-family: inherit;
@@ -23,10 +40,10 @@ body,
   border-color: var(--cv);
 }
 #root :is(button, .button).primary:hover {
-  background: #102d29;
+  background: #101c30;
 }
 #root :focus-visible {
-  outline: 3px solid #99652a;
+  outline: 3px solid #986830;
   outline-offset: 2px;
 }
 #root .panel,
@@ -47,7 +64,7 @@ body,
   text-decoration: none;
 }
 #root .wordmark i {
-  color: #b89564;
+  color: #c49b63;
 }
 .cv-login {
   display: grid;
@@ -77,7 +94,7 @@ body,
 }
 .cv-login p,
 .cv-login small {
-  color: #586862;
+  color: #596174;
   display: block;
   margin: 8px 0 28px;
 }
@@ -103,9 +120,18 @@ body,
   min-height: 38px;
   color: var(--cv);
 }
+#root #club-navigation .wordmark {
+  color: #fffaf0;
+}
+#root #club-navigation .drawer-close {
+  background: transparent;
+  color: #fffaf0;
+  border-color: #495468;
+}
 #root #club-navigation {
-  background: white;
-  color: #18211f;
+  background: var(--midnight) !important;
+  color: #fffaf0 !important;
+  scrollbar-color: #47526a var(--midnight);
   border-right: 1px solid var(--line);
   box-shadow: none;
   padding: 0 12px;
@@ -116,33 +142,37 @@ body,
   padding: 0 0 24px;
   scrollbar-width: thin;
 }
-#root .cv-section h3 {
+#root #club-navigation .cv-section h3 {
   font: 650 10px/1.4 var(--ui-font);
-  color: #60726b;
+  color: #d4b886;
   text-transform: uppercase;
   letter-spacing: 1.2px;
   margin: 18px 12px 5px;
 }
-#root .cv-section a {
+#root #club-navigation .cv-section a {
   display: flex;
   gap: 12px;
   align-items: center;
-  color: #41524c;
+  color: #e0e6ef;
   font-size: 13px;
   font-weight: 500;
-  min-height: 36px;
+  min-height: 40px;
   padding: 7px 12px;
   border-radius: 8px;
   text-decoration: none;
   margin-bottom: 1px;
 }
-#root .cv-section a:is(.active, :hover) {
-  background: #e7f0eb;
+#root #club-navigation .cv-section a:hover {
+  background: #283750;
+  color: white;
+}
+#root #club-navigation .cv-section a.active {
+  background: var(--champagne);
   color: var(--cv);
   font-weight: 650;
 }
-#root .cv-section .nav-icon,
-#root .cv-section svg {
+#root #club-navigation .cv-section .nav-icon,
+#root #club-navigation .cv-section svg {
   display: grid;
   width: 18px;
   height: 18px;
@@ -188,7 +218,7 @@ body,
   background: transparent;
   box-shadow: none;
   border: 0;
-  color: #43554e;
+  color: #495468;
   padding: 8px;
 }
 #root .cv-create {
@@ -211,7 +241,7 @@ body,
   color: var(--cv);
 }
 .cv-search a:hover {
-  background: #eef3ef;
+  background: #f6f0e7;
 }
 .cv-bottom,
 .cv-agenda {
@@ -220,11 +250,11 @@ body,
 #root main .page-title h1 {
   font: 650 24px/1.25 var(--ui-font);
   letter-spacing: -0.7px;
-  color: #18211f;
+  color: #182236;
 }
 #root main .page-title p {
   font-size: 13px;
-  color: #586862;
+  color: #596174;
 }
 #root main h2 {
   font-size: 17px;
@@ -242,7 +272,7 @@ body,
   border-radius: 12px;
   padding: 20px;
   text-decoration: none;
-  color: #53655e;
+  color: #535e71;
   font-size: 13px;
 }
 .cv-metrics a:first-child {
@@ -274,12 +304,12 @@ body,
   border-top: 1px solid var(--line);
   padding: 12px 0;
   text-decoration: none;
-  color: #263932;
+  color: #27354a;
   overflow-wrap: anywhere;
   font-size: 13px;
 }
 #root a.cv-row:hover {
-  background: #f7f8f7;
+  background: #f7f5f1;
 }
 .cv-row > div:first-of-type {
   flex: 1;
@@ -298,7 +328,7 @@ body,
 #root .cv-row :is(small, p) {
   display: block;
   font-size: 12px;
-  color: #586862;
+  color: #596174;
   margin: 4px 0;
 }
 #root .cv-badge {
@@ -317,8 +347,8 @@ body,
 .cv-avatar {
   display: inline-grid;
   place-items: center;
-  background: #e7f0eb;
-  color: #183b36;
+  background: #f3e8d6;
+  color: #1c2b43;
   border-radius: 50%;
   width: 30px;
   height: 30px;
@@ -350,8 +380,8 @@ body,
   height: auto;
   display: grid;
   place-items: center;
-  background: #efefec;
-  color: #53655e;
+  background: #f0ece6;
+  color: #535e71;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -383,7 +413,7 @@ body,
   position: sticky;
   top: 0;
   z-index: 3;
-  background: #f0f5f2;
+  background: #f5f2ec;
 }
 #root dialog.cv-drawer {
   margin: 0 0 0 auto;
@@ -404,8 +434,8 @@ body,
   border-top: 1px solid var(--line);
 }
 #root .cv-drop {
-  border: 1px dashed #98ada4;
-  background: #f7faf8;
+  border: 1px dashed #b8a58a;
+  background: #fbf9f5;
   border-radius: 12px;
   padding: 16px;
   display: grid;
@@ -438,7 +468,7 @@ body,
 }
 .cv-cart {
   padding: 16px;
-  background: #f7f8f7;
+  background: #f7f5f1;
   border-radius: 12px;
 }
 @media (min-width: 1024px) {
@@ -500,7 +530,7 @@ body,
     gap: 4px;
     font: 550 10px var(--ui-font);
     background: none;
-    color: #52665e;
+    color: #515d72;
     text-decoration: none;
     border: 0;
     padding: 5px;
@@ -509,7 +539,7 @@ body,
   }
   #root .cv-bottom [aria-current] {
     color: var(--cv);
-    background: #e7f0eb;
+    background: #f3e8d6;
     border-radius: 8px;
   }
   #root .workspace main {
@@ -570,7 +600,7 @@ body,
   #root .cv-row {
     gap: 8px;
   }
-  #root .cv-section a {
+  #root #club-navigation .cv-section a {
     min-height: 44px;
   }
 }
@@ -710,4 +740,46 @@ body,
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+#root .cv-metrics a:first-child {
+  background: var(--midnight);
+  color: var(--champagne);
+}
+#root .cv-metrics a:first-child strong {
+  color: #fffaf0;
+}
+#root .cv-metrics a:hover {
+  border-color: #b08b54;
+}
+#root .workspace > header {
+  border-bottom-color: #e4dacb;
+}
+#root .account .avatar {
+  background: #f3e8d6;
+  color: #493619;
+  border-color: #d8c4a5;
+}
+#root .cv-login {
+  background: #fbf9f5;
+}
+#root .cv-login .primary,
+#root .workspace .primary {
+  box-shadow: none;
+}
+#root .cv-bottom {
+  border-top-color: #dfd4c2;
+}
+#root .workspace main .page-title h1 {
+  color: var(--midnight);
+}
+
+#root .workspace > header .mobile-menu {
+  color: var(--cv);
+  background: #faf7f1;
+  border-color: var(--line);
+}
+#root #club-navigation .cv-section a:focus-visible {
+  outline: 2px solid #c49b63;
+  outline-offset: -2px;
 }
