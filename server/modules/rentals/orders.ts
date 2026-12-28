@@ -76,7 +76,7 @@ ensure(a.start>=today()&&a.start<=a.wear&&a.wear<=a.due,'Kiểm tra ngày giao, 
 
         ensure(
           req.body.paid === true &&
-            req.body.total === price.netRentalTotal &&
+            req.body.total === price.total &&
             req.body.token === price.token,
           'Giá đã thay đổi. Xem báo giá mới và xác nhận lại.',
         );
@@ -91,6 +91,7 @@ ensure(a.start>=today()&&a.start<=a.wear&&a.wear<=a.due,'Kiểm tra ngày giao, 
             ).matchedCount,
             'Mã đã thay đổi',
           );
+        ensure(a.items.length>0||(!a.alteration&&!a.wash),'Makeup lẻ không có yêu cầu sửa hoặc giặt');
         const work = workFor({ ...a, lines });
         await products.updateMany(
           { branchId, _id: { $in: a.items } },
@@ -132,7 +133,7 @@ ensure(a.start>=today()&&a.start<=a.wear&&a.wear<=a.due,'Kiểm tra ngày giao, 
           prepared: work.length === 0,
           work,
           state: 'reserved',
-          amount: price.netRentalTotal,
+          amount: price.total,
           pricing: {
             ...price,
             confirmedAt: new Date().toISOString(),
@@ -148,6 +149,7 @@ ensure(a.start>=today()&&a.start<=a.wear&&a.wear<=a.due,'Kiểm tra ngày giao, 
             branchId,
             actor: auth.user.fullName,
             kind: 'rent',
+            makeupFee:price.makeupFee,firstWearFee:price.firstWearFee,
             order: id,
             amount: row.amount,
             method: a.method,
@@ -184,7 +186,13 @@ ensure(a.start>=today()&&a.start<=a.wear&&a.wear<=a.due,'Kiểm tra ngày giao, 
                 },
                 { session },
               );
-            if (action === 'prepare') {
+            if(action==='handover' && !o.items.length && o.pricing?.makeupFee){
+              ensure(o.state==='reserved' && o.start<=today(),'Chưa đến ngày hẹn hoặc đã hoàn tất Makeup');
+              ensure(await ledger.findOne({order:_id,kind:'rent',amount:o.amount},{session}),'Chưa ghi nhận thanh toán');
+              o.state='closed';
+              o.receivedAt=new Date().toISOString();
+              o.receivedBy=auth.user.fullName;
+            } else if (action === 'prepare') {
               ensure(o.state === 'reserved' && !o.prepared);
               o.work ??= workFor(o);
               const task = o.work.find((t) => t.id === req.body.task);

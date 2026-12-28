@@ -66,12 +66,13 @@ export async function current(
   session?: ClientSession,
   now = new Date().toISOString(),
 ) {
-  return (
+  const row = (
     (await table(db).findOne(
       { branchId, effectiveAt: { $type: 'string', $lte: now } },
       { sort: { effectiveAt: -1 }, session },
     )) ?? initial(branchId)
   );
+  return {...row,config:config.parse(row.config)};
 }
 export function registerPolicies(app: Express, db: Database, core: Core) {
   const { branch } = storeFor(db, core),
@@ -81,6 +82,10 @@ export function registerPolicies(app: Express, db: Database, core: Core) {
   app.get(url + '/current', core.guard('pricing_policies.view'), async (req, res) =>
     res.json(await current(db, await branch(req))),
   );
+  app.get('/api/pricing/services', core.guard('rentals.create'), async (req,res)=>{
+    const {makeupSingle,makeupDress,firstWearA,firstWearB}=(await current(db,await branch(req))).config;
+    res.json({makeupSingle,makeupDress,firstWearA,firstWearB});
+  });
   app.get('/api/pricing/shipping', core.guard('rentals.create'), async (req, res) =>
     res.json((await current(db, await branch(req))).config.lead),
   );
@@ -93,6 +98,7 @@ export function registerPolicies(app: Express, db: Database, core: Core) {
     res.json(
       all.map((x) => ({
         ...x,
+        config:config.parse(x.config),
         status: x.supersededBy
           ? 'ARCHIVED'
           : x._id === active._id

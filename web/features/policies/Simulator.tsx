@@ -28,6 +28,8 @@ export function Simulator({ c }: { c: Config }) {
     [region, R] = useState('LOCAL'),
     [shippingFee, F] = useState(0),
     [value, V] = useState(1000000);
+  const [makeup, setMakeup] = useState(false),
+    [fees, setFees] = useState<number[]>([]);
   const keys = Object.keys(a) as (keyof typeof a)[];
   const items = [
     ...prices.map((price) => ({ pricingType: 'DRESS', price, value })),
@@ -35,7 +37,7 @@ export function Simulator({ c }: { c: Config }) {
       Array.from({ length: a[k] }, () => ({ pricingType: k, price: 0, value: 0 })),
     ),
   ];
-  const valid = start && due && due >= start && items.length > 0 && items.length <= 100;
+  const valid = start && due && due >= start && (items.length > 0 || makeup) && items.length <= 100;
   const q = useQuote<{ before: Result; after: Result; difference: number | null }>(
     valid ? '/pricing-policies/simulate' : '',
     {
@@ -46,7 +48,9 @@ export function Simulator({ c }: { c: Config }) {
       early,
       late,
       region,
-      choice,
+      makeup,
+      firstWear: prices.map((_, i) => fees[i] ?? 0),
+      choice: !items.length ? 'NONE' : choice,
       code: code.trim() || undefined,
       shippingFee,
     },
@@ -59,6 +63,19 @@ export function Simulator({ c }: { c: Config }) {
           n={prices.length}
           set={(n) => P(Array.from({ length: Math.min(n, 100) }, (_, i) => prices[i] ?? 350000))}
         />
+        <label>
+          <input type="checkbox" checked={makeup} onChange={(e) => setMakeup(e.target.checked)} />{' '}
+          Makeup
+        </label>
+        {prices.map((_, i) => (
+          <Num
+            key={'fee' + i}
+            label={'Nước đầu váy ' + (i + 1) + ' (đ)'}
+            money
+            n={fees[i] ?? 0}
+            set={(n) => setFees(prices.map((_, j) => (j === i ? n : (fees[j] ?? 0))))}
+          />
+        ))}
         {prices.map((price, i) => (
           <Num
             key={i}
@@ -120,7 +137,7 @@ export function Simulator({ c }: { c: Config }) {
           </select>
         </label>
       </div>
-      {!valid && <p role="alert">Chọn ngày hợp lệ và từ 1 đến 100 món.</p>}
+      {!valid && <p role="alert">Chọn ngày hợp lệ và Makeup hoặc từ 1 đến 100 món.</p>}
       {q.error && <p role="alert">Kiểm tra giá, mã giảm giá và thời hạn.</p>}
       {q.data && (
         <>
@@ -160,7 +177,9 @@ export function Simulator({ c }: { c: Config }) {
                     Coupon: p.couponDiscount,
                     'Lấy sớm': early,
                     'Trả trễ': late,
-                    'Tổng tiền thuê': total,
+                    Makeup: p.makeupFee,
+                    'Nước đầu': p.firstWearFee,
+                    'Tổng tiền': total,
                     'Vận chuyển riêng': shippingFee,
                     Cọc: rule?.deposit,
                     'Thu khi nhận': atPickup,

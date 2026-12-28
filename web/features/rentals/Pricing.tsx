@@ -92,6 +92,22 @@ export function Breakdown({ q, o }: { q: Offer; o: Rental['lines'] }) {
           <div className="price-row">
             Tiền thuê<strong>{cash(q.netRentalTotal)}</strong>
           </div>
+          {!!q.makeupFee && (
+            <div className="price-row">
+              Makeup<strong>{cash(q.makeupFee)}</strong>
+            </div>
+          )}
+          {q.firstWear?.map((x) => (
+            <div key={x.item} className="price-row">
+              Nước đầu · {o.find((p) => p._id === x.item)?.code}
+              <strong>{cash(x.amount)}</strong>
+            </div>
+          ))}
+          {!!(q.makeupFee || q.firstWearFee) && (
+            <div className="price-row">
+              Tổng cần thu<strong>{cash(q.total)}</strong>
+            </div>
+          )}
         </>
       )}
       {q.dressLateFeeWaiverEligible && (

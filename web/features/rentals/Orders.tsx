@@ -55,6 +55,7 @@ export function matchesJob(o: Rental, job: string) {
   }
 }
 export function state(o: Rental) {
+  if (!o.items.length && o.pricing?.makeupFee && o.state === 'reserved') return 'Chờ Makeup';
   if (o.state === 'review') return 'Chờ đối soát';
   if (o.state === 'out' && o.results && Object.keys(o.results).length) return 'Đã trả một phần';
   if (o.pendingFees?.length) return 'Chờ đối soát';
@@ -84,16 +85,22 @@ export function Summary({ o }: { o: Rental }) {
         {o.phone && ' · ' + o.phone}
       </strong>
       <small>
+        {o.pricing?.makeupFee ? 'Makeup · ' : ''}
         {o.lines.map((p) => [p.code, p.name, p.size, p.color].filter(Boolean).join(' ')).join(', ')}
       </small>
       <p>
-        {o.excel || o.region === 'UNKNOWN'
-          ? 'Lấy'
-          : o.region === 'LOCAL'
-            ? 'Giao'
-            : 'Gửi ' +
-              { NORTH: 'miền Bắc', CENTRAL: 'miền Trung', SOUTH: 'miền Nam' }[o.region]}{' '}
-        {displayDate(o.start) || 'Chưa rõ'} · Trả {displayDate(o.due) || 'Chưa rõ'}
+        {!o.items.length && o.pricing?.makeupFee
+          ? 'Hẹn'
+          : o.excel || o.region === 'UNKNOWN'
+            ? 'Lấy'
+            : o.region === 'LOCAL'
+              ? 'Giao'
+              : 'Gửi ' +
+                { NORTH: 'miền Bắc', CENTRAL: 'miền Trung', SOUTH: 'miền Nam' }[o.region]}{' '}
+        {displayDate(o.start) || 'Chưa rõ'}
+        {(o.items.length > 0 || !o.pricing?.makeupFee) && (
+          <> · Trả {displayDate(o.due) || 'Chưa rõ'}</>
+        )}
       </p>
       {!o.prepared && (
         <b>
@@ -128,15 +135,16 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
               (!o.pricing || !settlement(o).balance)
             ? 'refund'
             : '';
+  const serviceOnly = !o.items.length && !!o.pricing?.makeupFee;
   const labels = {
     prepare: 'Hoàn thành công việc',
     resolve: 'Xác nhận đã xử lý',
-    handover: o.deposit ? 'Đã thu cọc và giao đủ' : 'Đã giao đủ',
+    handover: serviceOnly ? 'Hoàn tất Makeup' : o.deposit ? 'Đã thu cọc và giao đủ' : 'Đã giao đủ',
     inspect: 'Hoàn tất kiểm tra',
     refund: 'Xác nhận hoàn cọc',
   };
   const checking = action === 'inspect' && can('rentals.inspect');
-  const handing = action === 'handover' && can('rentals.handover');
+  const handing = !serviceOnly && action === 'handover' && can('rentals.handover');
   const [returning, setReturning] = useState<string[]>([]);
   const [paymentId] = useState(() => crypto.randomUUID());
   const ids = checking && o.pricing ? returning : o.items;
@@ -197,20 +205,22 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
         <div className="order-dates">
           <CalendarDays size={16} aria-hidden />
           <span>
-            {o.excel || o.region === 'UNKNOWN'
-              ? 'Lấy'
-              : o.region === 'LOCAL'
-                ? 'Giao'
-                : 'Gửi ' +
-                  { NORTH: 'miền Bắc', CENTRAL: 'miền Trung', SOUTH: 'miền Nam' }[o.region]}{' '}
+            {!o.items.length && o.pricing?.makeupFee
+              ? 'Hẹn'
+              : o.excel || o.region === 'UNKNOWN'
+                ? 'Lấy'
+                : o.region === 'LOCAL'
+                  ? 'Giao'
+                  : 'Gửi ' +
+                    { NORTH: 'miền Bắc', CENTRAL: 'miền Trung', SOUTH: 'miền Nam' }[o.region]}{' '}
             {displayDate(o.start) || 'Chưa rõ'}
           </span>
-          {!o.excel && <span>Mặc {displayDate(o.wear)}</span>}
-          <span>Hẹn trả {displayDate(o.due) || 'Chưa rõ'}</span>
+          {!serviceOnly && !o.excel && <span>Mặc {displayDate(o.wear)}</span>}
+          {!serviceOnly && <span>Hẹn trả {displayDate(o.due) || 'Chưa rõ'}</span>}
         </div>
         <div className="order-money">
           <div>
-            {o.excel ? 'Tổng đơn' : 'Tiền thuê đã thu'}
+            {o.excel ? 'Tổng đơn' : 'Tổng đã thu khi đặt'}
             <strong>
               {o.excel?.missingTotal ? o.excel.rawTotal || 'Chưa ghi' : cash(o.amount)}
             </strong>
@@ -228,6 +238,16 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
         {o.excel && !o.lines.length && (
           <p>{[o.excel.main, o.excel.extra].filter(Boolean).join(' · ')}</p>
         )}
+        {!!o.pricing?.makeupFee && (
+          <p>
+            Makeup · {displayDate(o.wear)} · {cash(o.pricing.makeupFee)}
+          </p>
+        )}
+        {o.pricing?.firstWear?.map((x) => (
+          <p key={x.item}>
+            Nước đầu · {o.lines.find((p) => p._id === x.item)?.code} · {cash(x.amount)} {x.note}
+          </p>
+        ))}
         {o.alteration && <p>Chỉnh sửa: {o.alteration}</p>}
         {o.wash && <p>Giặt: {o.wash}</p>}
         {o.excel ? (
@@ -283,7 +303,7 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
       </p>
       <Receipt o={o} collect={can('finance.create_income')} reload={reload} />
       {quote.error && <p role="alert">{quote.error}</p>}
-      {reserved && !handing && can('rentals.handover') && uploads}
+      {!serviceOnly && reserved && !handing && can('rentals.handover') && uploads}
       {photos.data?.map((p) => (
         <div className="actions" key={p._id}>
           {
@@ -381,9 +401,11 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
         <Form
           submit={labels[action]}
           disabled={
-            o.pricing
-              ? (handing || checking) && (!event || (handing && !!event.issues.length))
-              : handing && o.start !== today()
+            serviceOnly
+              ? o.start > today()
+              : o.pricing
+                ? (handing || checking) && (!event || (handing && !!event.issues.length))
+                : handing && o.start !== today()
           }
           onSave={async (d) => {
             try {
@@ -444,7 +466,7 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
               </label>
             </>
           )}
-          {(action === 'handover' || out) && (
+          {!serviceOnly && (action === 'handover' || out) && (
             <>
               <h3 className="check-heading">
                 {out ? 'Kiểm tra khi nhận trả' : 'Xác nhận giao hàng'}{' '}
@@ -550,6 +572,7 @@ export default function Orders() {
             o.phone,
             o.phone.replace(/^\+84/, '0'),
             o.shippingNote,
+            o.pricing?.makeupFee ? 'Makeup' : '',
             o.excel?.main,
             o.excel?.extra,
             ...o.lines.map((x) => x.code + ' ' + x.name),
@@ -616,6 +639,7 @@ export default function Orders() {
               'Chờ xử lý',
               'Cần chuẩn bị',
               'Chờ giao',
+              'Chờ Makeup',
               'Đang thuê',
               'Quá hạn',
               'Đã trả một phần',
@@ -696,13 +720,17 @@ export default function Orders() {
                             )}
                             <div>
                               <strong>
-                                {first?.name || o.excel?.main || 'Chưa ghi trang phục'}
+                                {first?.name ||
+                                  o.excel?.main ||
+                                  (o.pricing?.makeupFee ? 'Makeup lẻ' : 'Chưa ghi trang phục')}
                               </strong>
                               <small>
                                 {[first?.code, first?.size, first?.color]
                                   .filter(Boolean)
                                   .join(' · ')}
                               </small>
+                              {!!o.pricing?.makeupFee && first && <small>+ Makeup</small>}
+                              {!!o.pricing?.firstWearFee && <small>+ Nước đầu</small>}
                               {o.lines.slice(1).map((p) => (
                                 <small key={p._id}>
                                   + {p.name} · {p.code}
@@ -723,11 +751,17 @@ export default function Orders() {
                         </td>
                         <td>
                           <span>
-                            {o.region === 'LOCAL' || o.excel ? 'Lấy' : 'Gửi'}{' '}
+                            {!o.items.length && o.pricing?.makeupFee
+                              ? 'Hẹn Makeup'
+                              : o.region === 'LOCAL' || o.excel
+                                ? 'Lấy'
+                                : 'Gửi'}{' '}
                             {displayDate(o.start) || '—'}
                           </span>
-                          <small>Trả {displayDate(o.due) || '—'}</small>
-                          {o.wear && <small>Mặc {displayDate(o.wear)}</small>}
+                          {(o.items.length > 0 || !o.pricing?.makeupFee) && (
+                            <small>Trả {displayDate(o.due) || '—'}</small>
+                          )}
+                          {o.items.length > 0 && o.wear && <small>Mặc {displayDate(o.wear)}</small>}
                           {o.region !== 'UNKNOWN' && o.region !== 'LOCAL' && (
                             <small>
                               {

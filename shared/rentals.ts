@@ -76,9 +76,16 @@ export type Product = z.infer<typeof product> & {
   main?: boolean;
   history?: { at: string; condition: string; by: string }[];
 };
+export const bookingServices=z.strictObject({
+  makeup:z.boolean(),
+  firstWear:z.array(z.strictObject({
+    item:z.uuid(), amount:z.number().int().positive().max(1e9), note
+  })).max(100)
+});
 export const reservation = z.object({
+  services:bookingServices.optional(),
   id: z.uuid(),
-  items: z.array(z.uuid()).min(1).max(100),
+  items: z.array(z.uuid()).max(100),
   region: z.enum(['LOCAL', 'SOUTH', 'CENTRAL', 'NORTH']),
   wear: date,
   start: date,
@@ -92,7 +99,7 @@ export const reservation = z.object({
   wash: note,
   method,
 });
-export const createReservation = reservation.refine((order) => order.channel !== 'Online' || !!order.address, {
+export const createReservation = reservation.refine(a=>a.items.length>0||a.services?.makeup,"Chọn sản phẩm hoặc Makeup").refine((order) => order.channel !== 'Online' || !!order.address, {
   path: ['address'],
   message: 'Đơn online cần địa chỉ nhận hàng',
 });
@@ -172,6 +179,8 @@ export type Movement = {
   _id: string;
   branchId: string;
   order?: string;
+  makeupFee?: number;
+  firstWearFee?:number;
   rentalId?: string;
   actor?: string;
   fees?: { item: string; kind: import('./pricing/settlement.js').FeeKind; amount: number }[];

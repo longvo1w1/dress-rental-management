@@ -18,6 +18,7 @@ export const coupons = (db: Database) => db.db.collection<Coupon>('rentalCoupons
 const request = reservation
   .pick({
     items: true,
+    services:true,
     region: true,
     start: true,
     due: true,
@@ -59,6 +60,7 @@ export async function pricing(
     today(),
     policy,
     a.region,
+    a.services,
   );
   const rule = collateral(a.region, items, result);
   const token = digest([branchId, a, result, rule]);

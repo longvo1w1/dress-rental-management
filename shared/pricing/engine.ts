@@ -18,9 +18,26 @@ export function quote(
   day: string,
   p: Policy,
   region = 'LOCAL',
+  services?: { makeup: boolean; firstWear: { item: string; amount: number; note: string }[] },
 ) {
   const issues: string[] = [];
   const dresses = items.filter((x) => x.pricingType === 'DRESS');
+  const firstWear = services?.firstWear ?? [];
+  if (
+    new Set(firstWear.map((x) => x.item)).size !== firstWear.length ||
+    firstWear.some(
+      (x) =>
+        !dresses.some((d) => d._id === x.item) ||
+        !Number.isSafeInteger(x.amount) ||
+        x.amount <= 0 ||
+        x.amount > 1e9,
+    )
+  )
+    issues.push('Kiểm tra phụ thu nước đầu của từng váy');
+  const firstWearFee = issues.length ? 0 : sum(firstWear.map((x) => x.amount));
+  const makeupFee = services?.makeup ? (dresses.length ? p.makeupDress : p.makeupSingle) : 0;
+  if (!items.length && makeupFee && (region !== 'LOCAL' || days !== 1))
+    issues.push('Makeup lẻ cần chọn một ngày tại cửa hàng');
   const accessories = items.filter((x) => ['SHOES', 'BAG', 'HAT'].includes(x.pricingType ?? ''));
   const jewels = items.filter((x) => x.pricingType === 'JEWELRY');
   const combos = pairs(accessories, p);
@@ -50,7 +67,11 @@ export function quote(
 
   if (!Number.isInteger(days) || days < 1 || days > 365 || (!p.allowLong && days > p.standardDays))
     issues.push('Chưa có giá cho thời hạn này');
-  if (!items.length || items.length > 100 || new Set(items.map((x) => x._id)).size !== items.length)
+  if (
+    (!items.length && !makeupFee) ||
+    items.length > 100 ||
+    new Set(items.map((x) => x._id)).size !== items.length
+  )
     issues.push('Kiểm tra danh sách sản phẩm');
   const lines = items.map((x) => {
     const type = x.pricingType ?? 'OTHER',
@@ -110,13 +131,13 @@ export function quote(
     (!coupon.to || coupon.to >= day);
   const couponBase = rentalSubtotal - (choice === 'BOTH' ? triple : 0);
   const saving =
-    valid && coupon
+    valid && coupon && items.length > 0
       ? coupon.type === 'PERCENTAGE'
         ? percent(couponBase, coupon.value)
         : Math.min(coupon.value, couponBase)
       : null;
   const useCoupon = choice === 'COUPON' || choice === 'BOTH';
-  if (useCoupon && !valid) issues.push('Mã không hợp lệ hoặc ngoài thời hạn');
+  if (useCoupon && (!valid || !items.length)) issues.push('Mã không hợp lệ hoặc ngoài thời hạn');
   if (choice === 'BOTH' && !p.stack) issues.push('Không cộng dồn ưu đãi');
   const promo = choice === 'TRIPLE' || choice === 'BOTH';
   if (promo && !tripleDressDiscountEligible) issues.push('Không đủ điều kiện ưu đãi nhiều váy');
@@ -133,7 +154,12 @@ export function quote(
       .filter((x) => x.type === 'DRESS')
       .map((x) => ({ id: x.id, weight: dressRentalTotal ? (x.price ?? 0) : 1 })),
   );
+  const netRentalTotal = vnd(rentalSubtotal - discountTotal + extraFee);
   return {
+    makeupFee,
+    firstWearFee,
+    firstWear,
+    total: sum([netRentalTotal, makeupFee, firstWearFee]),
     policy: structuredClone(p),
     discountBasis,
     extraDays,
@@ -158,7 +184,7 @@ export function quote(
     triple,
     saving,
     discountTotal,
-    netRentalTotal: vnd(rentalSubtotal - discountTotal + extraFee),
+    netRentalTotal,
     coupon:
       useCoupon && coupon
         ? {

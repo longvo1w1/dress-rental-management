@@ -32,8 +32,14 @@ export function Receipt({
         {o.fullName} · {o.phone}
       </strong>
       <p>
-        Nhận {displayDate(o.receive ?? o.start)} · Mặc {displayDate(o.wear)} · Hẹn trả{' '}
-        {displayDate(o.due)}
+        {!o.items.length && price.makeupFee ? (
+          'Hẹn Makeup ' + displayDate(o.wear)
+        ) : (
+          <>
+            Nhận {displayDate(o.receive ?? o.start)} · Mặc {displayDate(o.wear)} · Hẹn trả{' '}
+            {displayDate(o.due)}
+          </>
+        )}
       </p>
       {o.deliveredAt && <p>Đã giao {displayDate(dateAt(o.deliveredAt))}</p>}
       {price.lines.map((x) => {
@@ -85,7 +91,11 @@ export function Receipt({
       </p>
       {o.pendingFees?.length ? <b>Chờ đối soát phụ thu · Số liệu tạm tính</b> : null}
       {Object.entries({
-        'Tiền thuê': o.amount,
+        'Tiền thuê': price.netRentalTotal ?? o.amount,
+        ...(price.makeupFee ? { Makeup: price.makeupFee } : {}),
+        ...Object.fromEntries(
+          (price.firstWear ?? []).map((x,i) => ['Nước đầu '+(i+1)+' · ' + code(x.item), x.amount]),
+        ),
         'Phụ thu': s.surchargeTotal,
         'Tổng tiền': s.finalRentalTotal,
         'Đã thu': s.paid,

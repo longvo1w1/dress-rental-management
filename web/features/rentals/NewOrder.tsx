@@ -106,19 +106,45 @@ export default function NewOrder() {
   }, [wear]);
   const [code, setCode] = useState(''),
     [choice, choose] = useState<Choice>('NONE');
+  const rates = useResource<
+    Pick<Config, 'makeupSingle' | 'makeupDress' | 'firstWearA' | 'firstWearB'>
+  >('/pricing/services', auth.user?.activeBranch);
+  const [makeup, setMakeup] = useState(false);
+  const [fees, setFees] = useState<
+    Record<string, { option: string; amount: string; note: string }>
+  >({});
+  function removeItem(id: string) {
+    I(items.filter((x) => x !== id));
+    setFees((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+  }
+  const serviceOnly = makeup && !items.length;
+  const firstWear = items.flatMap((item) => {
+    const fee = fees[item];
+    return fee?.option ? [{ item, amount: Number(fee.amount), note: fee.note }] : [];
+  });
+  const invalidFee = firstWear.some((x) => !x.amount || x.amount > 1e9);
+  const services = makeup || firstWear.length ? { makeup, firstWear } : undefined;
   const input = {
+    services,
     days,
     receive,
     shippingFee: region !== 'LOCAL' && shipping ? Number(shipping) : undefined,
-    code: code.trim().toUpperCase() || undefined,
-    choice,
+    code: serviceOnly ? undefined : code.trim().toUpperCase() || undefined,
+    choice: serviceOnly ? ('NONE' as const) : choice,
     items,
     start,
     due,
     region,
     wear,
   };
-  const offer = useQuote<Offer>(items.length && validDates ? '/pricing/quote' : '', input);
+  const offer = useQuote<Offer>(
+    (items.length || makeup) && validDates && !invalidFee ? '/pricing/quote' : '',
+    input,
+  );
   const q = offer.data,
     rule = q?.rule;
   const ready = r.data?.filter((p) => p.condition === 'Sẵn sàng') ?? [];
@@ -153,6 +179,7 @@ export default function NewOrder() {
             (online && (!phoneValid || !address.trim())) ||
             matches.loading ||
             (options.length > 1 && !known) ||
+            invalidFee ||
             !rule ||
             !!q?.issues.length ||
             !validDates ||
@@ -161,13 +188,13 @@ export default function NewOrder() {
             r.loading
           }
           submit={
-            !selected.length
-              ? 'Chọn trang phục để tiếp tục'
+            !selected.length && !makeup
+              ? 'Chọn trang phục hoặc Makeup'
               : !q
                 ? 'Chờ báo giá'
                 : !rule || q.issues.length
                   ? 'Cần xác nhận chính sách'
-                  : 'Đã thu ' + cash(q.netRentalTotal) + ' · Xác nhận đơn'
+                  : 'Đã thu ' + cash(q.total) + ' · Xác nhận đơn'
           }
           onSave={async (d) => {
             try {
@@ -178,12 +205,13 @@ export default function NewOrder() {
                   id,
                   items,
                   paid: true,
-                  total: q?.netRentalTotal,
+                  total: q?.total,
+                  services,
                   token: q?.token,
                   days,
                   receive,
                   shippingFee: region !== 'LOCAL' && shipping ? Number(shipping) : undefined,
-                  choice,
+                  choice: input.choice,
                   code: input.code,
                   wear,
                   region,
@@ -198,6 +226,7 @@ export default function NewOrder() {
             } catch (error) {
               offer.refresh();
               lead.reload();
+              rates.reload();
               throw error;
             }
           }}
@@ -405,7 +434,7 @@ export default function NewOrder() {
                       type="checkbox"
                       checked={items.includes(p._id)}
                       onChange={(e) =>
-                        I(e.target.checked ? [...items, p._id] : items.filter((x) => x !== p._id))
+                        e.target.checked ? I([...items, p._id]) : removeItem(p._id)
                       }
                     />
                     <span>
@@ -419,49 +448,145 @@ export default function NewOrder() {
             </State>
           </div>
           <section className="cv-cart">
-            <h3>Đơn thuê · {selected.length} món</h3>
+            <h3>{serviceOnly ? 'Makeup lẻ' : 'Đơn thuê · ' + selected.length + ' món'}</h3>
+            <div className="booking-services">
+              <label className="makeup-option">
+                <input
+                  type="checkbox"
+                  checked={makeup}
+                  onChange={(e) => setMakeup(e.target.checked)}
+                />
+                <span>
+                  Makeup
+                  <small>
+                    {selected.some((p) => p.pricingType === 'DRESS') ? 'Kèm thuê váy' : 'Giá lẻ'}
+                  </small>
+                </span>
+                {rates.data && (
+                  <strong>
+                    {cash(
+                      q?.makeupFee ||
+                        (selected.some((p) => p.pricingType === 'DRESS')
+                          ? rates.data.makeupDress
+                          : rates.data.makeupSingle),
+                    )}
+                  </strong>
+                )}
+              </label>
+              {serviceOnly && (
+                <small>
+                  Ngày hẹn theo ngày mặc. Chọn một ngày tại cửa hàng. Không cần cọc hoặc CCCD.
+                </small>
+              )}
+              {rates.error && (
+                <button type="button" onClick={rates.reload}>
+                  Tải lại giá dịch vụ
+                </button>
+              )}
+              {selected
+                .filter((p) => p.pricingType === 'DRESS')
+                .map((p) => {
+                  const fee = fees[p._id] ?? { option: '', amount: '', note: '' };
+                  const update = (v: Partial<typeof fee>) =>
+                    setFees((prev) => ({ ...prev, [p._id]: { ...fee, ...v } }));
+                  return (
+                    <div className="first-wear" key={p._id}>
+                      <label>
+                        Nước đầu · {p.code}
+                        <select
+                          value={fee.option}
+                          onChange={(e) => {
+                            const option = e.target.value;
+                            update({ option, amount: option === 'custom' ? '' : option });
+                          }}
+                        >
+                          <option value="">Không phụ thu</option>
+                          {rates.data &&
+                            [...new Set([rates.data.firstWearA, rates.data.firstWearB])].map(
+                              (n) => (
+                                <option key={n} value={n}>
+                                  {cash(n)}
+                                </option>
+                              ),
+                            )}
+                          <option value="custom">Nhập số tiền khác</option>
+                        </select>
+                      </label>
+                      {fee.option === 'custom' && (
+                        <label>
+                          Phụ thu nước đầu (đ)
+                          <MoneyInput
+                            value={fee.amount}
+                            onValue={(amount) => update({ amount })}
+                            required
+                            min={1}
+                            max={1e9}
+                          />
+                        </label>
+                      )}
+                      {fee.option && (
+                        <label>
+                          Ghi chú nước đầu
+                          <input
+                            maxLength={1000}
+                            value={fee.note}
+                            onChange={(e) => update({ note: e.target.value })}
+                            placeholder="Yêu cầu nhập mẫu của khách"
+                          />
+                        </label>
+                      )}
+                    </div>
+                  );
+                })}
+              {invalidFee && <small role="alert">Nhập phụ thu từ 1 đến 1,000,000,000đ.</small>}
+              {services && !serviceOnly && <small>Ưu đãi và coupon chỉ giảm tiền thuê.</small>}
+            </div>
             {selected.map((p) => (
               <div className="cv-row" key={p._id}>
                 <Thumbnail id={p.images[0] ?? p.modelImages?.[0]} />
                 <span>
                   {p.code} · {p.size} · {cash(p.price)}
                 </span>
-                <button type="button" onClick={() => I(items.filter((i) => i !== p._id))}>
+                <button type="button" onClick={() => removeItem(p._id)}>
                   Bỏ
                 </button>
               </div>
             ))}
-            <label>
-              Mã giảm giá
-              <input
-                value={code}
-                placeholder="Nhập mã nếu có"
-                maxLength={40}
-                onChange={(e) => setCode(e.target.value)}
-              />
-            </label>
-            <label>
-              Ưu đãi
-              <select
-                aria-label="Ưu đãi"
-                value={choice}
-                onChange={(e) => choose(e.target.value as Choice)}
-              >
-                <option value="NONE">Không áp dụng</option>
-                {q?.policy.stack && q.tripleDressDiscountEligible && q.saving !== null && (
-                  <option value="BOTH">Ưu đãi váy và mã giảm giá</option>
-                )}
-                <option disabled={!q?.tripleDressDiscountEligible} value="TRIPLE">
-                  {q?.policy.quantity} váy · {q?.policy.percentage}%{' '}
-                  {q?.triple ? '−' + cash(q.triple) : ''}
-                </option>
-                <option disabled={q?.saving == null} value="COUPON">
-                  Dùng mã {q?.saving != null ? '−' + cash(q.saving) : ''}
-                </option>
-              </select>
-            </label>
+            {!serviceOnly && (
+              <>
+                <label>
+                  Mã giảm giá
+                  <input
+                    value={code}
+                    placeholder="Nhập mã nếu có"
+                    maxLength={40}
+                    onChange={(e) => setCode(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Ưu đãi
+                  <select
+                    aria-label="Ưu đãi"
+                    value={choice}
+                    onChange={(e) => choose(e.target.value as Choice)}
+                  >
+                    <option value="NONE">Không áp dụng</option>
+                    {q?.policy.stack && q.tripleDressDiscountEligible && q.saving !== null && (
+                      <option value="BOTH">Ưu đãi váy và mã giảm giá</option>
+                    )}
+                    <option disabled={!q?.tripleDressDiscountEligible} value="TRIPLE">
+                      {q?.policy.quantity} váy · {q?.policy.percentage}%{' '}
+                      {q?.triple ? '−' + cash(q.triple) : ''}
+                    </option>
+                    <option disabled={q?.saving == null} value="COUPON">
+                      Dùng mã {q?.saving != null ? '−' + cash(q.saving) : ''}
+                    </option>
+                  </select>
+                </label>
+              </>
+            )}
             {offer.error && <p role="alert">{offer.error}</p>}
-            {q && code && q.saving === null && (
+            {!serviceOnly && q && code && q.saving === null && (
               <p role="alert">Kiểm tra mã, hiệu lực hoặc quy tắc làm tròn.</p>
             )}
             {q?.tripleDressDiscountEligible && q.saving != null && (
@@ -475,21 +600,29 @@ export default function NewOrder() {
               <button
                 type="button"
                 onClick={() => {
-                  if (confirm('Bỏ các món không còn trống?')) I(selected.map((p) => p._id));
+                  if (confirm('Bỏ các món không còn trống?')) {
+                    const keep = selected.map((p) => p._id);
+                    I(keep);
+                    setFees(
+                      Object.fromEntries(Object.entries(fees).filter(([id]) => keep.includes(id))),
+                    );
+                  }
                 }}
               >
                 Lịch thay đổi · Bỏ món không còn trống
               </button>
             )}
             <p>
-              {rule
-                ? rule.identity
-                  ? 'Cần ảnh hai mặt CCCD trước khi giao'
-                  : (region === 'LOCAL' ? 'Cọc lúc giao ' : 'Cọc ngày gửi hàng ') +
-                    cash(rule.deposit)
-                : q
-                  ? 'Kiểm tra điều kiện cọc.'
-                  : ''}
+              {serviceOnly
+                ? ''
+                : rule
+                  ? rule.identity
+                    ? 'Cần ảnh hai mặt CCCD trước khi giao'
+                    : (region === 'LOCAL' ? 'Cọc lúc giao ' : 'Cọc ngày gửi hàng ') +
+                      cash(rule.deposit)
+                  : q
+                    ? 'Kiểm tra điều kiện cọc.'
+                    : ''}
             </p>
             <h3>Thông tin khách hàng</h3>
             <div className="form-grid">
@@ -559,8 +692,8 @@ export default function NewOrder() {
                     : 'Đơn online cần số điện thoại và địa chỉ nhận hàng.'}
                 </small>
               )}
-              <Field name="alteration" label="Yêu cầu chỉnh sửa" />
-              <Field name="wash" label="Giặt lại" />
+              {!serviceOnly && <Field name="alteration" label="Yêu cầu chỉnh sửa" />}
+              {!serviceOnly && <Field name="wash" label="Giặt lại" />}
               <Payment />
             </div>
           </section>

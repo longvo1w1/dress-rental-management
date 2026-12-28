@@ -127,3 +127,28 @@ it('rejects overlapping, incomplete, inverted and negative bands', () => {
     expect(config.safeParse(c).success).toBe(false);
   }
 });
+
+it('charges makeup once and isolates per-dress first wear from discounts and deposits', () => {
+  const fee = { item: '0', amount: 150000, note: 'Mẫu mới' };
+  const run = (a: Item[], firstWear: (typeof fee)[] = [], days = 3) =>
+    quote(a, days, 'NONE', undefined, '2027-01-01', p, 'LOCAL', { makeup: true, firstWear });
+  const single = run([], [], 1);
+  expect(single).toMatchObject({ issues: [], total: 349000, netRentalTotal: 0 });
+  expect(collateral('LOCAL', [], single)).toEqual({ identity: false, deposit: 0 });
+  expect(run(items('HAT')).makeupFee).toBe(349000);
+  expect(run(items(dress), [fee])).toMatchObject({
+    issues: [],
+    total: 749000,
+    makeupFee: 249000,
+    firstWearFee: 150000,
+  });
+  expect(run(items(dress), [fee, fee]).issues.length).toBeGreaterThan(0);
+  expect(run(items('HAT'), [fee]).issues.length).toBeGreaterThan(0);
+  const a = items(dress, dress, dress);
+  const q = quote(a, 3, 'TRIPLE', undefined, '2027-01-01', p, 'LOCAL', {
+    makeup: true,
+    firstWear: [fee],
+  });
+  expect(q.total).toBe(945000 + 399000);
+  expect(collateral('LOCAL', a, q)?.deposit).toBe(500000);
+});

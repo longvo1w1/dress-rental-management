@@ -4,6 +4,7 @@ import type { Item } from './types.js';
 export function collateral(region: string, items: Item[], price: Price) {
   const p = price.policy,
     dresses = items.filter((x) => x.pricingType === 'DRESS');
+  if (!items.length && price.makeupFee) return {deposit:0,identity:false};
   if (!dresses.length) return { deposit: 0, identity: p.accessoryId };
   if (region !== 'LOCAL') {
     if (p.shippingDeposit === 'VALUE')

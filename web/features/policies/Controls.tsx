@@ -250,6 +250,14 @@ export function Editor({ tab, c, set }: { tab: number; c: Config; set: (v: Confi
         >
           + Thêm mốc
         </button>
+        <h3>Makeup và phụ thu nước đầu</h3>
+        <p>Giá Makeup tính một lần mỗi đơn. Phụ thu chọn theo từng váy. Giảm giá chỉ áp dụng trên tiền thuê.</p>
+        <div className="rp-grid">
+          {num('makeupSingle','Makeup lẻ (đ)',true)}
+          {num('makeupDress','Makeup kèm váy (đ)',true)}
+          {num('firstWearA','Nước đầu · mức 1 (đ)',true)}
+          {num('firstWearB','Nước đầu · mức 2 (đ)',true)}
+        </div>
       </>
     );
   if (tab === 1)

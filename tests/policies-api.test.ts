@@ -280,3 +280,67 @@ it('resolves pending fee without collecting it or netting against the deposit', 
   await post(path + 'refund', { method: 'CASH' }).expect(200);
   expect((await ledger.findOne({ order: data.id, kind: 'refund' }))?.amount).toBe(500000);
 });
+
+it('records services once and completes standalone makeup without inventory or collateral', async () => {
+  const a = await agent('admin'),
+    { orders, ledger } = rentalStore(db);
+  const post = (path: string, data: object) =>
+    a
+      .post('/api/' + path)
+      .set(headers)
+      .send(data);
+  const id = (
+    await post('wardrobe', {
+      code: randomUUID(),
+      name: 'Mẫu',
+      category: 'Váy',
+      condition: 'Sẵn sàng',
+      price: 350000,
+      value: 1200000,
+    }).expect(200)
+  ).body._id;
+  const data = {
+    items: [id],
+    id: randomUUID(),
+    region: 'LOCAL',
+    start: today(),
+    wear: today(),
+    due: today(),
+    choice: 'NONE',
+    paid: true,
+    method: 'CASH',
+    address: 'Địa chỉ QA',
+    channel: 'Online',
+    phone: '0900012548',
+    fullName: 'Khách QA',
+  };
+
+  for (const solo of [true, false]) {
+    const body = {
+      ...data,
+      id: randomUUID(),
+      items: solo ? [] : [id],
+      services: {
+        makeup: true,
+        firstWear: solo ? [] : [{ item: id, amount: 100000, note: 'Mẫu mới' }],
+      },
+    };
+    const q = (await post('pricing/quote', body).expect(200)).body;
+    expect(q.issues).toEqual([]);
+    expect(q.total).toBe(solo ? 349000 : 659000);
+    const payload = { ...body, total: q.total, token: q.token };
+    await post('rentals', { ...payload, total: 0 }).expect(409);
+    await post('rentals', payload).expect(200);
+    const path = 'rentals/' + body.id + '/handover';
+    await post(path, solo ? {} : { method: 'CASH', results: { [id]: 'OK' } }).expect(200);
+    await post(path, solo ? {} : { method: 'CASH', results: { [id]: 'OK' } }).expect(409);
+    expect((await orders.findOne({ _id: body.id }))?.state).toBe(solo ? 'closed' : 'out');
+    const rows = await ledger.find({ order: body.id, kind: 'rent' }).toArray();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      amount: q.total,
+      makeupFee: q.makeupFee,
+      firstWearFee: q.firstWearFee,
+    });
+  }
+});

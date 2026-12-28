@@ -51,7 +51,7 @@ export default function Dashboard() {
     ...(l.data
       ? [
           [
-            'Tiền thuê hôm nay',
+            'Doanh thu đơn hôm nay',
             cash(totals(l.data, now, now).rent),
             '/expenses?day=' + now + '&kind=revenue',
           ],
@@ -81,7 +81,7 @@ export default function Dashboard() {
         <div className="cv-metrics">
           {metrics.map(([title, value, path]) => {
             const Icon =
-              title === 'Tiền thuê hôm nay'
+              title === 'Doanh thu đơn hôm nay'
                 ? Wallet
                 : title === 'Giao hôm nay'
                   ? PackageOpen

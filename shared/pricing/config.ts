@@ -25,6 +25,10 @@ export type Scale = z.infer<typeof scale>;
 const offset = z.number().int().min(0).max(60);
 export const config = z
   .strictObject({
+    makeupSingle: amount.positive().default(349000),
+    makeupDress: amount.positive().default(249000),
+    firstWearA: amount.positive().default(100000),
+    firstWearB: amount.positive().default(150000),
     standardDays: count,
     allowLong: flag,
     adjustments: z
@@ -172,7 +176,7 @@ export type Revision = {
   status?: 'DRAFT' | 'ACTIVE' | 'SCHEDULED' | 'ARCHIVED';
 };
 export const asPolicy = (r: Revision): Policy => ({
-  ...r.config,
+  ...config.parse(r.config),
   id: r._id,
   version: r.version,
   currency: 'VND',

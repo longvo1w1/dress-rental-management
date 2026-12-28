@@ -137,7 +137,7 @@ export function OrderCalendar({
                 >
                   <b>{o.fullName}</b>
                   <small>
-                    {!o.start || !o.due || o.start > o.due
+                    {!o.items.length&&o.pricing?.makeupFee?'Lịch Makeup':!o.start || !o.due || o.start > o.due
                       ? 'Kiểm tra ngày'
                       : o.start === d && o.due === d
                         ? 'Giao và trả'
@@ -152,7 +152,8 @@ export function OrderCalendar({
                     {o.start !== o.due && ' – ' + (displayDate(o.due).slice(0, 5) || '?')}
                     {o.wear && ' · Mặc ' + displayDate(o.wear).slice(0, 5)}
                   </small>
-                  {!o.lines.length && (
+                  {!!o.pricing?.makeupFee&&<span className="booked-item">Makeup · {displayDate(o.wear)}</span>}
+                  {!o.lines.length && !o.pricing?.makeupFee && (
                     <span className="booked-item">{o.excel?.main || 'Chưa ghi mã trang phục'}</span>
                   )}
                   {o.lines.map((item) => (

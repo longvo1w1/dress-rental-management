@@ -96,8 +96,8 @@ export default function Reports() {
               a.href = URL.createObjectURL(
                 new Blob(
                   [
-                    '\ufeffTừ ngày,Đến ngày,Tiền thuê,Thu khác,Chi,Cọc đã thu,Cọc đã hoàn\n' +
-                      [from, to, s.rent, s.income, s.expense, s.held + s.refund, s.refund].join(
+                    '\ufeffTừ ngày,Đến ngày,Tiền thuê,Makeup,Nước đầu,Phụ phí,Thu khác,Chi,Cọc đã thu,Cọc đã hoàn\n' +
+                      [from, to, s.rentalOnly,s.makeup,s.firstWear,s.surcharge, s.income, s.expense, s.held + s.refund, s.refund].join(
                         ',',
                       ),
                   ],
@@ -180,7 +180,10 @@ export default function Reports() {
       <State {...r} retry={r.reload} empty={!r.data}>
         <div className="finance-kpis">
           {Object.entries({
-            'Doanh thu thuê': s.rent,
+            'Doanh thu thuê': s.rentalOnly,
+            'Doanh thu Makeup': s.makeup,
+            'Phụ thu nước đầu': s.firstWear,
+            'Phụ phí đã thu': s.surcharge,
             ...(allowed
               ? {
                   'Trước giảm giá · đơn mới': priced.reduce(

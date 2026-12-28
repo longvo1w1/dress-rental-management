@@ -29,8 +29,9 @@ export function registerSimulator(app: Express, db: Database, core: Core) {
                 borrowable: z.boolean().optional(),
               }),
             )
-            .min(1)
             .max(100),
+          makeup: z.boolean().default(false),
+          firstWear: z.array(z.number().int().min(0).max(1e9)).max(100).default([]),
           start: z.iso.date(),
           due: z.iso.date(),
           region: reservation.shape.region,
@@ -52,7 +53,12 @@ export function registerSimulator(app: Express, db: Database, core: Core) {
       const active = asPolicy(await current(db, branchId)),
         day = today();
       function run(p: Policy) {
-        const price = quote(items, days, a.choice, coupon ?? undefined, day, p, a.region),
+        const price = quote(items, days, a.choice, coupon ?? undefined, day, p, a.region, {
+            makeup: a.makeup,
+            firstWear: a.firstWear.flatMap((amount, i) =>
+              amount ? [{ amount, item: String(i), note: '' }] : [],
+            ),
+          }),
           rule = collateral(a.region, items, price);
         const ids = items.map((x) => x._id),
           local = a.region === 'LOCAL',
@@ -61,7 +67,7 @@ export function registerSimulator(app: Express, db: Database, core: Core) {
         const early = eventQuote(price, ids, start, a.due, pickup, undefined, local),
           late = eventQuote(price, ids, start, a.due, pickup, addDays(a.due, a.late), local);
         const issues = [...price.issues, ...early.issues, ...late.issues];
-        const total = issues.length ? null : price.netRentalTotal + early.amount! + late.amount!;
+        const total = issues.length ? null : price.total + early.amount! + late.amount!;
         return {
           price,
           rule,

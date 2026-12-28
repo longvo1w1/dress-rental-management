@@ -25,7 +25,14 @@ export function totals(rows: Movement[], from = '', to = '9999') {
     rows
       .filter((x) => x.kind === kind && x.day >= from && x.day <= to)
       .reduce((n, x) => n + x.amount, 0);
+  const orders = rows.filter((x) => x.kind === 'rent' && x.day >= from && x.day <= to);
+  const makeup = orders.reduce((s, x) => s + (x.makeupFee ?? 0), 0);
+  const firstWear = orders.reduce((s, x) => s + (x.firstWearFee ?? 0), 0);
   return {
+    makeup,
+    firstWear,
+    rentalOnly: sum('rent') - makeup - firstWear,
+    surcharge: sum('surcharge'),
     rent: sum('rent') + sum('surcharge'),
     held: sum('deposit') - sum('refund'),
     refund: sum('refund'),
@@ -81,7 +88,7 @@ export default function Ledger() {
             {!deposits && (
               <>
                 <option value="revenue">Thuê và phụ thu</option>
-                <option value="rent">Tiền thuê</option>
+                <option value="rent">Thu đơn</option>
                 <option value="surcharge">Phụ thu</option>
               </>
             )}
@@ -96,10 +103,18 @@ export default function Ledger() {
             a.href = URL.createObjectURL(
               new Blob(
                 [
-                  '\ufeffNgày,Loại,Mã đơn,Phương thức,Số tiền\n' +
+                  '\ufeffNgày,Loại,Mã đơn,Phương thức,Số tiền,Trong đó Makeup,Trong đó nước đầu\n' +
                     rows
                       .map((x) =>
-                        [x.day, x.kind, x.order ?? x.rentalId ?? '', x.method, x.amount].join(','),
+                        [
+                          x.day,
+                          x.kind,
+                          x.order ?? x.rentalId ?? '',
+                          x.method,
+                          x.amount,
+                          x.makeupFee ?? 0,
+                          x.firstWearFee ?? 0,
+                        ].join(','),
                       )
                       .join('\n'),
                 ],
@@ -117,7 +132,10 @@ export default function Ledger() {
       <section aria-label="Tổng hợp giao dịch" className="ledger-summary">
         {!deposits && (
           <div>
-            Tiền thuê<strong>{cash(summary.rent)}</strong>
+            Tổng thu đơn<strong>{cash(summary.rent)}</strong>
+            <small>
+              Makeup {cash(summary.makeup)} · Nước đầu {cash(summary.firstWear)}
+            </small>
           </div>
         )}
         <div>
@@ -148,7 +166,7 @@ export default function Ledger() {
                   <td>
                     {
                       {
-                        rent: 'Tiền thuê',
+                        rent: 'Thu đơn',
                         surcharge: 'Phụ thu',
                         refund: 'Hoàn cọc',
                         deposit: 'Thu cọc',

@@ -31,6 +31,7 @@ const tabs = [
 const icons = [CalendarDays, ShieldCheck, Clock3, Gift, ShoppingBag, Truck, History, Calculator];
 const names: Record<keyof Config, string> = {
   ...feeNames,
+  makeupSingle:'Makeup lẻ',makeupDress:'Makeup kèm váy',firstWearA:'Nước đầu · mức 1',firstWearB:'Nước đầu · mức 2',
   standardDays: 'Ngày tiêu chuẩn',
   allowLong: 'Thuê dài ngày',
   adjustments: 'Mốc giá',
