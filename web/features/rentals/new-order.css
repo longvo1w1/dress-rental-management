@@ -141,3 +141,10 @@
     font-size: 16px;
   }
 }
+
+#root main .cv-checkout .rental-picker {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  min-width: 0;
+}

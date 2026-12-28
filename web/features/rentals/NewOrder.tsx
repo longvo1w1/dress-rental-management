@@ -196,111 +196,111 @@ export default function NewOrder() {
             }
           }}
         >
-          <div className="rental-window">
-            <div className="window-summary">
-              <CalendarDays size={18} />
-              <strong>
-                {validDates
-                  ? (region === 'LOCAL' ? '' : 'Gửi ' + displayDate(start) + ' · Nhận ') +
-                    displayDate(receive) +
-                    (receive !== due ? ' – ' + displayDate(due) : '') +
-                    ' · ' +
-                    days +
-                    ' ngày'
-                  : 'Kiểm tra thời gian thuê'}
-              </strong>
+          <div className="rental-picker">
+            <div className="rental-window">
+              <div className="window-summary">
+                <CalendarDays size={18} />
+                <strong>
+                  {validDates
+                    ? (region === 'LOCAL' ? '' : 'Gửi ' + displayDate(start) + ' · Nhận ') +
+                      displayDate(receive) +
+                      (receive !== due ? ' – ' + displayDate(due) : '') +
+                      ' · ' +
+                      days +
+                      ' ngày'
+                    : 'Kiểm tra thời gian thuê'}
+                </strong>
+              </div>
+              <div className="window-actions">
+                {region === 'LOCAL' &&
+                  [now, tomorrow].map((day, i) => (
+                    <button
+                      key={day}
+                      type="button"
+                      aria-pressed={wear === day && pickup === day && due === day}
+                      onClick={() => {
+                        W(day);
+                        S(day);
+                        D(day);
+                        expand(false);
+                      }}
+                    >
+                      {i ? 'Ngày mai' : 'Hôm nay'}
+                    </button>
+                  ))}
+                <button
+                  type="button"
+                  aria-expanded={showDates}
+                  aria-controls="order-dates"
+                  onClick={() => expand(!showDates)}
+                  disabled={!validDates}
+                >
+                  {showDates ? 'Thu gọn' : 'Đổi lịch'}
+                  <ChevronDown size={15} />
+                </button>
+              </div>
             </div>
-            <div className="window-actions">
-              {region === 'LOCAL' &&
-                [now, tomorrow].map((day, i) => (
-                  <button
-                    key={day}
-                    type="button"
-                    aria-pressed={wear === day && pickup === day && due === day}
-                    onClick={() => {
-                      W(day);
-                      S(day);
-                      D(day);
-                      expand(false);
-                    }}
-                  >
-                    {i ? 'Ngày mai' : 'Hôm nay'}
-                  </button>
-                ))}
-              <button
-                type="button"
-                aria-expanded={showDates}
-                aria-controls="order-dates"
-                onClick={() => expand(!showDates)}
-                disabled={!validDates}
-              >
-                {showDates ? 'Thu gọn' : 'Đổi lịch'}
-                <ChevronDown size={15} />
-              </button>
-            </div>
-          </div>
-          <div id="order-dates" className="form-grid booking-dates" hidden={!showDates}>
-            <label>
-              Ngày mặc
-              <input
-                type="date"
-                min={today()}
-                required
-                value={wear}
-                onChange={(e) => moveDay(e.target.value)}
-              />
-            </label>
-            <label>
-              Khu vực
-              <select value={region} onChange={(e) => R(e.target.value)}>
-                <option value="LOCAL">Tại cửa hàng</option>
-                <option value="SOUTH">Miền Nam</option>
-                <option value="CENTRAL">Miền Trung</option>
-                <option value="NORTH">Miền Bắc</option>
-              </select>
-            </label>
-            {region === 'LOCAL' ? (
+            <div id="order-dates" className="form-grid booking-dates" hidden={!showDates}>
               <label>
-                Ngày giao
+                Ngày mặc
                 <input
                   type="date"
                   min={today()}
-                  max={wear}
                   required
-                  value={pickup}
-                  onChange={(e) => S(e.target.value)}
+                  value={wear}
+                  onChange={(e) => moveDay(e.target.value)}
                 />
               </label>
-            ) : (
-              <>
+              <label>
+                Khu vực
+                <select value={region} onChange={(e) => R(e.target.value)}>
+                  <option value="LOCAL">Tại cửa hàng</option>
+                  <option value="SOUTH">Miền Nam</option>
+                  <option value="CENTRAL">Miền Trung</option>
+                  <option value="NORTH">Miền Bắc</option>
+                </select>
+              </label>
+              {region === 'LOCAL' ? (
                 <label>
-                  Ngày nhận dự kiến
+                  Ngày giao
                   <input
                     type="date"
+                    min={today()}
                     max={wear}
-                    value={receive}
-                    onChange={(e) => setReceived(e.target.value)}
+                    required
+                    value={pickup}
+                    onChange={(e) => S(e.target.value)}
                   />
                 </label>
-                <strong>Ngày gửi {displayDate(start)}</strong>
-              </>
-            )}
-            <label>
-              Hẹn trả
-              <input
-                type="date"
-                required
-                min={wear}
-                value={due}
-                onChange={(e) => D(e.target.value)}
-              />
-            </label>
-            <label>
-              Số ngày thuê đã chốt
-              <input type="number" min={1} max={365} required value={days || ''} readOnly />
-            </label>
-          </div>
-          <>
+              ) : (
+                <>
+                  <label>
+                    Ngày nhận dự kiến
+                    <input
+                      type="date"
+                      max={wear}
+                      value={receive}
+                      onChange={(e) => setReceived(e.target.value)}
+                    />
+                  </label>
+                  <strong>Ngày gửi {displayDate(start)}</strong>
+                </>
+              )}
+              <label>
+                Hẹn trả
+                <input
+                  type="date"
+                  required
+                  min={wear}
+                  value={due}
+                  onChange={(e) => D(e.target.value)}
+                />
+              </label>
+              <label>
+                Số ngày thuê đã chốt
+                <input type="number" min={1} max={365} required value={days || ''} readOnly />
+              </label>
+            </div>
             {region !== 'LOCAL' && (
               <div className="form-grid">
                 <Field name="address" label="Địa chỉ nhận hàng" />
@@ -412,132 +412,132 @@ export default function NewOrder() {
                 ))}
               </div>
             </State>
-            <section className="cv-cart">
-              <h3>Đơn thuê · {selected.length} món</h3>
-              {selected.map((p) => (
-                <div className="cv-row" key={p._id}>
-                  <Thumbnail id={p.images[0] ?? p.modelImages?.[0]} />
-                  <span>
-                    {p.code} · {p.size} · {cash(p.price)}
-                  </span>
-                  <button type="button" onClick={() => I(items.filter((i) => i !== p._id))}>
-                    Bỏ
-                  </button>
-                </div>
-              ))}
+          </div>
+          <section className="cv-cart">
+            <h3>Đơn thuê · {selected.length} món</h3>
+            {selected.map((p) => (
+              <div className="cv-row" key={p._id}>
+                <Thumbnail id={p.images[0] ?? p.modelImages?.[0]} />
+                <span>
+                  {p.code} · {p.size} · {cash(p.price)}
+                </span>
+                <button type="button" onClick={() => I(items.filter((i) => i !== p._id))}>
+                  Bỏ
+                </button>
+              </div>
+            ))}
+            <label>
+              Mã giảm giá
+              <input
+                value={code}
+                placeholder="Nhập mã nếu có"
+                maxLength={40}
+                onChange={(e) => setCode(e.target.value)}
+              />
+            </label>
+            <label>
+              Ưu đãi
+              <select
+                aria-label="Ưu đãi"
+                value={choice}
+                onChange={(e) => choose(e.target.value as Choice)}
+              >
+                <option value="NONE">Không áp dụng</option>
+                {q?.policy.stack && q.tripleDressDiscountEligible && q.saving !== null && (
+                  <option value="BOTH">Ưu đãi váy và mã giảm giá</option>
+                )}
+                <option disabled={!q?.tripleDressDiscountEligible} value="TRIPLE">
+                  {q?.policy.quantity} váy · {q?.policy.percentage}%{' '}
+                  {q?.triple ? '−' + cash(q.triple) : ''}
+                </option>
+                <option disabled={q?.saving == null} value="COUPON">
+                  Dùng mã {q?.saving != null ? '−' + cash(q.saving) : ''}
+                </option>
+              </select>
+            </label>
+            {offer.error && <p role="alert">{offer.error}</p>}
+            {q && code && q.saving === null && (
+              <p role="alert">Kiểm tra mã, hiệu lực hoặc quy tắc làm tròn.</p>
+            )}
+            {q?.tripleDressDiscountEligible && q.saving != null && (
+              <div className="price-row">
+                <b>Ưu đãi váy · {q.triple === null ? 'Chờ duyệt' : cash(q.triple)}</b>
+                <b>Mã · {cash(q.saving)}</b>
+              </div>
+            )}
+            {q && <Breakdown q={q} o={selected} />}
+            {validDates && !r.loading && !r.error && items.length !== selected.length && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (confirm('Bỏ các món không còn trống?')) I(selected.map((p) => p._id));
+                }}
+              >
+                Lịch thay đổi · Bỏ món không còn trống
+              </button>
+            )}
+            <p>
+              {rule
+                ? rule.identity
+                  ? 'Cần ảnh hai mặt CCCD trước khi giao'
+                  : (region === 'LOCAL' ? 'Cọc lúc giao ' : 'Cọc ngày gửi hàng ') +
+                    cash(rule.deposit)
+                : q
+                  ? 'Kiểm tra điều kiện cọc.'
+                  : ''}
+            </p>
+            <h3>Thông tin khách hàng</h3>
+            <div className="form-grid">
               <label>
-                Mã giảm giá
+                Số điện thoại
                 <input
-                  value={code}
-                  placeholder="Nhập mã nếu có"
-                  maxLength={40}
-                  onChange={(e) => setCode(e.target.value)}
+                  type="tel"
+                  required
+                  value={phone}
+                  onChange={(e) => {
+                    selectCustomer('');
+                    F(e.target.value);
+                  }}
+                />
+              </label>
+              {options.length > 1 && (
+                <label>
+                  Chọn mã khách
+                  <select
+                    required
+                    value={customerId}
+                    onChange={(e) => selectCustomer(e.target.value)}
+                  >
+                    <option value="">Chọn khách trùng số điện thoại</option>
+                    {options.map((c) => (
+                      <option key={c._id} value={c._id}>
+                        {c.customerCode} · {c.fullName}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <label>
+                Tên khách
+                <input
+                  required
+                  value={known?.fullName ?? name}
+                  readOnly={!!known}
+                  onChange={(e) => N(e.target.value)}
                 />
               </label>
               <label>
-                Ưu đãi
-                <select
-                  aria-label="Ưu đãi"
-                  value={choice}
-                  onChange={(e) => choose(e.target.value as Choice)}
-                >
-                  <option value="NONE">Không áp dụng</option>
-                  {q?.policy.stack && q.tripleDressDiscountEligible && q.saving !== null && (
-                    <option value="BOTH">Ưu đãi váy và mã giảm giá</option>
-                  )}
-                  <option disabled={!q?.tripleDressDiscountEligible} value="TRIPLE">
-                    {q?.policy.quantity} váy · {q?.policy.percentage}%{' '}
-                    {q?.triple ? '−' + cash(q.triple) : ''}
-                  </option>
-                  <option disabled={q?.saving == null} value="COUPON">
-                    Dùng mã {q?.saving != null ? '−' + cash(q.saving) : ''}
-                  </option>
+                Nguồn
+                <select name="channel">
+                  <option>Tại cửa hàng</option>
+                  <option>Online</option>
                 </select>
               </label>
-              {offer.error && <p role="alert">{offer.error}</p>}
-              {q && code && q.saving === null && (
-                <p role="alert">Kiểm tra mã, hiệu lực hoặc quy tắc làm tròn.</p>
-              )}
-              {q?.tripleDressDiscountEligible && q.saving != null && (
-                <div className="price-row">
-                  <b>Ưu đãi váy · {q.triple === null ? 'Chờ duyệt' : cash(q.triple)}</b>
-                  <b>Mã · {cash(q.saving)}</b>
-                </div>
-              )}
-              {q && <Breakdown q={q} o={selected} />}
-              {validDates && !r.loading && !r.error && items.length !== selected.length && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (confirm('Bỏ các món không còn trống?')) I(selected.map((p) => p._id));
-                  }}
-                >
-                  Lịch thay đổi · Bỏ món không còn trống
-                </button>
-              )}
-              <p>
-                {rule
-                  ? rule.identity
-                    ? 'Cần ảnh hai mặt CCCD trước khi giao'
-                    : (region === 'LOCAL' ? 'Cọc lúc giao ' : 'Cọc ngày gửi hàng ') +
-                      cash(rule.deposit)
-                  : q
-                    ? 'Kiểm tra điều kiện cọc.'
-                    : ''}
-              </p>
-              <h3>Thông tin khách hàng</h3>
-              <div className="form-grid">
-                <label>
-                  Số điện thoại
-                  <input
-                    type="tel"
-                    required
-                    value={phone}
-                    onChange={(e) => {
-                      selectCustomer('');
-                      F(e.target.value);
-                    }}
-                  />
-                </label>
-                {options.length > 1 && (
-                  <label>
-                    Chọn mã khách
-                    <select
-                      required
-                      value={customerId}
-                      onChange={(e) => selectCustomer(e.target.value)}
-                    >
-                      <option value="">Chọn khách trùng số điện thoại</option>
-                      {options.map((c) => (
-                        <option key={c._id} value={c._id}>
-                          {c.customerCode} · {c.fullName}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-                <label>
-                  Tên khách
-                  <input
-                    required
-                    value={known?.fullName ?? name}
-                    readOnly={!!known}
-                    onChange={(e) => N(e.target.value)}
-                  />
-                </label>
-                <label>
-                  Nguồn
-                  <select name="channel">
-                    <option>Tại cửa hàng</option>
-                    <option>Online</option>
-                  </select>
-                </label>
-                <Field name="alteration" label="Yêu cầu chỉnh sửa" />
-                <Field name="wash" label="Giặt lại" />
-                <Payment />
-              </div>
-            </section>
-          </>
+              <Field name="alteration" label="Yêu cầu chỉnh sửa" />
+              <Field name="wash" label="Giặt lại" />
+              <Payment />
+            </div>
+          </section>
         </Form>
       </section>
     </>

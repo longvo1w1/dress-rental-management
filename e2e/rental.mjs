@@ -165,6 +165,14 @@ try {
       const products = page.locator('.cv-items label');
       await expect(page.getByRole('button',{name:'Hôm nay',exact:true})).toHaveAttribute('aria-pressed','true');
       await expect(products.first()).toBeVisible();
+      const checkCheckoutHeight = async () => {
+        const gap = await page.locator('.cv-checkout form > fieldset').evaluate((field) => {
+          const bottom = (node) => node.getBoundingClientRect().bottom;
+          return bottom(field) - Math.max(bottom(field.querySelector('.cv-cart')), bottom(field.querySelector('.cv-items')));
+        });
+        expect(Math.abs(gap)).toBeLessThan(4);
+      };
+      await checkCheckoutHeight();
       await expect(page.locator('.cv-items input:checked')).toHaveCount(0);
       await page.getByRole('searchbox',{name:'Tìm sản phẩm'}).fill(code);
       await expect(products).toHaveCount(3);
@@ -172,6 +180,7 @@ try {
       await expect(products).toHaveCount(3);
       await products.first().click();
       await expect(page.locator('.cv-items input:checked')).toHaveCount(1);
+      await checkCheckoutHeight();
       await snap('instant-order');
       await page.goto(base + '/orders');
       await click('Lịch thuê');

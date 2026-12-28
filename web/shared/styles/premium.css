@@ -462,12 +462,7 @@ body,
     align-items: start;
     gap: 12px;
   }
-  .cv-checkout fieldset:has(.cv-cart) > * {
-    grid-column: 1;
-  }
   .cv-checkout fieldset > .cv-cart {
-    grid-column: 2 !important;
-    grid-row: 1 / span 7;
     position: sticky;
     top: 72px;
   }
