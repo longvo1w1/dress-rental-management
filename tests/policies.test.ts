@@ -1,7 +1,7 @@
 import { it, expect } from 'vitest';
 import { quote } from '../shared/pricing/engine';
 import { policyV1 as p, config, defaults } from '../shared/pricing/config';
-import { type Item, type Group, percent } from '../shared/pricing/types';
+import { type Item, type Group, percent, rentalGroup } from '../shared/pricing/types';
 import { duration, addDays } from '../shared/pricing/duration';
 import { allocate } from '../shared/pricing/allocation';
 import { eventQuote, type Tracking } from '../shared/pricing/settlement';
@@ -151,4 +151,29 @@ it('charges makeup once and isolates per-dress first wear from discounts and dep
   });
   expect(q.total).toBe(945000 + 399000);
   expect(collateral('LOCAL', a, q)?.deposit).toBe(500000);
+});
+
+it('limits dress pricing to approved wardrobe categories, including imported stock', () => {
+  for (const category of ['Váy', 'Đầm/Váy', 'ĐẦM/VÁY']) {
+    expect(rentalGroup({ category })).toBe('DRESS');
+    expect(rentalGroup({ category, pricingType: 'OTHER' })).toBe('DRESS');
+  }
+  for (const category of ['Bà Ba', 'Bộ trang phục', 'Áo dài nữ', 'Sườn Xám', 'Set quần áo']) {
+    expect(rentalGroup({ category, pricingType: 'DRESS' })).toBe('OTHER');
+  }
+  expect(rentalGroup({ category: 'Giày', pricingType: 'SHOES' })).toBe('SHOES');
+});
+
+it('keeps non-dress clothing at list price and adds optional first wear per garment', () => {
+  const garment = { ...items('OTHER')[0], main: true, price: 90000 };
+  const run = (amount: number, makeup = false) =>
+    quote([garment], 1, 'NONE', undefined, '2027-01-01', p, 'LOCAL', {
+      makeup,
+      firstWear: amount ? [{ item: garment._id, amount, note: 'QA' }] : [],
+    });
+  expect(run(0)).toMatchObject({ issues: [], total: 90000 });
+  expect(run(100000)).toMatchObject({ issues: [], total: 190000, netRentalTotal: 90000 });
+  expect(run(150000, true)).toMatchObject({ issues: [], total: 589000, makeupFee: 349000 });
+  expect(run(125000).total).toBe(215000);
+  expect(price(items('OTHER')).issues.length).toBeGreaterThan(0);
 });

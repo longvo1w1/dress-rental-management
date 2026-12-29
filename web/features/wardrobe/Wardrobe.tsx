@@ -19,6 +19,7 @@ import {
   today,
   type Rental,
   matchesProduct,
+  isGarment,
   type Product,
 } from '../../../shared/rentals';
 import { Thumbnail } from './Images';
@@ -89,7 +90,7 @@ export default function Wardrobe() {
   const rows = (r.data ?? [])
       .filter(
         (p) =>
-          (!review || p.pricingType === 'OTHER' || !p.pricingType) &&
+          (!review || (!isGarment(p) && (p.pricingType === 'OTHER' || !p.pricingType))) &&
           (!photo || (photo === 'yes') === !!album(p).length) &&
           matchesProduct(p, search, category, size) &&
           (!color ||

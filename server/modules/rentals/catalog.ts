@@ -1,4 +1,4 @@
-import { classify } from '../../../shared/pricing/types.js';
+import { classify, rentalGroup } from '../../../shared/pricing/types.js';
 import type { Express } from 'express';
 import type { Database } from '../../db.js';
 import type { Core } from '../../shared/core-contract.js';
@@ -15,6 +15,7 @@ export function catalog(app: Express, db: Database, core: Core) {
     const filter = req.query.start ? { branchId, condition: 'Sẵn sàng' as const } : { branchId };
     // Resolve shared photos only from products eligible for this view.
     const all = await products.find(filter).sort({ code: 1 }).toArray();
+    for (const p of all) p.pricingType = rentalGroup(p);
     const byId = new Map(all.map((p) => [p._id, p]));
     if (!core.context(req).permissions.includes('rentals.catalog'))
       for (const p of all) delete p.cost;

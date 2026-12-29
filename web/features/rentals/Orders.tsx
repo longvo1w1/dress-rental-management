@@ -136,6 +136,10 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
             ? 'refund'
             : '';
   const serviceOnly = !o.items.length && !!o.pricing?.makeupFee;
+  const front = photos.data?.some((p) => p.kind === 'front');
+  const back = photos.data?.some((p) => p.kind === 'back');
+  const checkingId = photos.loading || !photos.data || !!photos.error;
+  const missingId = o.identity && (checkingId || !front || !back);
   const labels = {
     prepare: 'Hoàn thành công việc',
     resolve: 'Xác nhận đã xử lý',
@@ -301,6 +305,40 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
       <p>
         {o.handover} {o.inspection}
       </p>
+      {o.identity && (
+        <div className="id-check" data-complete={!missingId} role="status">
+          <strong>
+            CCCD ·{' '}
+            {photos.error
+              ? 'Không kiểm tra được ảnh'
+              : checkingId
+                ? 'Đang kiểm tra…'
+                : front && back
+                  ? 'Đã có đủ hai mặt'
+                  : front
+                    ? 'Thiếu mặt sau'
+                    : back
+                      ? 'Thiếu mặt trước'
+                      : 'Chưa có ảnh'}
+          </strong>
+          {photos.error ? (
+            <button type="button" onClick={photos.reload}>
+              Thử lại
+            </button>
+          ) : (
+            !checkingId && (
+              <small>
+                Mặt trước {front ? '✓ Đã có' : '· Chưa có'} · Mặt sau{' '}
+                {back ? '✓ Đã có' : '· Chưa có'}
+              </small>
+            )
+          )}
+          {reserved && missingId && <small>Cần đủ ảnh hai mặt trên đơn này trước khi giao.</small>}
+        </div>
+      )}
+      {!o.identity && !o.excel && reserved && !serviceOnly && (
+        <small>Đơn này không yêu cầu CCCD.</small>
+      )}
       <Receipt o={o} collect={can('finance.create_income')} reload={reload} />
       {quote.error && <p role="alert">{quote.error}</p>}
       {!serviceOnly && reserved && !handing && can('rentals.handover') && uploads}
@@ -401,11 +439,12 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
         <Form
           submit={labels[action]}
           disabled={
-            serviceOnly
+            (handing && missingId) ||
+            (serviceOnly
               ? o.start > today()
               : o.pricing
                 ? (handing || checking) && (!event || (handing && !!event.issues.length))
-                : handing && o.start !== today()
+                : handing && o.start !== today())
           }
           onSave={async (d) => {
             try {

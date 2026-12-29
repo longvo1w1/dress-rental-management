@@ -104,7 +104,7 @@ export const createReservation = reservation.refine(a=>a.items.length>0||a.servi
   message: 'Đơn online cần địa chỉ nhận hàng',
 });
 export function isGarment(p: Product) {
-  return p.main ?? garments.some((category) => category === p.category);
+  return p.main ?? [...garments, 'Đầm/Váy', 'Bà Ba', 'Sườn Xám', 'Set quần áo', 'Áo dài nữ', 'Áo dài nam', 'Áo khoác'].includes(p.category);
 }
 function normalize(value: string) {
   return value

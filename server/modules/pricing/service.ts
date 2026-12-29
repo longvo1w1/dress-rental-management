@@ -1,3 +1,4 @@
+import { rentalGroup } from '../../../shared/pricing/types.js';
 import { registerPolicies, current } from './policies.js';
 import { asPolicy } from '../../../shared/pricing/config.js';
 import { duration } from '../../../shared/pricing/duration.js';
@@ -11,7 +12,7 @@ import type { Core } from '../../shared/core-contract.js';
 import { storeFor, ensure } from '../rentals/context.js';
 import { code, type Coupon, couponInput, selection } from '../../../shared/pricing/types.js';
 import { quote } from '../../../shared/pricing/engine.js';
-import { dispatch, today, product, reservation, type Product } from '../../../shared/rentals.js';
+import { isGarment, dispatch, today, product, reservation, type Product } from '../../../shared/rentals.js';
 export const digest = (value: unknown) =>
   createHash('sha256').update(JSON.stringify(value)).digest('hex');
 export const coupons = (db: Database) => db.db.collection<Coupon>('rentalCoupons');
@@ -52,8 +53,9 @@ export async function pricing(
     'Kiểm tra tồn kho và giá sản phẩm',
   );
   const coupon = a.code ? await coupons(db).findOne({ branchId, code: a.code }, { session }) : null;
+  const pricedItems = items.map((item) => ({ ...item, main: isGarment(item), pricingType: rentalGroup(item) }));
   const result = quote(
-    [...items].sort((x, y) => x._id.localeCompare(y._id)),
+    pricedItems.sort((x, y) => x._id.localeCompare(y._id)),
     a.days,
     a.choice,
     coupon ?? undefined,
@@ -62,7 +64,7 @@ export async function pricing(
     a.region,
     a.services,
   );
-  const rule = collateral(a.region, items, result);
+  const rule = collateral(a.region, pricedItems, result);
   const token = digest([branchId, a, result, rule]);
   return { ...result, rule, token, start: a.start, receive, shippingFee: a.shippingFee };
 }

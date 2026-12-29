@@ -27,13 +27,17 @@ export function quote(
     new Set(firstWear.map((x) => x.item)).size !== firstWear.length ||
     firstWear.some(
       (x) =>
-        !dresses.some((d) => d._id === x.item) ||
+        !items.some(
+          (d) =>
+            d._id === x.item &&
+            (d.pricingType === 'DRESS' || (d.main && d.pricingType === 'OTHER')),
+        ) ||
         !Number.isSafeInteger(x.amount) ||
         x.amount <= 0 ||
         x.amount > 1e9,
     )
   )
-    issues.push('Kiểm tra phụ thu nước đầu của từng váy');
+    issues.push('Kiểm tra phụ thu nước đầu của từng trang phục');
   const firstWearFee = issues.length ? 0 : sum(firstWear.map((x) => x.amount));
   const makeupFee = services?.makeup ? (dresses.length ? p.makeupDress : p.makeupSingle) : 0;
   if (!items.length && makeupFee && (region !== 'LOCAL' || days !== 1))
@@ -85,6 +89,7 @@ export function quote(
         : undefined;
     let price: number | null = null;
     if (type === 'DRESS') price = dressPrice(list, days, p);
+    else if (type === 'OTHER' && x.main) price = list;
     else if (type === 'OTHER') issues.push('Chưa có nhóm giá được duyệt');
     else if (type === 'JEWELRY') price = free.has(x._id) ? 0 : dresses.length ? p.excess : p.jewel;
     else price = combo ? shares[x._id] : single(x);
@@ -104,7 +109,7 @@ export function quote(
     lines.filter((x) => x.single !== undefined).map((x) => x.price ?? 0),
   );
   const jewelryRentalTotal = sum(lines.filter((x) => x.mode).map((x) => x.price ?? 0));
-  const rentalSubtotal = sum([dressRentalTotal, accessoryRentalTotal, jewelryRentalTotal]);
+  const rentalSubtotal = sum(lines.map((line) => line.price ?? 0));
   const tripleDressDiscountEligible =
     p.discount &&
     (p.exact ? dresses.length === p.quantity : dresses.length >= p.quantity) &&

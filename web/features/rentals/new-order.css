@@ -155,3 +155,21 @@
 #root .booking-services small{display:block;color:#526479;line-height:1.45;font-weight:400}
 #root .makeup-option strong{margin-left:auto;color:#17665b}
 #root .first-wear{display:grid;gap:10px;padding-top:12px;border-top:1px solid #e3eaed;overflow-wrap:anywhere;min-width:0}
+
+.id-check {
+  display: grid;
+  gap: 5px;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid #ead6ad;
+  border-radius: 10px;
+  background: #fffaf0;
+  color: #764510;
+  line-height: 1.5;
+}
+.id-check[data-complete="true"] {
+  background: #edf8f4;
+  border-color: #c3e2d8;
+  color: #185e50;
+}
+.id-check small { color: inherit; font-size: 13px; }

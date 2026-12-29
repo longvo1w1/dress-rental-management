@@ -10,12 +10,21 @@ export const groups = {
 export const group = z.enum(['DRESS', 'SHOES', 'BAG', 'HAT', 'JEWELRY', 'OTHER']);
 export type Group = z.infer<typeof group>;
 export function classify(category: string): Group {
+  const name = category.normalize('NFC').trim().toLocaleLowerCase('vi-VN');
+  if (name === 'váy' || name === 'đầm/váy') return 'DRESS';
   return group.options.find((k) => groups[k] === category) ?? 'OTHER';
+}
+
+// Apply the same category rule to imported stock and new orders without rewriting old invoices.
+export function rentalGroup(product: { category: string; pricingType?: Group }): Group {
+  if (classify(product.category) === 'DRESS') return 'DRESS';
+  return product.pricingType === 'DRESS' ? 'OTHER' : product.pricingType ?? 'OTHER';
 }
 export { policyV1, type Policy } from './config.js';
 export type Item = {
   _id: string;
   pricingType?: Group;
+  main?: boolean;
   price: number;
   value: number;
   borrowable?: boolean;

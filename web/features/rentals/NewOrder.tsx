@@ -15,6 +15,7 @@ import { Thumbnail } from '../wardrobe/Images';
 import {
   cash,
   matchesProduct,
+  isGarment,
   date,
   dispatch,
   displayDate,
@@ -484,34 +485,56 @@ export default function NewOrder() {
                 </button>
               )}
               {selected
-                .filter((p) => p.pricingType === 'DRESS')
+                .filter(
+                  (p) => p.pricingType === 'DRESS' || (isGarment(p) && p.pricingType === 'OTHER'),
+                )
                 .map((p) => {
                   const fee = fees[p._id] ?? { option: '', amount: '', note: '' };
                   const update = (v: Partial<typeof fee>) =>
                     setFees((prev) => ({ ...prev, [p._id]: { ...fee, ...v } }));
                   return (
                     <div className="first-wear" key={p._id}>
-                      <label>
-                        Nước đầu · {p.code}
-                        <select
-                          value={fee.option}
+                      <label className="makeup-option">
+                        <input
+                          type="checkbox"
+                          checked={!!fee.option}
                           onChange={(e) => {
-                            const option = e.target.value;
-                            update({ option, amount: option === 'custom' ? '' : option });
+                            const option = e.target.checked
+                              ? String(rates.data?.firstWearA ?? 'custom')
+                              : '';
+                            update({ option, amount: option === 'custom' ? '' : option, note: '' });
                           }}
-                        >
-                          <option value="">Không phụ thu</option>
-                          {rates.data &&
-                            [...new Set([rates.data.firstWearA, rates.data.firstWearB])].map(
-                              (n) => (
-                                <option key={n} value={n}>
-                                  {cash(n)}
-                                </option>
-                              ),
-                            )}
-                          <option value="custom">Nhập số tiền khác</option>
-                        </select>
+                        />
+                        <span>
+                          Phụ thu nước đầu
+                          <small>
+                            {p.code} · {p.size}
+                          </small>
+                        </span>
+                        {fee.option && fee.amount && <strong>{cash(Number(fee.amount))}</strong>}
                       </label>
+                      {fee.option && (
+                        <label>
+                          Mức phụ thu
+                          <select
+                            value={fee.option}
+                            onChange={(e) => {
+                              const option = e.target.value;
+                              update({ option, amount: option === 'custom' ? '' : option });
+                            }}
+                          >
+                            {rates.data &&
+                              [...new Set([rates.data.firstWearA, rates.data.firstWearB])].map(
+                                (n) => (
+                                  <option key={n} value={n}>
+                                    {cash(n)}
+                                  </option>
+                                ),
+                              )}
+                            <option value="custom">Nhập số tiền khác</option>
+                          </select>
+                        </label>
+                      )}
                       {fee.option === 'custom' && (
                         <label>
                           Phụ thu nước đầu (đ)
@@ -546,6 +569,11 @@ export default function NewOrder() {
                 <Thumbnail id={p.images[0] ?? p.modelImages?.[0]} />
                 <span>
                   {p.code} · {p.size} · {cash(p.price)}
+                  {!isGarment(p) && (!p.pricingType || p.pricingType === 'OTHER') && (
+                    <small role="alert">
+                      {p.category} chưa có nhóm giá. Kiểm tra trong Kho trang phục.
+                    </small>
+                  )}
                 </span>
                 <button type="button" onClick={() => removeItem(p._id)}>
                   Bỏ
@@ -613,16 +641,27 @@ export default function NewOrder() {
               </button>
             )}
             <p>
-              {serviceOnly
-                ? ''
-                : rule
-                  ? rule.identity
-                    ? 'Cần ảnh hai mặt CCCD trước khi giao'
-                    : (region === 'LOCAL' ? 'Cọc lúc giao ' : 'Cọc ngày gửi hàng ') +
-                      cash(rule.deposit)
-                  : q
-                    ? 'Kiểm tra điều kiện cọc.'
-                    : ''}
+              {serviceOnly || q?.issues.length ? (
+                ''
+              ) : rule ? (
+                rule.identity ? (
+                  <span className="id-check">
+                    <strong>CCCD · Cần hai mặt</strong>
+                    <small>
+                      Sau khi tạo đơn, thêm ảnh mặt trước và mặt sau trong chi tiết đơn trước khi
+                      giao.
+                    </small>
+                  </span>
+                ) : (
+                  (region === 'LOCAL' ? 'Cọc lúc giao ' : 'Cọc ngày gửi hàng ') +
+                  cash(rule.deposit) +
+                  ' · Không yêu cầu CCCD'
+                )
+              ) : q ? (
+                'Kiểm tra điều kiện cọc.'
+              ) : (
+                ''
+              )}
             </p>
             <h3>Thông tin khách hàng</h3>
             <div className="form-grid">

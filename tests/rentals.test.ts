@@ -56,7 +56,7 @@ it('reserves once across two users, enforces inspection, image permissions and s
   const confirm = async (data: object) => {
     const input = { ...data, days: 3, choice: 'NONE' };
     const { body } = await a.post('/api/pricing/quote').set(headers).send(input).expect(200);
-    return { ...input, paid: true, total: body.netRentalTotal, token: body.token };
+    return { ...input, paid: true, total: body.total, token: body.token };
   };
   const post = (path: string, body: object, actor = a) => {
     return actor
@@ -320,12 +320,19 @@ it('reserves once across two users, enforces inspection, image permissions and s
   const shirt = await add(240000, 'Áo'),
     shoes = await add(100000, 'Giày');
   expect((await post('rentals', await confirm(order([await add(100000,'Giày')]))).expect(200)).body).toMatchObject({deposit:0,identity:true})
-  await post('rentals', await confirm(order([shirt, await add(120000, 'Quần')]))).expect(409);
+  const outfit = await post('rentals', await confirm(order([shirt, await add(120000, 'Quần')]))).expect(200);
+  expect(outfit.body.amount).toBe(360000);
+  // An already booked garment must still block the next order.
   await post('rentals', await confirm(order([shirt, shoes]))).expect(409);
   const local = await post('rentals', await confirm(order([await add(240000), shoes]))).expect(200);
   expect(local.body).toMatchObject({ identity: true, deposit: 0, amount: 270000 });
   const set = await add(390000, 'Bộ trang phục');
-  await post('rentals', await confirm(order([set]))).expect(409);
+  const firstWear = await post('rentals', await confirm({
+    ...order([set]),
+    services: { makeup: false, firstWear: [{ item: set, amount: 100000, note: 'QA' }] },
+  })).expect(200);
+  expect(firstWear.body).toMatchObject({ amount: 490000, pricing: { netRentalTotal: 390000, firstWearFee: 100000 } });
+  await post('rentals', await confirm(order([await add(90000, 'Khác')]))).expect(409);
   const shipment = await post(
     'rentals',
     await confirm({
@@ -421,7 +428,7 @@ it('creates independent variants, protects the full interval and blocks unresolv
       .set(headers)
       .send(data);
   const id = randomUUID(),
-    category = 'QA-' + id.slice(0, 6);
+    category = 'Đầm/Váy';
   const created = await post('wardrobe/categories', {
     name: category,
     main: true,
