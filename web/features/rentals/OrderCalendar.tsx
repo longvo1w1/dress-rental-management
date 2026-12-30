@@ -164,13 +164,13 @@ export function OrderCalendar({
                       </small>
                     </span>
                   ))}
-                  {o.excel?.extra && o.excel.extra !== '/' && (
+                  {!o.reviewEdit && o.excel?.extra && o.excel.extra !== '/' && (
                     <span className="booked-item">Phụ kiện: {o.excel.extra}</span>
                   )}
                   <small>#{o._id.slice(-8).toUpperCase()}</small>
                   <small>{status(o)}</small>
                   {o.state === 'review' && o.excel?.originalStatus && (
-                    <small>{o.excel.originalStatus}</small>
+                    <small>{o.reviewEdit?'Đã lưu một phần':o.excel.originalStatus}</small>
                   )}
                 </button>
               ))}

@@ -456,3 +456,120 @@ it('reschedules only the current reservation, preserves charges and rejects stal
   ).toEqual([-20000, 20000]);
   expect((await orders.findOne({ _id: original._id }))?.amount).toBe(original.amount);
 });
+
+it('saves Excel review drafts and confirms returns without creating payments', async () => {
+  const a = await agent('admin');
+  const { orders, ledger } = rentalStore(db);
+  const product = (
+    await a
+      .post('/api/wardrobe')
+      .set(headers)
+      .send({
+        name: 'QA review',
+        code: randomUUID(),
+        category: 'Váy',
+        price: 120000,
+        value: 500000,
+        condition: 'Sẵn sàng',
+      })
+      .expect(200)
+  ).body;
+  const branchId = product.branchId;
+  const id = randomUUID();
+  const excel = {
+    key: id,
+    batch: 'test',
+    sheet: 'Tháng 12',
+    row: 44,
+    main: 'QA',
+    deposit: '/',
+    paid: '',
+    extra: '',
+    review: ['Chưa xác định khách'],
+    missingTotal: true,
+  };
+  const row = {
+    _id: id,
+    branchId,
+    items: [],
+    lines: [],
+    fullName: 'Chưa xác định khách',
+    phone: '',
+    customerId: '',
+    start: '',
+    due: '',
+    wear: '',
+    amount: 0,
+    deposit: 0,
+    identity: false,
+    prepared: true,
+    state: 'review',
+    excel,
+    region: 'UNKNOWN',
+    channel: 'Chưa ghi',
+    method: 'CASH',
+    wash: '',
+    alteration: '',
+  } as const;
+  await orders.insertOne({ ...row, items: [], lines: [] });
+  const post = (body: object) =>
+    a
+      .post('/api/rentals/' + id + '/excel-review')
+      .set(headers)
+      .send(body);
+  const draft = {
+    revision: 0,
+    customerId: '',
+    phone: '',
+    fullName: 'Khách thử',
+    items: [product._id],
+    bill: null,
+    paid: 'unknown',
+    collateral: '',
+    note: 'Chờ bổ sung',
+    start: today(),
+    wear: '',
+    due: '',
+    returned: '',
+    region: 'UNKNOWN',
+    channel: 'Chưa ghi',
+    delivery: 'out',
+    finish: false,
+    address: '',
+  };
+  await post({ ...draft, finish: true }).expect(409);
+  await post({ ...draft, items: [randomUUID()] }).expect(409);
+  await post(draft).expect(200);
+  await post(draft).expect(409);
+  expect(await orders.findOne({ _id: id })).toMatchObject({
+    state: 'review',
+    excel,
+    reviewEdit: { revision: 1, delivery: 'out' },
+  });
+  const complete = {
+    ...draft,
+    revision: 1,
+    phone: '0901118852',
+    due: today(),
+    returned: today(),
+    bill: 120000,
+    paid: 'paid',
+    collateral: 'Đã hoàn',
+    delivery: 'returned',
+    finish: true,
+  };
+  await post({ ...complete, channel: 'Online' }).expect(409);
+  await post(complete).expect(200);
+  await post(complete).expect(409);
+  const final = await orders.findOne({ _id: id });
+  expect(final).toMatchObject({
+    state: 'closed',
+    amount: 120000,
+    deposit: 0,
+    excel,
+    reviewEdit: { revision: 2, finish: true },
+  });
+  expect(final?.customerId).toBeTruthy();
+  expect(await ledger.countDocuments({ $or: [{ order: id }, { rentalId: id }] })).toBe(0);
+  expect(await db.db.collection('rentalReviewHistory').countDocuments({ order: id })).toBe(2);
+});

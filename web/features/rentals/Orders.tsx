@@ -1,5 +1,7 @@
 import './order-detail.css';
 import { Phone, CalendarClock } from 'lucide-react';
+import { ReviewOrder } from './ReviewOrder';
+import { needsReview } from '../../../shared/rental-review';
 import { EditSchedule } from './EditSchedule';
 import { MoneyInput, parseMoney } from '../../shared/ui/MoneyInput';
 import { Coupons } from './Coupons';
@@ -214,6 +216,7 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
             </a>
           )}
         </div>
+        <ReviewOrder o={o} reload={reload} />
         <div className="booking-window">
           <div className="booking-window-title">
             <strong>
@@ -235,7 +238,7 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
               {serviceOnly ? 'Ngày hẹn' : o.excel ? 'Ngày lấy' : 'Khách nhận'}
               <b>{displayDate(o.receive || o.start) || 'Chưa rõ'}</b>
             </span>
-            {!serviceOnly && !o.excel && (
+            {!serviceOnly && (!o.excel || !!o.wear) && (
               <span>
                 Ngày mặc<b>{displayDate(o.wear) || 'Chưa rõ'}</b>
               </span>
@@ -262,13 +265,17 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
           <div>
             {o.excel ? 'Tổng đơn' : 'Đã thu tiền đơn'}
             <strong>
-              {o.excel?.missingTotal ? o.excel.rawTotal || 'Chưa ghi' : cash(o.amount)}
+              {(o.reviewEdit ? o.reviewEdit.bill === null : o.excel?.missingTotal)
+                ? o.excel?.rawTotal || 'Chưa ghi'
+                : cash(o.amount)}
             </strong>
           </div>
           <div>
             {out && o.deposit > 0 ? 'Cọc đang giữ' : 'Tiền cọc'}
             <strong>
-              {o.excel && !o.deposit ? o.excel.deposit || 'Chưa ghi' : cash(o.deposit)}
+              {o.excel && !o.deposit
+                ? o.reviewEdit?.collateral || o.excel.deposit || 'Chưa ghi'
+                : cash(o.deposit)}
             </strong>
           </div>
         </div>
@@ -287,9 +294,7 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
             ))}
           </section>
         )}
-        {o.excel?.review?.length ? (
-          <p role="alert">Cần kiểm tra · {o.excel.review.join(' · ')}</p>
-        ) : null}
+
         {o.excel && !o.lines.length && (
           <p>{[o.excel.main, o.excel.extra].filter(Boolean).join(' · ')}</p>
         )}
@@ -650,7 +655,7 @@ export default function Orders() {
           (!handover || o.state === 'reserved' || o.state === 'out') &&
           (!params.get('customer') || params.get('customer') === o.customerId) &&
           (!params.get('job') || matchesJob(o, params.get('job')!)) &&
-          (!status || state(o) === status) &&
+          (!status || (status === 'Cần kiểm tra' ? needsReview(o) : state(o) === status)) &&
           (calendar ||
             !day ||
             (o.start && o.due && o.start <= o.due
@@ -658,6 +663,7 @@ export default function Orders() {
               : day === (o.start || o.due))) &&
           [
             o._id,
+            o._id.slice(-8),
             '#' + o._id.slice(-8),
             o.fullName,
             o.phone,
@@ -727,6 +733,7 @@ export default function Orders() {
             <option value="">Tất cả</option>
             {[
               'Chờ đối soát',
+              'Cần kiểm tra',
               'Chờ xử lý',
               'Cần chuẩn bị',
               'Chờ giao',
@@ -747,7 +754,7 @@ export default function Orders() {
           <input
             type="search"
             placeholder={
-              calendar ? 'Tên khách, SĐT, mã đơn hoặc trang phục' : 'Tên, điện thoại, mã sản phẩm'
+              calendar ? 'Tên khách, SĐT, mã đơn hoặc trang phục' : 'Mã đơn, khách, SĐT hoặc mã món'
             }
             onChange={(e) => {
               Q(e.target.value);
@@ -810,6 +817,7 @@ export default function Orders() {
                           <button className="booking-name">{o.fullName}</button>
                           <small>{o.phone || 'Chưa có SĐT'}</small>
                           <small>#{o._id.slice(-8).toUpperCase()}</small>
+                          {needsReview(o) && o.reviewEdit && <small>Đã lưu một phần</small>}
                         </td>
                         <td>
                           <div className="booking-piece">
@@ -874,7 +882,11 @@ export default function Orders() {
                             </small>
                           )}
                         </td>
-                        <td>{o.excel?.missingTotal ? 'Chưa rõ' : cash(o.amount)}</td>
+                        <td>
+                          {(o.reviewEdit ? o.reviewEdit.bill === null : o.excel?.missingTotal)
+                            ? 'Chưa rõ'
+                            : cash(o.amount)}
+                        </td>
                         <td>
                           <button
                             className="booking-status"

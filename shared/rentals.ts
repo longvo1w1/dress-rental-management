@@ -141,6 +141,7 @@ export type Rental = Omit<z.infer<typeof reservation>, 'id' | 'channel' | 'regio
     confirmedAt: string;
     confirmedBy: string;
   };
+  reviewEdit?: import('./rental-review.js').ReviewInput & {by:string;at:string};
   scheduleHistory?: { at:string; by:string; start:string; receive:string; wear:string; due:string; amount:number; token:string }[];
   customerId: string;
   excel?: {

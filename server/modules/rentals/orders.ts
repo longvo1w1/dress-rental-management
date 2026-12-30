@@ -1,3 +1,4 @@
+import { registerReview } from './review.js';
 import { fullyPaid, registerSchedule } from './schedule.js';
 import { registerEvents, preview, collect } from '../pricing/events.js';
 import { settlement } from '../../../shared/pricing/settlement.js';
@@ -38,6 +39,7 @@ export function registerOrders(app: Express, db: Database, core: Core) {
   registerPricing(app, db, core);
   registerEvents(app, db, core);
   registerSchedule(app, db, core);
+  registerReview(app, db, core);
   const { orders, products, photos, ledger, change, branch, busy } = storeFor(db, core);
   app.get('/api/rentals', core.guard('rentals.view'), async (req, res) => {
     const branchId = await branch(req);
