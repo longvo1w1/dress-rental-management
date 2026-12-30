@@ -1,3 +1,4 @@
+import { SlidersHorizontal, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { api, HttpError } from '../../infrastructure/api';
@@ -43,66 +44,76 @@ export default function Customers() {
         <div className="actions">
           {auth.hasPermission('customers.create') && (
             <button className="primary" onClick={() => setCreate(true)}>
-              Thêm khách hàng
+              <Plus size={16} aria-hidden /> Thêm khách hàng
             </button>
           )}
         </div>
       </PageTitle>
-      <Form
-        submit="Lọc khách hàng"
-        onSave={async (d) => {
-          setFilter(
-            new URLSearchParams(
-              [...d.entries()].filter(([, v]) => String(v)).map(([k, v]) => [k, String(v)]),
-            ).toString(),
-          );
-          setPage(1);
-        }}
-      >
-        <div className="form-grid">
-          <Field name="search" label="Tên, SĐT hoặc mã khách" />
-          <Select
-            name="status"
-            label="Trạng thái"
-            values={['ACTIVE', 'INACTIVE', 'BLOCKED', 'MERGED']}
-          >
-            <option value="">Tất cả</option>
-          </Select>
-          <BranchSelect name="branch" optional value="" />
-          <Select name="source" label="Nguồn" values={sources}>
-            <option value="">Tất cả</option>
-          </Select>
-          <label>
-            Tag
-            <select name="tag">
+      <section className="panel client-filter">
+        <Form
+          submit="Lọc khách hàng"
+          onSave={async (d) => {
+            setFilter(
+              new URLSearchParams(
+                [...d.entries()].filter(([, v]) => String(v)).map(([k, v]) => [k, String(v)]),
+              ).toString(),
+            );
+            setPage(1);
+          }}
+        >
+          <div className="form-grid">
+            <Field name="search" label="Tên, SĐT hoặc mã khách" />
+            <Select
+              name="status"
+              label="Trạng thái"
+              values={['ACTIVE', 'INACTIVE', 'BLOCKED', 'MERGED']}
+            >
               <option value="">Tất cả</option>
-              {tags.data?.map((t) => (
-                <option key={t._id} value={t._id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Sắp xếp
-            <select name="sort">
-              <option value="createdAt">Ngày tạo</option>
-              <option value="fullName">Tên</option>
-              <option value="customerCode">Mã khách</option>
-              <option value="lastVisitAt">Lần đến gần nhất</option>
-            </select>
-          </label>
-          <label>
-            Thứ tự
-            <select name="direction">
-              <option value="desc">Giảm dần</option>
-              <option value="asc">Tăng dần</option>
-            </select>
-          </label>
-        </div>
-      </Form>
+            </Select>
+            <details>
+              <summary>
+                <SlidersHorizontal size={15} aria-hidden />
+                Bộ lọc nâng cao
+              </summary>
+              <div className="form-grid">
+                <BranchSelect name="branch" optional value="" />
+                <Select name="source" label="Nguồn" values={sources}>
+                  <option value="">Tất cả</option>
+                </Select>
+                <label>
+                  Tag
+                  <select name="tag">
+                    <option value="">Tất cả</option>
+                    {tags.data?.map((t) => (
+                      <option key={t._id} value={t._id}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Sắp xếp
+                  <select name="sort">
+                    <option value="createdAt">Ngày tạo</option>
+                    <option value="fullName">Tên</option>
+                    <option value="customerCode">Mã khách</option>
+                    <option value="lastVisitAt">Lần đến gần nhất</option>
+                  </select>
+                </label>
+                <label>
+                  Thứ tự
+                  <select name="direction">
+                    <option value="desc">Giảm dần</option>
+                    <option value="asc">Tăng dần</option>
+                  </select>
+                </label>
+              </div>
+            </details>
+          </div>
+        </Form>
+      </section>
       <State {...r} retry={r.reload} empty={!r.data?.items.length} emptyTitle="Chưa có khách hàng">
-        <div className="table-wrap">
+        <div className="table-wrap client-list">
           <table>
             <thead>
               <tr>
@@ -111,24 +122,39 @@ export default function Customers() {
                 <th>Tag / nguồn</th>
                 <th>Cơ sở</th>
                 <th>Trạng thái</th>
-                <th />
+                <th>Thao tác</th>
               </tr>
             </thead>
             <tbody>
               {r.data?.items.map((c) => (
                 <tr key={c._id}>
                   <td>
-                    <span className="cv-avatar">{c.fullName.trim().split(' ').at(-1)?.[0]}</span>
-                    <strong>{c.fullName}</strong>
+                    <div className="client-profile">
+                      <span className="cv-avatar">{c.fullName.trim().split(' ').at(-1)?.[0]}</span>
+                      <div>
+                        <strong>{c.fullName}</strong>
+                        <small>{c.customerCode}</small>
+                      </div>
+                    </div>
                     {rentals.data &&
                       (() => {
                         const list = rentals.data.filter((o) => o.customerId === c._id);
                         return (
                           <small>
-                            {list.filter((o) => o.state !== 'closed').length} đơn mở
+                            {
+                              list.filter((o) => o.state !== 'closed' && o.state !== 'review')
+                                .length
+                            }{' '}
+                            đơn mở
                             {auth.hasPermission('finance.view') &&
                               ' · Thuê ' +
-                                list.reduce((s, o) => s + o.amount, 0).toLocaleString('vi-VN') +
+                                list
+                                  .reduce(
+                                    (s, o) =>
+                                      s + (o.state === 'review' ? 0 : o.amount + (o.feePaid ?? 0)),
+                                    0,
+                                  )
+                                  .toLocaleString('vi-VN') +
                                 'đ · Cọc ' +
                                 list
                                   .filter((o) => o.state === 'out' || o.state === 'returned')
@@ -138,7 +164,6 @@ export default function Customers() {
                           </small>
                         );
                       })()}
-                    <small>{c.customerCode}</small>
                   </td>
                   <td>
                     {c.phone || 'Không có SĐT'}

@@ -1,0 +1,415 @@
+#root .rp {
+  max-width: 1240px;
+  margin: auto;
+  min-width: 0;
+  color: #172a45;
+  overflow-wrap: anywhere;
+}
+#root .rp :is(input, select, fieldset, section, article, div, label) {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+#root .rp fieldset {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  display: block;
+}
+#root .rp h2 {
+  font-size: 21px;
+  margin: 0 0 22px;
+}
+#root .rp h3 {
+  font-size: 16px;
+  margin: 24px 0 12px;
+}
+#root .rp p {
+  font-size: 14px;
+  color: #52677f;
+  line-height: 1.6;
+  margin: 12px 0 18px;
+}
+#root .rp [role='alert'] {
+  color: #9f3419;
+  background: #fff2eb;
+  padding: 12px;
+  border-radius: 8px;
+}
+#root .rp .rp-meta,
+#root .rp .rp-pills,
+#root .rp .rp-bar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+#root .rp .rp-meta {
+  margin: 14px 0 24px;
+  color: #54667d;
+  font-size: 13px;
+}
+.rp-meta strong,
+.rp-meta b {
+  padding: 7px 12px;
+  background: #e3f2ee;
+  color: #216555;
+  border-radius: 16px;
+}
+.rp-meta b {
+  background: #fff1d7;
+  color: #845513;
+}
+#root .rp .rp-body {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+#root .rp-body > nav {
+  display: grid;
+  gap: 5px;
+  position: sticky;
+  top: 92px;
+}
+#root .rp-body > nav button {
+  justify-content: flex-start;
+  gap: 12px;
+  background: transparent;
+  color: #42566f;
+  border: none;
+  box-shadow: none;
+  font-weight: 500;
+  text-align: left;
+  padding: 14px;
+}
+#root .rp button[aria-pressed='true'] {
+  background: #1d3554;
+  color: white;
+}
+#root .rp-body > select {
+  display: none;
+}
+#root .rp .rp-editor {
+  padding: clamp(18px, 3vw, 34px);
+  margin: 0;
+}
+#root .rp .rp-grid,
+#root .rp .rp-line,
+#root .rp .rp-diff {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: end;
+}
+#root .rp .rp-line {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  border-top: 1px solid #e2eaf3;
+  padding: 16px 0;
+  gap: 12px;
+}
+#root .rp .rp-line small {
+  grid-column: 1/-1;
+}
+#root .rp label {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 550;
+  color: #364d67;
+}
+#root .rp label.rp-switch,
+#root .rp .rp-pills label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+}
+#root .rp :is(.rp-switch, .rp-pills) input {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  accent-color: #163956;
+}
+#root .rp .rp-switch input {
+  appearance: none;
+  width: 37px;
+  min-width: 37px;
+  height: 22px;
+  border-radius: 15px;
+  border: 0;
+  background: #c3cddd;
+  padding: 3px;
+  cursor: pointer;
+}
+#root .rp .rp-switch input:checked {
+  background: #22675e;
+}
+#root .rp .rp-switch input:before {
+  content: '';
+  display: block;
+  background: white;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+}
+#root .rp .rp-switch input:checked:before {
+  transform: translateX(15px);
+}
+#root .rp .rp-samples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 10px;
+}
+.rp-samples div {
+  padding: 14px;
+  background: #f1f5f9;
+  border-radius: 10px;
+  color: #54667d;
+  font-size: 12px;
+}
+.rp-samples strong {
+  display: block;
+  color: #183252;
+  font-size: 14px;
+  margin-top: 7px;
+}
+#root .rp .rp-note,
+.rp-history,
+.rp-diff {
+  padding-top: 20px;
+  margin-top: 22px;
+  border-top: 1px solid #dbe5ed;
+}
+#root .rp .rp-diff {
+  grid-template-columns: 1fr 2fr 2fr;
+  align-items: center;
+}
+#root .rp .rp-bar {
+  position: fixed;
+  right: 24px;
+  bottom: 16px;
+  max-width: calc(100vw - 48px);
+  z-index: 5;
+  padding: 14px;
+  background: white;
+  border: 1px solid #dee5ed;
+  border-radius: 14px;
+  box-shadow: 0 -6px 22px #112e5008;
+  margin: 18px 0 0;
+  justify-content: flex-end;
+}
+#root .rp-bar input {
+  width: auto;
+}
+#root .rp .rp-pills {
+  margin: 12px 0;
+}
+@media (max-width: 1050px) {
+  #root .rp .rp-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  #root .rp-body > nav {
+    display: none;
+  }
+  #root .rp-body > select {
+    display: block;
+  }
+}
+@media (max-width: 700px) {
+  #root .rp .rp-grid,
+  #root .rp .rp-line,
+  #root .rp .rp-diff {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  #root .rp .rp-bar {
+    bottom: 68px;
+    padding: 9px;
+    gap: 6px;
+  }
+  #root .rp .rp-bar button {
+    font-size: 12px;
+    padding: 9px;
+    flex: 1;
+  }
+  #root .rp-bar input {
+    flex-basis: 100%;
+    width: 100%;
+  }
+  #root .rp-body button {
+    white-space: normal;
+  }
+  #root .rp .rp-editor {
+    padding: 16px;
+  }
+}
+
+#root .rp:has(.rp-bar) {
+  padding-bottom: 135px;
+}
+@media (max-width: 1050px) {
+  #root .rp .rp-bar {
+    left: 12px;
+    right: 12px;
+    max-width: none;
+    bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+  #root .rp:has(.rp-bar) {
+    padding-bottom: 255px;
+  }
+}
+
+#root .rp .rp-body > nav {
+  padding: 8px;
+  background: white;
+  border: 1px solid #dfe6eb;
+  border-radius: 15px;
+  gap: 3px;
+}
+#root .rp .rp-body > nav button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.35;
+  padding: 13px 12px;
+  border-radius: 9px;
+  min-height: 46px;
+}
+#root .rp .rp-body > nav button svg {
+  flex: none;
+}
+#root .rp .rp-body > nav button:hover {
+  background: #f3f6f9;
+}
+#root .rp .rp-body > nav button[aria-pressed='true'] {
+  color: #155e56;
+  background: #e7f3ef;
+  font-weight: 700;
+}
+#root .rp .rp-editor {
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}
+#root .rp .rp-editor h2 {
+  font-size: 23px;
+  letter-spacing: -0.5px;
+  margin: 0 0 6px;
+}
+#root .rp .rp-editor .rp-help {
+  margin: 0 0 24px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #e6ebed;
+}
+#root .rp .rate-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 28px 0 14px;
+  color: #52667b;
+  font-size: 13px;
+}
+#root .rp .rate-title h3 {
+  margin: 0;
+  color: #172a45;
+  font-size: 17px;
+}
+#root .rp .rate-list {
+  border: 1px solid #dfe7ed;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+#root .rp .rate-list :is(.rate-head, .rp-line) {
+  display: grid;
+  grid-template-columns: 0.7fr 1fr 1.2fr 1.1fr 38px;
+  align-items: center;
+  padding: 12px 16px;
+  gap: 14px;
+}
+#root .rp .rate-head {
+  background: #f3f6f8;
+  color: #506075;
+  font-size: 13px;
+  font-weight: 600;
+}
+#root .rp .rate-head span:last-child,
+#root .rp .rate-preview {
+  text-align: right;
+}
+#root .rp .rate-preview {
+  color: #17655b;
+  font-size: 15px;
+}
+#root .rp .rate-list label > span {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+#root .rp .rate-list button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: transparent;
+  color: #687889;
+  box-shadow: none;
+  border: none;
+}
+#root .rp .rate-list button:hover {
+  color: #ab3139;
+  background: #fff1ef;
+}
+#root .rp .rate-list .rp-line:hover {
+  background: #fafcfc;
+}
+@container (max-width:620px) {
+  #root .rp .rate-list .rate-head {
+    display: none;
+  }
+  #root .rp .rate-list .rp-line {
+    grid-template-columns: 0.8fr 1fr 1.2fr;
+    gap: 10px;
+    padding: 14px 12px;
+  }
+  #root .rp .rate-list label > span {
+    position: static;
+    clip-path: none;
+    width: auto;
+    height: auto;
+    font-size: 12px;
+  }
+  #root .rp .rate-list :is(select, input) {
+    padding-inline: 7px;
+    font-size: 14px;
+  }
+  #root .rp .rate-list .rate-preview {
+    grid-column: 1/3;
+    text-align: left;
+  }
+  #root .rp .rate-preview:before {
+    content: 'Giá mẫu · ';
+    font-weight: 400;
+    font-size: 13px;
+  }
+  #root .rp .rate-list button {
+    justify-self: end;
+    width: 40px;
+  }
+}
+
+#root .rp button.primary:has(svg){display:inline-flex;align-items:center;justify-content:center;gap:8px}
+#root .rp :is(input,button,select,textarea){scroll-margin-block:110px 200px}
+#root .rp .rp-editor .rate-list input{font-variant-numeric:tabular-nums}
+@media(max-width:700px){
+#root .rp .rp-editor .rp-help{padding-bottom:12px;margin-bottom:16px;font-size:13px}
+#root .rp .rp-editor p{font-size:13px}
+#root .rp .rate-title{margin-top:20px}
+}

@@ -157,3 +157,23 @@ it('renders all three counted blockers and offers review links and an explicit r
   );
   expect(vi.mocked(api).mock.calls.some(([path]) => path.includes('payroll-review'))).toBe(false);
 });
+
+it('links an unallocated monthly salary to the monthly payroll board', () => {
+  fixture.issues = [{
+    id: 'monthly-allocation',
+    state: 'PENDING',
+    blocking: true,
+    severity: 'BLOCKING_CRITICAL',
+    category: 'SALARY',
+    code: 'MONTHLY_WEEKLY_PRORATION_UNCONFIGURED',
+    employeeId: 'employee',
+    employeeName: 'QA',
+    message: 'Nhân viên hưởng lương tháng.',
+    resolution: 'Kiểm tra bảng lương tháng.',
+  }];
+  open();
+  expect(screen.getByRole('link', { name: 'Mở bảng lương tháng' })).toHaveAttribute(
+    'href',
+    '/payroll?periodType=MONTHLY',
+  );
+});

@@ -1,3 +1,5 @@
+import { MoneyInput } from '../../shared/ui/MoneyInput';
+import { ChevronLeft, ChevronRight, ImageOff, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../../infrastructure/api';
@@ -17,12 +19,19 @@ import {
   today,
   type Rental,
   matchesProduct,
+  isGarment,
   type Product,
 } from '../../../shared/rentals';
 import { Thumbnail } from './Images';
 import './wardrobe.css';
 import { useCategories, CategoryManager } from './Categories';
-import { Timeline, availability, album, ProductHistory, ProductCard } from './Availability';
+import {
+  availability,
+  album,
+  ProductHistory,
+  ProductCard,
+  openProductFromSurface,
+} from './Availability';
 import { ProductEditor } from './ProductEditor';
 export default function Wardrobe() {
   const cats = useCategories(),
@@ -30,13 +39,7 @@ export default function Wardrobe() {
   const { pathname, search: query } = useLocation(),
     navigate = useNavigate();
   const [sort, orderBy] = useState('Ảnh trước');
-  const [view, mode] = useState(
-      pathname === '/calendar'
-        ? 'Lịch'
-        : localStorage.getItem('cv-mode') === 'Bảng'
-          ? 'Bảng'
-          : 'Lưới ảnh',
-    ),
+  const [view, mode] = useState(localStorage.getItem('cv-mode') === 'Bảng' ? 'Bảng' : 'Lưới ảnh'),
     [from, F] = useState(''),
     [until, U] = useState(''),
     [color, C] = useState(''),
@@ -47,6 +50,7 @@ export default function Wardrobe() {
   const auth = useAuth(),
     edit = auth.hasPermission('rentals.catalog'),
     [search, Q] = useState(''),
+    [review, check] = useState(false),
     [category, setCategory] = useState(''),
     [size, setSize] = useState(''),
     [condition, setCondition] = useState(''),
@@ -86,6 +90,7 @@ export default function Wardrobe() {
   const rows = (r.data ?? [])
       .filter(
         (p) =>
+          (!review || (!isGarment(p) && (p.pricingType === 'OTHER' || !p.pricingType))) &&
           (!photo || (photo === 'yes') === !!album(p).length) &&
           matchesProduct(p, search, category, size) &&
           (!color ||
@@ -93,8 +98,8 @@ export default function Wardrobe() {
           (!min || p.price >= Number(min)) &&
           (!max || p.price <= Number(max)) &&
           (!condition || p.condition === condition) &&
-          (view === 'Lịch' ||
-            (!invalid && (!(from || until || day || only) || status(p) === 'Sẵn sàng'))),
+          !invalid &&
+          (!(from || until || day || only) || status(p) === 'Sẵn sàng'),
       )
       .sort((a, b) =>
         sort === 'Giá tăng'
@@ -107,6 +112,13 @@ export default function Wardrobe() {
       ),
     currentPage = Math.min(page, Math.max(1, Math.ceil(rows.length / 20))),
     selected = r.data?.find((p) => p._id === modal);
+  const photos = selected ? album(selected) : [];
+  const index = Math.max(0, photos.indexOf(focus));
+  const activePhoto = photos[index];
+  const name = selected?.name.replace(/^(.+?)\s*[-·]\s+/, (prefix, code) =>
+    code.trim() === selected.code ? '' : prefix,
+  );
+
   async function update(path: string, method: string, body?: unknown) {
     try {
       await api(path, { method, body });
@@ -117,12 +129,12 @@ export default function Wardrobe() {
     }
   }
   return (
-    <>
+    <div>
       <PageTitle
-        title={view === 'Lịch' ? 'Lịch thuê' : 'Kho trang phục'}
+        title="Kho trang phục"
         description="Kiểm tra lịch trống, hình ảnh và tình trạng từng món."
       >
-        {edit && pathname !== '/calendar' && (
+        {edit && (
           <button
             className="primary"
             onClick={() => {
@@ -134,14 +146,14 @@ export default function Wardrobe() {
           </button>
         )}
       </PageTitle>
-      <div className="actions catalog-modes" hidden={pathname === '/calendar'}>
-        {['Bảng', 'Lưới ảnh', 'Lịch'].map((v) => (
+      <div className="actions catalog-modes">
+        {['Bảng', 'Lưới ảnh'].map((v) => (
           <button
             key={v}
             className={view === v ? 'primary' : ''}
             onClick={() => {
               mode(v);
-              if (v !== 'Lịch') localStorage.setItem('cv-mode', v);
+              localStorage.setItem('cv-mode', v);
               P(1);
             }}
           >
@@ -155,7 +167,7 @@ export default function Wardrobe() {
       {modal === 'categories' && <CategoryManager close={close} />}
       <section className="panel form-grid cv-filters">
         <label>
-          Tìm sản phẩm
+          <span>Tìm sản phẩm</span>
           <input
             type="search"
             value={search}
@@ -166,22 +178,20 @@ export default function Wardrobe() {
             }}
           />
         </label>
-        {view !== 'Lịch' && (
-          <label>
-            Còn trống ngày
-            <input
-              type="date"
-              value={day}
-              onChange={(e) => {
-                D(e.target.value);
-                setCondition('');
-                P(1);
-              }}
-            />
-          </label>
-        )}
         <label>
-          Sắp xếp
+          Còn trống ngày
+          <input
+            type="date"
+            value={day}
+            onChange={(e) => {
+              D(e.target.value);
+              setCondition('');
+              P(1);
+            }}
+          />
+        </label>
+        <label>
+          <span>Sắp xếp</span>
           <select
             value={sort}
             onChange={(e) => {
@@ -196,6 +206,17 @@ export default function Wardrobe() {
         </label>
         <details className="catalog-filters">
           <summary>Bộ lọc nâng cao</summary>
+          <label>
+            <input
+              type="checkbox"
+              checked={review}
+              onChange={(e) => {
+                check(e.target.checked);
+                P(1);
+              }}
+            />{' '}
+            Cần kiểm tra nhóm giá
+          </label>
           <div className="form-grid">
             <label>
               Loại sản phẩm
@@ -226,8 +247,8 @@ export default function Wardrobe() {
             <label>
               Tình trạng
               <select
-                disabled={!!day && view !== 'Lịch'}
-                value={day && view !== 'Lịch' ? 'Sẵn sàng' : condition}
+                disabled={!!day}
+                value={day ? 'Sẵn sàng' : condition}
                 onChange={(e) => {
                   setCondition(e.target.value);
                   P(1);
@@ -265,29 +286,27 @@ export default function Wardrobe() {
             </label>
             <label>
               Giá từ
-              <input type="number" min="0" value={min} onChange={(e) => L(e.target.value)} />
+              <MoneyInput value={min} onValue={L} />
             </label>
             <label>
               Đến giá
-              <input type="number" min="0" value={max} onChange={(e) => H(e.target.value)} />
+              <MoneyInput value={max} onValue={H} />
             </label>
-            {view !== 'Lịch' && (
-              <>
-                <label>
-                  Ngày giao
-                  <input type="date" value={from} onChange={(e) => F(e.target.value)} />
-                </label>
-                <label>
-                  Ngày trả
-                  <input type="date" value={until} onChange={(e) => U(e.target.value)} />
-                </label>
-                <label className="check">
-                  <input type="checkbox" checked={only} onChange={(e) => O(e.target.checked)} />
-                  Còn trống
-                </label>
-                {invalid && <p role="alert">Ngày mặc phải nằm trong khoảng giao và trả.</p>}
-              </>
-            )}
+            <>
+              <label>
+                Ngày giao
+                <input type="date" value={from} onChange={(e) => F(e.target.value)} />
+              </label>
+              <label>
+                Ngày trả
+                <input type="date" value={until} onChange={(e) => U(e.target.value)} />
+              </label>
+              <label className="check">
+                <input type="checkbox" checked={only} onChange={(e) => O(e.target.checked)} />
+                Còn trống
+              </label>
+              {invalid && <p role="alert">Ngày mặc phải nằm trong khoảng giao và trả.</p>}
+            </>
           </div>
         </details>
         {(search ||
@@ -332,9 +351,7 @@ export default function Wardrobe() {
         }}
         empty={!rows.length}
       >
-        {view === 'Lịch' ? (
-          <Timeline rows={rows.slice((currentPage - 1) * 20, currentPage * 20)} orders={orders} />
-        ) : view === 'Lưới ảnh' ? (
+        {view === 'Lưới ảnh' ? (
           <div className="catalog-grid">
             {rows.slice((currentPage - 1) * 20, currentPage * 20).map((p) => (
               <ProductCard
@@ -361,7 +378,11 @@ export default function Wardrobe() {
               </thead>
               <tbody>
                 {rows.slice((currentPage - 1) * 20, currentPage * 20).map((p) => (
-                  <tr key={p._id}>
+                  <tr
+                    key={p._id}
+                    className="product-surface"
+                    onClick={(e) => openProductFromSurface(e.target, () => M(p._id))}
+                  >
                     <td>
                       {edit ? (
                         <button
@@ -405,7 +426,7 @@ export default function Wardrobe() {
                         {p.category} {p.size} {p.color}
                       </small>
                     </td>
-                    <td>{cash(p.price)}</td>
+                    <td>{p.price ? cash(p.price) : 'Chưa có giá'}</td>
                     <td>
                       {status(p)}
                       <small>Còn {counts(p)} chiếc</small>
@@ -451,7 +472,17 @@ export default function Wardrobe() {
         </Modal>
       )}
       {selected && (
-        <Modal className="cv-drawer" title={selected.code + ' · ' + selected.name} close={close}>
+        <Modal
+          className={editing ? 'cv-drawer' : 'cv-drawer item-detail'}
+          title={selected.code + ' · ' + selected.name}
+          heading={
+            <>
+              {!editing && <span className="item-code">{selected.code}</span>}
+              {name || selected.name}
+            </>
+          }
+          close={close}
+        >
           {editing && edit ? (
             <ProductEditor
               item={selected}
@@ -463,19 +494,114 @@ export default function Wardrobe() {
               }}
             />
           ) : (
-            <>
-              <p>
-                Giá trị {cash(selected.value)} · {selected.note}
-              </p>
-              <ProductHistory p={selected} orders={orders} />
-              {edit && (
-                <>
-                  <button className="primary" onClick={() => setEditing(true)}>
-                    Sửa sản phẩm và thêm ảnh
-                  </button>
-                  <small>Chọn nhiều ảnh cùng lúc. Ảnh đầu tiên là ảnh đại diện.</small>
-                  <label>
-                    Tình trạng
+            <div className="item-content">
+              <section className="item-gallery" aria-label="Ảnh sản phẩm">
+                <div className="item-stage">
+                  {activePhoto ? (
+                    <img alt="Xem ảnh lớn" src={'/api/rental-images/' + activePhoto} />
+                  ) : (
+                    <span>
+                      <ImageOff size={26} />
+                      Chưa có ảnh
+                    </span>
+                  )}
+                  {photos.length > 1 && (
+                    <>
+                      {[-1, 1].map((step) => (
+                        <button
+                          key={step}
+                          aria-label={step < 0 ? 'Ảnh trước' : 'Ảnh sau'}
+                          onClick={() =>
+                            show(photos[(index + step + photos.length) % photos.length])
+                          }
+                        >
+                          {step < 0 ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
+                        </button>
+                      ))}
+                      <small>
+                        {index + 1} / {photos.length}
+                      </small>
+                    </>
+                  )}
+                </div>
+                {photos.length > 1 && (
+                  <div className="item-strip">
+                    {photos.map((id, i) => (
+                      <button
+                        key={id}
+                        aria-label={'Xem ảnh ' + (i + 1)}
+                        aria-pressed={i === index}
+                        onClick={() => show(id)}
+                      >
+                        <Thumbnail id={id} />
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {edit && selected.images.length > 0 && (
+                  <div className="item-tools">
+                    {index === 0 ? (
+                      <span>Ảnh đại diện</span>
+                    ) : (
+                      <>
+                        <button
+                          onClick={() => {
+                            const images = [...selected.images];
+                            images.splice(index, 1);
+                            images.splice(index - 1, 0, activePhoto);
+                            void update('/wardrobe/' + modal, 'PATCH', { images });
+                          }}
+                        >
+                          Dịch lên
+                        </button>
+                        <button
+                          onClick={() =>
+                            void update('/wardrobe/' + modal, 'PATCH', { cover: activePhoto })
+                          }
+                        >
+                          Đưa lên đầu
+                        </button>
+                      </>
+                    )}
+                    <button
+                      onClick={() => {
+                        if (confirm('Xóa ảnh này khỏi ' + selected.code + '?'))
+                          void update('/rental-images/' + activePhoto, 'DELETE');
+                      }}
+                    >
+                      <Trash2 size={15} /> Xóa ảnh
+                    </button>
+                  </div>
+                )}
+              </section>
+              <section className="item-info">
+                <div className="item-prices">
+                  <div>
+                    Giá thuê<strong>{selected.price ? cash(selected.price) : 'Chưa có giá'}</strong>
+                  </div>
+                  <div>
+                    Giá trị<strong>{cash(selected.value)}</strong>
+                  </div>
+                </div>
+                <dl>
+                  {[
+                    ['Danh mục', selected.category],
+                    ['Kích cỡ', selected.size],
+                    ['Màu sắc', selected.color],
+                    ['Ghi chú', selected.note],
+                  ].map(
+                    ([label, v]) =>
+                      v && (
+                        <div key={label}>
+                          <dt>{label}</dt>
+                          <dd>{v}</dd>
+                        </div>
+                      ),
+                  )}
+                </dl>
+                <label>
+                  Tình trạng
+                  {edit ? (
                     <select
                       value={selected.condition}
                       onChange={(e) =>
@@ -486,91 +612,23 @@ export default function Wardrobe() {
                         <option key={k}>{k}</option>
                       ))}
                     </select>
-                  </label>
-                </>
-              )}
-              {!selected.images.length && selected.modelImages?.length ? (
-                <div>
-                  {selected.modelImages.map((id) => (
-                    <Thumbnail key={id} id={id} />
-                  ))}
-                </div>
-              ) : null}
-              {selected.images.length > 0 && (
-                <section>
-                  <img
-                    alt="Xem ảnh lớn"
-                    style={{ width: '100%', height: '35vh', objectFit: 'contain' }}
-                    src={
-                      '/api/rental-images/' +
-                      (selected.images.includes(focus) ? focus : selected.images[0])
-                    }
-                  />
-                  {selected.images.length > 1 && (
-                    <div className="actions">
-                      {[-1, 1].map((step) => (
-                        <button
-                          key={step}
-                          onClick={() =>
-                            show(
-                              selected.images[
-                                (Math.max(0, selected.images.indexOf(focus)) +
-                                  step +
-                                  selected.images.length) %
-                                  selected.images.length
-                              ],
-                            )
-                          }
-                        >
-                          {step < 0 ? 'Ảnh trước' : 'Ảnh sau'}
-                        </button>
-                      ))}
-                    </div>
+                  ) : (
+                    <strong>{selected.condition}</strong>
                   )}
-                </section>
-              )}
-              {selected.images.map((id, i) => (
-                <div key={id} className="actions">
-                  <button aria-label={'Xem ảnh ' + (i + 1)} onClick={() => show(id)}>
-                    <Thumbnail id={id} />
+                </label>
+                <ProductHistory p={selected} orders={orders} />
+                {edit && (
+                  <button className="primary" onClick={() => setEditing(true)}>
+                    <Pencil size={16} />
+                    Sửa sản phẩm và thêm ảnh
                   </button>
-                  {edit && (
-                    <>
-                      {i > 0 && (
-                        <button
-                          onClick={() => {
-                            const images = [...selected.images];
-                            images.splice(i, 1);
-                            images.splice(i - 1, 0, id);
-                            void update('/wardrobe/' + modal, 'PATCH', { images });
-                          }}
-                        >
-                          Dịch lên
-                        </button>
-                      )}
-                      <button
-                        disabled={i === 0}
-                        onClick={() => void update('/wardrobe/' + modal, 'PATCH', { cover: id })}
-                      >
-                        {i ? 'Đưa lên đầu' : 'Ảnh đại diện'}
-                      </button>
-                      <button
-                        onClick={() => {
-                          if (confirm('Xóa ảnh này khỏi ' + selected.code + '?'))
-                            void update('/rental-images/' + id, 'DELETE');
-                        }}
-                      >
-                        Xóa ảnh
-                      </button>
-                    </>
-                  )}
-                </div>
-              ))}
-            </>
+                )}
+              </section>
+            </div>
           )}
         </Modal>
       )}
       <Toast message={toast.message} />
-    </>
+    </div>
   );
 }

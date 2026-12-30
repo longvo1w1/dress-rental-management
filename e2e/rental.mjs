@@ -10,11 +10,11 @@ const browser = await chromium.launch({
     Object.entries(process.env).filter(([name]) => !/^CLOUDINARY_|^RENTAL_IMAGE_KEY$/i.test(name)),
   ),
 });
-const qa = process.argv.includes('--qa');
-const base = 'http://127.0.0.1:' + (qa ? 5175 : 5173);
+const qa = process.argv.includes('--qa') || process.argv.includes('--pricing');
+const base = 'http://127.0.0.1:' + (process.argv.includes('--pricing') ? 5178 : qa ? 5175 : 5173);
 try {
   const context = await browser.newContext();
-  for (const size of [390, 768, 1440]) {
+  for (const size of [390, 768, 1366, 1440, 1920]) {
     const page = await context.newPage();
     await page.setViewportSize({ width: size, height: size === 390 ? 844 : 960 });
     const snap = async (name) => {
@@ -69,7 +69,18 @@ try {
         value: '1800000',
       }))
         await fill(k, v);
-      await expect(page.locator('[name=price]')).toHaveValue('450.000');
+      const priceField=page.locator('[name=price]');
+      await priceField.fill('');
+      await priceField.pressSequentially('3000');
+      await expect(priceField).toHaveValue('3,000');
+      await priceField.press('Home');
+      await priceField.press('ArrowRight');
+      await priceField.press('5');
+      await expect(priceField).toHaveValue('35,000');
+      await priceField.press('Backspace');
+      await expect(priceField).toHaveValue('3,000');
+      await priceField.fill('450.000');
+      await expect(priceField).toHaveValue('450,000');
       await click('+ Thêm size hoặc màu');
       await page.getByLabel('Size bổ sung').fill('M');
       await page.getByLabel('Số chiếc').last().fill('2');
@@ -115,12 +126,14 @@ try {
         expect(info.width).toBe(240);
       }
       await click('Ảnh sau');
+      await click('Xem ảnh 3');
       await page.getByText('Dịch lên').last().click();
       await expect.poll(async () => (await find())[0].images[1]).toBe(product.images[2]);
       await expect(page.getByLabel('Xem ảnh 3', { exact: true }).locator('img')).toHaveAttribute(
         'src',
         '/api/rental-images/' + product.images[1],
       );
+      await click('Xem ảnh 3');
       await page.getByText('Đưa lên đầu').last().click();
       await expect.poll(async () => (await find())[0].images[0]).toBe(product.images[1]);
       await click('Sửa sản phẩm và thêm ảnh');
@@ -137,21 +150,59 @@ try {
       await snap('gallery');
       await click('Đóng');
       await snap('available');
+      const productRow = page.locator('tbody tr').filter({ hasText: code + ' ·' });
+      await productRow.locator('td').nth(2).click();
+      await expect(gallery).toBeVisible();
+      await click('Đóng');
       await click('Lưới ảnh');
       await expect(page.locator('.catalog-grid article')).toHaveCount(3);
       await snap('grid');
-      await click('Lịch');
+      await page.locator('.catalog-grid article h3').first().click();
+      await expect(gallery).toBeVisible();
+      await click('Đóng');
+      await expect(page.locator('.catalog-modes')).not.toContainText('Lịch');
+      await page.goto(base + '/rentals/new');
+      const products = page.locator('.cv-items label');
+      await expect(page.getByRole('button',{name:'Hôm nay',exact:true})).toHaveAttribute('aria-pressed','true');
+      await expect(products.first()).toBeVisible();
+      const checkCheckoutHeight = async () => {
+        const gap = await page.locator('.cv-checkout form > fieldset').evaluate((field) => {
+          const bottom = (node) => node.getBoundingClientRect().bottom;
+          return bottom(field) - Math.max(bottom(field.querySelector('.cv-cart')), bottom(field.querySelector('.cv-items')));
+        });
+        expect(Math.abs(gap)).toBeLessThan(4);
+      };
+      await checkCheckoutHeight();
+      await expect(page.locator('.cv-items input:checked')).toHaveCount(0);
+      await page.getByRole('searchbox',{name:'Tìm sản phẩm'}).fill(code);
+      await expect(products).toHaveCount(3);
+      await click('Ngày mai');
+      await expect(products).toHaveCount(3);
+      await products.first().click();
+      await expect(page.locator('.cv-items input:checked')).toHaveCount(1);
+      await checkCheckoutHeight();
+      await snap('instant-order');
+      await page.goto(base + '/orders');
+      await click('Lịch thuê');
+      await expect(page.locator('.order-schedule img')).toHaveCount(0);
       for (const [period, count] of [
         ['1', 1],
         ['7', 7],
         ['month', new Date(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 0).getDate()],
       ]) {
-        await page.getByLabel('Khoảng lịch').selectOption(period);
-        await expect(page.locator('.rental-calendar tbody tr').first().locator('td')).toHaveCount(
-          count,
-        );
+        await page
+          .getByRole('navigation', { name: 'Khoảng lịch' })
+          .getByRole('button', {
+            name: period === '1' ? 'Ngày' : period === '7' ? 'Tuần' : 'Tháng',
+            exact: true,
+          })
+          .click();
+        await expect(page.locator('[data-order-day]')).toHaveCount(count);
       }
       await snap('timeline');
+      await page.goto(base + '/products');
+      await page.getByLabel('Tìm sản phẩm').fill(code);
+      await page.getByLabel('Còn trống ngày').fill(day);
       await click('Bảng');
       const bag = await api('wardrobe', {
         method: 'POST',
@@ -169,8 +220,19 @@ try {
         .filter({ hasText: code + ' ·' })
         .getByText('Chọn thuê')
         .click();
+      const finder = page.getByRole('searchbox',{name:'Tìm sản phẩm'});
+      await expect(finder).toBeVisible();
+      await expect(page.locator('.cv-items input:checked')).toHaveCount(1);
+      await finder.fill(code);
+      await expect(page.locator('.cv-items label')).toHaveCount(3);
+      await finder.fill('vay thu nghiem '+code);
+      await expect(page.locator('.cv-items label')).toHaveCount(3);
+      await finder.press('Enter');
+      await click('Xóa bộ lọc');
+      await click('Đổi lịch');
       for (const k of ['Ngày mặc', 'Ngày giao', 'Hẹn trả'])
         await page.getByLabel(k, { exact: true }).fill(day);
+      await page.getByLabel('Hẹn trả',{exact:true}).fill(new Date(Date.parse(day)+172800000).toISOString().slice(0,10));await expect(page.getByLabel('Số ngày thuê đã chốt')).toHaveValue('3');
       await expect(
         page
           .locator('label')
@@ -182,17 +244,63 @@ try {
         .filter({ hasText: bag.code })
         .locator('input[type=checkbox]')
         .check();
+      const variant = (await api('wardrobe')).find(
+        (p) => p.modelId === product._id && p._id !== product._id,
+      );
+      const tile = page.locator('.cv-items label').filter({ hasText: variant.code });
+      await expect(tile).toBeVisible();
+      for (const condition of ['Đang sửa', 'Ngừng cho thuê', 'Sẵn sàng']) {
+        await api('wardrobe/' + variant._id, { method: 'PATCH', data: { condition } });
+        await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+        await expect(tile).toHaveCount(condition === 'Sẵn sàng' ? 1 : 0);
+      }
       await fill('alteration', 'Sửa eo');
       await fill('wash', 'Giặt lại');
+      const source = page.locator('select[name=channel]');
+      const address = page.locator('input[name=address]');
+      const confirmOrder = page.getByRole('button', {name:/Xác nhận đơn/});
+      await expect(address).toHaveCount(0);
+      await source.selectOption('Online');
+      await expect(address).toHaveAttribute('required','');
+      await address.fill('12 Đường QA');
+      await expect(confirmOrder).toBeDisabled();
+      await address.fill('   ');
       await page
         .getByLabel('Số điện thoại', { exact: true })
         .fill('0900' + String(Date.now()).slice(-6));
       await page.getByLabel('Tên khách', { exact: true }).fill('Khách thử nghiệm');
+      await expect(confirmOrder).toBeDisabled();
+      await address.fill('12 Đường QA');
+      await expect(confirmOrder).toBeEnabled();
       await width();
+      const sidebar = page.locator('#club-navigation');
+      if (size < 1200) {
+        await page.locator('.mobile-menu').click();
+        await expect(sidebar).toBeInViewport();
+        await sidebar.locator('.drawer-close').click();
+        await expect(sidebar).not.toBeInViewport();
+      } else {
+        await expect(sidebar).toBeInViewport();
+        await expect(sidebar.locator('.wordmark')).toContainText('Chouvie');
+        await expect(page.locator('.responsive-shell')).not.toHaveClass(/sidebar-collapsed/);
+      }
       await snap('create-order');
-      await click('Đã thu 500.000đ · Xác nhận đơn');
+      await click('Đã thu 520.000đ · Xác nhận đơn');
       await expect(page.getByRole('dialog', { name: 'Cần chuẩn bị' })).toBeVisible();
+      await expect(page.locator('dialog')).toContainText('12 Đường QA');
       await snap('prepare');
+      const checkCalendar = await context.newPage();
+      await checkCalendar.setViewportSize(page.viewportSize());
+      await checkCalendar.goto(base + '/orders?view=calendar');
+      await checkCalendar.getByLabel('Tìm đơn').fill(bag.code);
+      const booking = checkCalendar.locator('.order-entry:visible').first();
+      await expect(booking).toContainText('Khách thử nghiệm');
+      await expect(booking).toContainText(code);
+      await expect(booking).toContainText(bag.code);
+      await expect(booking).toContainText('Túi thử');
+      await booking.click();
+      await expect(checkCalendar.getByRole('dialog')).toBeVisible();
+      await checkCalendar.close();
       for (const label of ['Giặt: Giặt lại', 'Sửa: Sửa eo', 'Chuẩn bị phụ kiện']) {
         await click('Hoàn thành · ' + label);
         await expect(page.locator('dialog')).toHaveCount(0);
@@ -212,23 +320,41 @@ try {
       await expect(page.locator('dialog select')).toHaveCount(2);
       for (const select of await page.locator('dialog select').all())
         await select.selectOption('Sẵn sàng');
+      await expect(page.locator('dialog').getByText('Phụ thu lần này')).toBeVisible();
       await snap('inspect');
+      if (size === 390) {
+        await page.locator('dialog select').last().selectOption('');
+        await click('Hoàn tất kiểm tra');
+        await row.getByText('Đã trả một phần').click();
+        await expect(page.locator('dialog select')).toHaveCount(1);
+        await page.locator('dialog select').selectOption('Sẵn sàng');
+        await snap('partial-return');
+      }
       await click('Hoàn tất kiểm tra');
       await row.getByText('Chờ hoàn cọc').click();
       await expect(page.getByRole('dialog', { name: 'Chờ hoàn cọc' })).toBeVisible();
       await snap('refund');
+      await page.locator('dialog .print-preview summary').first().click();
+      const receipt = page.locator('dialog .receipt');
+      await expect(receipt).toContainText('RENT BY CHOUVIE');
+      await expect(receipt).toContainText('520.000đ');
+      await expect(receipt).not.toContainText('CCCD');
+      await receipt.screenshot({ path: '.local/qa/screenshots/' + size + '-receipt.png' });
+      if (size === 1440)
+        await page.pdf({ path: '.local/qa/screenshots/receipt.pdf', format: 'A4' });
+      await page.locator('dialog .print-preview summary').first().click();
       await click('Xác nhận hoàn cọc');
       await expect(row).toContainText('Hoàn tất');
       const order = (await api('rentals')).find((o) => o.items.includes(product._id));
       const moves = (await api('rental-ledger')).filter((m) => m.order === order._id);
       expect(moves.map((m) => m.kind).sort()).toEqual(['deposit', 'refund', 'rent']);
-      expect(moves.every((m) => m.amount === 500000)).toBeTruthy();
+      expect(moves.every((m) => m.amount === (m.kind === 'rent' ? 520000 : 500000))).toBeTruthy();
       await page.goto(base + '/reports', { waitUntil: 'networkidle' });
       await expect(page.getByText('Doanh thu thuê', { exact: true })).toBeVisible();
       await expect(page.locator('tr').filter({ hasText: code + ' ·' })).toContainText('450.000');
       await snap('reports');
       await page.goto(base + '/dashboard', { waitUntil: 'networkidle' });
-      await expect(page.getByText('Chờ hoàn cọc', { exact: true }).first()).toBeVisible();
+      await expect(page.getByRole('link', { name: /^Chờ hoàn cọc/ }).first()).toBeVisible();
       expect(errors).toEqual([]);
       console.log('E2E shop OK', size);
     } catch (e) {

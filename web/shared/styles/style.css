@@ -101,11 +101,6 @@ label {
   line-height: 1.6;
   margin-bottom: 16px;
 }
-label input,
-label select,
-label textarea {
-  margin-top: 7px;
-}
 h1,
 h2,
 h3,
@@ -3247,7 +3242,7 @@ dialog.wide {
 
   .filters > *,
   .operations-toolbar > * {
-    flex: 1 1 180px;
+    flex: 0 1 auto;
   }
 }
 

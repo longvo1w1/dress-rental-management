@@ -1,3 +1,4 @@
+import { ScheduleDateControls } from '../../shared/ui/ScheduleDateControls';
 import { ClockInput } from "../../shared/ui/ClockInput";
 import { formatTime24 } from "../../shared/time-format";
 import { useHrBranchScope } from "../workforce/public/useHrBranchScope";
@@ -424,27 +425,13 @@ function WorkforceSchedulerContent() {
               </button>
             ))}
           </div>
-          <button
-            onClick={() =>
-              setDate(add(date, -(timelineView === 'WEEK' ? 7 : timelineView === 'MONTH' ? 30 : 1)))
-            }
-          >
-            ‹
-          </button>
-          <input
-            aria-label="Ngày xem lịch"
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
+          <ScheduleDateControls
+            date={date}
+            onChange={setDate}
+            previous={() => setDate(add(date, -(timelineView === 'WEEK' ? 7 : timelineView === 'MONTH' ? 30 : 1)))}
+            next={() => setDate(add(date, timelineView === 'WEEK' ? 7 : timelineView === 'MONTH' ? 30 : 1))}
+            today={() => setDate(today())}
           />
-          <button
-            onClick={() =>
-              setDate(add(date, timelineView === 'WEEK' ? 7 : timelineView === 'MONTH' ? 30 : 1))
-            }
-          >
-            ›
-          </button>
-          <button onClick={() => setDate(today())}>Hôm nay</button>
           <input
             placeholder="Tìm nhân viên"
             value={search}

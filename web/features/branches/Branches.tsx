@@ -264,6 +264,7 @@ function NetworkSecurity({
   );
 }
 export function Branches() {
+  const columns = ['Mã', 'Tên cơ sở', 'Địa chỉ', 'SĐT', 'Giờ hoạt động', 'Trạng thái', 'Thao tác'];
   const r = useResource<Branch[]>('/branches'),
     auth = useAuth(),
     toast = useToast(),
@@ -300,19 +301,11 @@ export function Branches() {
       <Toast message={toast.message} />
       <section className="panel">
         <State {...r} retry={r.reload} empty={!r.data?.length}>
-          <div className="table-scroll">
+          <div className="table-scroll record-table">
             <table>
               <thead>
                 <tr>
-                  {[
-                    'Mã',
-                    'Tên cơ sở',
-                    'Địa chỉ',
-                    'SĐT',
-                    'Giờ hoạt động',
-                    'Trạng thái',
-                    'Thao tác',
-                  ].map((v) => (
+                  {columns.map((v) => (
                     <th key={v}>{v}</th>
                   ))}
                 </tr>
@@ -320,20 +313,22 @@ export function Branches() {
               <tbody>
                 {r.data?.map((b) => (
                   <tr key={b._id}>
-                    <td className="code">{b.code}</td>
-                    <td>
+                    <td data-label={columns[0]} className="code">
+                      {b.code}
+                    </td>
+                    <td data-label={columns[1]}>
                       <strong>{b.name}</strong>
                       <small>{b.timezone}</small>
                     </td>
-                    <td>{b.address || '—'}</td>
-                    <td>{b.phone || '—'}</td>
-                    <td>
+                    <td data-label={columns[2]}>{b.address || '—'}</td>
+                    <td data-label={columns[3]}>{b.phone || '—'}</td>
+                    <td data-label={columns[4]}>
                       {b.openingTime}–{b.closingTime}
                     </td>
-                    <td>
+                    <td data-label={columns[5]}>
                       <Badge active={b.active} />
                     </td>
-                    <td>
+                    <td data-label={columns[6]}>
                       <button
                         onClick={() => {
                           setSelected(b);

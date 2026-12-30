@@ -45,9 +45,9 @@ try {
   await p.setViewportSize({ width: 320, height: 568 });
   await p.locator('.cv-bottom a[href="/products"]').click();
   await p.locator('.catalog-grid').waitFor();
-  await button('Thêm').click();
-  await p.locator('#club-navigation a[href="/calendar"]').click();
-  await expect(p.locator('.cv-agenda')).toBeVisible();
+  await p.goto(base + '/orders');
+  await button('Lịch thuê').click();
+  await expect(p.locator('.order-days')).toBeVisible();
   console.log('Login, search, reports, Cloudinary check/upload/delete and mobile navigation OK');
 } finally {
   await browser.close();

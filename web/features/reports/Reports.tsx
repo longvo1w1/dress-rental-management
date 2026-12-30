@@ -2,6 +2,7 @@ import { useAuth } from '../../app/providers/AuthProvider';
 import '../finance/financial-intelligence.css';
 import { useState } from 'react';
 import { PageTitle, State, useResource } from '../../shared/ui/components';
+import { settlement } from '../../../shared/pricing/settlement';
 import { cash, today, type Product, type Rental } from '../../../shared/rentals';
 import { useLedger, totals } from '../finance/Ledger';
 const localDate = (date: Date) =>
@@ -43,10 +44,22 @@ export default function Reports() {
   const paid = new Set(
     r.data?.filter((x) => x.kind === 'rent' && x.day >= from && x.day <= to).map((x) => x.order),
   );
-  const sorted = [...(orders.data ?? [])].sort((a, b) => a.start.localeCompare(b.start));
+  const changes = (r.data ?? []).filter(x=>x.kind==='rent' && x.rentalId && x.adjustments);
+  const priced = (orders.data ?? [])
+    .filter((o) => paid.has(o._id) && o.pricing)
+    .map((o) => o.pricing!);
+  const charges = (r.data ?? [])
+    .filter((x) => x.day >= from && x.day <= to)
+    .flatMap((x) => x.fees ?? []);
+  const fees = (...kinds: string[]) =>
+    charges.filter((x) => kinds.includes(x.kind)).reduce((n, x) => n + x.amount, 0);
+  const sorted = (orders.data ?? [])
+    .filter((o) => o.state !== 'review' && o.start && o.due)
+    .sort((a, b) => a.start.localeCompare(b.start));
   const items = (inventory.data ?? [])
     .map((p) => {
-      let amount = 0,
+      let pending = false,
+        amount = 0,
         count = 0,
         used = 0,
         last = -Infinity;
@@ -54,13 +67,27 @@ export default function Reports() {
         if (!o.items.includes(p._id)) continue;
         if (paid.has(o._id)) {
           count++;
-          amount += o.lines.find((x) => x._id === p._id)?.price ?? 0;
+          const line = o.pricing?.lines.find((x) => x.id === p._id);
+          if(line?.net!==undefined)amount+=line.net;else if (line?.comboId || o.pricing?.discountTotal) pending = true;
+          else amount += line?.price ?? o.lines.find((x) => x._id === p._id)?.price ?? 0;
+        }
+        for(const x of changes){
+          if(x.rentalId!==o._id)continue;
+          const delta=x.adjustments?.find(a=>a.item===p._id)?.amount??0;
+          if(paid.has(o._id))amount-=delta;
+          if(x.day>=from&&x.day<=to)amount+=delta;
         }
         const end = Math.min(dayNumber(o.due), dayNumber(to));
         used += Math.max(0, end - Math.max(dayNumber(o.start), dayNumber(from), last + 1) + 1);
         last = Math.max(last, end);
       }
-      return { ...p, count, amount, percent: days > 0 ? Math.round((used * 100) / days) : 0 };
+      return {
+        ...p,
+        count,
+        pending,
+        amount,
+        percent: days > 0 ? Math.round((used * 100) / days) : 0,
+      };
     })
     .sort((a, b) => (popular ? -1 : 1) * (a.count - b.count));
   const s = totals(r.data ?? [], from, to);
@@ -76,8 +103,8 @@ export default function Reports() {
               a.href = URL.createObjectURL(
                 new Blob(
                   [
-                    '\ufeffTừ ngày,Đến ngày,Tiền thuê,Thu khác,Chi,Cọc đã thu,Cọc đã hoàn\n' +
-                      [from, to, s.rent, s.income, s.expense, s.held + s.refund, s.refund].join(
+                    '\ufeffTừ ngày,Đến ngày,Tiền thuê,Makeup,Nước đầu,Phụ phí,Thu khác,Chi,Cọc đã thu,Cọc đã hoàn\n' +
+                      [from, to, s.rentalOnly,s.makeup,s.firstWear,s.surcharge, s.income, s.expense, s.held + s.refund, s.refund].join(
                         ',',
                       ),
                   ],
@@ -160,7 +187,41 @@ export default function Reports() {
       <State {...r} retry={r.reload} empty={!r.data}>
         <div className="finance-kpis">
           {Object.entries({
-            'Doanh thu thuê': s.rent,
+            'Doanh thu thuê': s.rentalOnly,
+            'Doanh thu Makeup': s.makeup,
+            'Phụ thu nước đầu': s.firstWear,
+            'Phụ phí đã thu': s.surcharge,
+            ...(allowed
+              ? {
+                  'Trước giảm giá · đơn mới': priced.reduce(
+                    (n, p) =>
+                      n +
+                      p.rentalSubtotal +
+                      p.lines.reduce((a, x) => a + x.shortDiscount, 0) +
+                      p.combos.reduce((a, c) => a + c.saving, 0),
+                    0,
+                  ),
+                  'Tiết kiệm combo': priced
+                    .flatMap((p) => p.combos)
+                    .reduce((n, c) => n + c.saving, 0),
+                  'Trước coupon / ưu đãi váy': priced.reduce((n, p) => n + p.rentalSubtotal, 0),
+                  'Giảm thuê ngắn ngày': priced
+                    .flatMap((p) => p.lines)
+                    .reduce((n, x) => n + x.shortDiscount, 0),
+                  'Giá trị combo': priced.flatMap((p) => p.combos).reduce((n, c) => n + c.total, 0),
+                  'Giảm nhiều váy': priced.reduce(
+                    (n, p) => n + (p.promotionDiscount??(p.choice === 'TRIPLE' ? p.discountTotal : 0)),
+                    0,
+                  ),
+                  'Giảm coupon': priced.reduce((n, p) => n + (p.couponDiscount??(p.coupon ? p.discountTotal : 0)), 0),
+                  'Công nợ hiện tại': (orders.data ?? [])
+                    .filter((o) => o.pricing)
+                    .reduce((n, o) => n + settlement(o).balance, 0),
+                }
+              : {}),
+            'Thu giao sớm': fees('EARLY_PICKUP_FEE'),
+            'Thu trễ váy': fees('LATE_RETURN_FEE'),
+            'Thu trễ phụ kiện': fees('ACCESSORY_LATE_FEE', 'JEWELRY_LATE_FEE'),
             'Thu khác': s.income,
             Chi: s.expense,
             'Hoàn cọc': s.refund,
@@ -176,14 +237,15 @@ export default function Reports() {
         </div>
         {allowed && (
           <section className="panel">
-            <h2>Hiệu quả từng sản phẩm</h2>
-            <button onClick={() => rank(!popular)}>
-              {popular ? 'Xem ít thuê trước' : 'Xem thuê nhiều trước'}
-            </button>
+            <div className="report-heading">
+              <h2>Hiệu quả từng sản phẩm</h2>
+              <button onClick={() => rank(!popular)}>
+                {popular ? 'Xem ít thuê trước' : 'Xem thuê nhiều trước'}
+              </button>
+            </div>
             <p>
               Doanh thu theo ngày thu tiền. Tỷ lệ đặt là số ngày có lịch trên tổng ngày trong kỳ,
-              bao gồm đơn đã trả.
-            </p>
+              bao gồm đơn đã trả. Đơn mới phân bổ theo tỷ lệ giá thuê từng món. Phụ thu báo cáo riêng theo ngày thu.</p>
             {days > 0 ? (
               <div className="table-wrap">
                 <table>
@@ -202,7 +264,7 @@ export default function Reports() {
                           {p.code} · {p.name}
                         </td>
                         <td>{p.count}</td>
-                        <td>{cash(p.amount)}</td>
+                        <td>{p.pending ? 'Chờ phân bổ' : cash(p.amount)}</td>
                         <td>{p.percent}%</td>
                       </tr>
                     ))}

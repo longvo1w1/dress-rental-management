@@ -1,3 +1,4 @@
+import { MoneyInput, parseMoney } from '../../shared/ui/MoneyInput';
 import { formatTime24, formatDateTime24 } from "../../shared/time-format";
 import { useHrBranchScope } from "../workforce/public/useHrBranchScope";
 import { useMemo, useRef, useState } from 'react';
@@ -837,6 +838,11 @@ function PayrollBoardContent({ periodType }: { periodType: 'WEEKLY' | 'MONTHLY' 
                                 )}
                               </>
                             )}
+                          {issue.code === 'MONTHLY_WEEKLY_PRORATION_UNCONFIGURED' && (
+                            <Link to={scoped('/payroll?periodType=MONTHLY')}>
+                              Mở bảng lương tháng
+                            </Link>
+                          )}
                           {issue.category === 'SALARY' && issue.employeeId && (
                             <Link to={`/employees?employeeId=${issue.employeeId}&tab=salary`}>
                               Mở cấu hình lương
@@ -1208,11 +1214,11 @@ function PayrollBoardContent({ periodType }: { periodType: 'WEEKLY' | 'MONTHLY' 
               await api(scoped(`/payroll-entries/${adjusting._id}`), {
                 method: 'PATCH',
                 body: {
-                  bonus: Number(d.get('bonus') ?? 0),
-                  commission: Number(d.get('commission') ?? 0),
-                  deductions: Number(d.get('deductions') ?? 0),
-                  advances: Number(d.get('advances') ?? 0),
-                  adjustments: Number(d.get('adjustments') ?? 0),
+                  bonus: parseMoney(d.get('bonus')),
+                  commission: parseMoney(d.get('commission')),
+                  deductions: parseMoney(d.get('deductions')),
+                  advances: parseMoney(d.get('advances')),
+                  adjustments: parseMoney(d.get('adjustments')),
                   reason: string(d, 'reason'),
                   ...(d.get('attendanceCorrectionId')
                     ? { attendanceCorrectionId: string(d, 'attendanceCorrectionId') }
@@ -1227,23 +1233,23 @@ function PayrollBoardContent({ periodType }: { periodType: 'WEEKLY' | 'MONTHLY' 
           >
             <label>
               Thưởng
-              <input name="bonus" type="number" min="0" defaultValue={adjusting.bonus} />
+              <MoneyInput name="bonus" defaultValue={adjusting.bonus} />
             </label>
             <label>
               Hoa hồng
-              <input name="commission" type="number" min="0" defaultValue={adjusting.commission} />
+              <MoneyInput name="commission" defaultValue={adjusting.commission} />
             </label>
             <label>
               Khấu trừ
-              <input name="deductions" type="number" min="0" defaultValue={adjusting.deductions} />
+              <MoneyInput name="deductions" defaultValue={adjusting.deductions} />
             </label>
             <label>
               Tạm ứng
-              <input name="advances" type="number" min="0" defaultValue={adjusting.advances} />
+              <MoneyInput name="advances" defaultValue={adjusting.advances} />
             </label>
             <label>
               Điều chỉnh khác
-              <input name="adjustments" type="number" defaultValue={adjusting.adjustments} />
+              <MoneyInput name="adjustments" signed defaultValue={adjusting.adjustments} />
             </label>
             {canFinalize &&
               !!corrections.data?.items.some((c) => c.employeeId === adjusting.employeeId) && (

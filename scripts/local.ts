@@ -5,15 +5,22 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readFileSync, existsSync, writeFileSync, mkdirSync } from 'node:fs';
 const reference = process.argv.includes('--reference');
-const qa = !reference && process.argv.includes('--qa');
-if (!reference) {
+const pricingQA = !reference && process.argv.includes('--pricing');
+const qa = !reference && (pricingQA || process.argv.includes('--qa'));
+if (pricingQA)
+  for (const key of ['CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET'])
+    delete process.env[key];
+if (!reference && !pricingQA) {
   const { loadCloud } = await import('./cloud-local.mjs');
   loadCloud();
 }
 const root = resolve(reference ? '.local/reference' : '.');
-const port = reference ? 5174 : qa ? 5175 : 5173,
-  backend = reference ? 4101 : qa ? 4102 : 4100;
-const folder = resolve('.local', reference ? 'reference-db' : qa ? 'qa-db' : 'shop-db');
+const port = reference ? 5174 : pricingQA ? 5178 : qa ? 5175 : 5173,
+  backend = reference ? 4101 : pricingQA ? 4105 : qa ? 4102 : 4100;
+const folder = resolve(
+  '.local',
+  reference ? 'reference-db' : pricingQA ? 'policy-approved-preview-db' : qa ? 'qa-db' : 'shop-db',
+);
 mkdirSync(folder, { recursive: true });
 const secret = resolve('.local', reference ? 'reference.secret' : qa ? 'qa.secret' : 'shop.secret');
 if (!existsSync(secret))
@@ -28,14 +35,22 @@ const { Database } = await load('db'),
   { configSchema } = await load('config');
 const repl = await MongoMemoryReplSet.create({
   binary: { version: '7.0.24' },
-  instanceOpts: [{ dbPath: folder, port: reference ? 27981 : qa ? 27983 : 27982 }],
+  instanceOpts: [
+    { dbPath: folder, port: reference ? 27981 : pricingQA ? 27986 : qa ? 27983 : 27982 },
+  ],
   replSet: { count: 1, storageEngine: 'wiredTiger', ip: '127.0.0.1' },
 });
 try {
   const config = configSchema.parse({
     NODE_ENV: 'development',
     MONGODB_URI: repl.getUri(),
-    MONGODB_DB: reference ? 'reference_test' : qa ? 'dress_qa' : 'dress_dev',
+    MONGODB_DB: reference
+      ? 'reference_test'
+      : pricingQA
+        ? 'policy_preview'
+        : qa
+          ? 'dress_qa'
+          : 'dress_dev',
     FRONTEND_URL: 'http://127.0.0.1:' + port,
     PORT: backend,
   });
@@ -76,7 +91,7 @@ try {
   const server = createApp(db, config).listen(backend, '127.0.0.1');
   const vite = await createServer({
     root,
-    ...(qa ? { cacheDir: 'node_modules/.vite-qa' } : {}),
+    ...(qa ? { cacheDir: pricingQA ? 'node_modules/.vite-policy' : 'node_modules/.vite-qa' } : {}),
     configFile: resolve(root, 'vite.config.ts'),
     server: {
       host: '127.0.0.1',

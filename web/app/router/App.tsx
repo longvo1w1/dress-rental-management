@@ -1,4 +1,4 @@
-import { Eye, EyeOff } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { PermissionGate, Protected } from './RouteGuards';
 import { workspaceFor, landingFor } from '../workspace';
 export { PermissionGate } from './RouteGuards';
@@ -43,6 +43,8 @@ const Payslips = lazy(() => import('../../features/payroll/Payslips'));
 const Tasks = lazy(() =>
   import('../../features/workforce/InternalTasks').then((m) => ({ default: m.InternalTasksPage })),
 );
+const RentalPolicies=lazy(()=>import('../../features/policies/Policies'))
+const FeeReview=lazy(()=>import('../../features/policies/FeeReview'))
 const Integrations = lazy(() => import('../../features/settings/Integrations'));
 const Care = lazy(() => import('../../features/rentals/Care'));
 function Login() {
@@ -60,31 +62,47 @@ function Login() {
         <h1>Đăng nhập</h1>
         <p>Sử dụng tài khoản nhân viên được cấp.</p>
         <Form
-          submit="Đăng nhập →"
+          variant="login"
+          submit={
+            <>
+              Đăng nhập
+              <ArrowRight aria-hidden="true" size={18} />
+            </>
+          }
           onSave={async (data) => auth.login(string(data, 'username'), string(data, 'password'))}
         >
-          <label>
-            Tên đăng nhập hoặc email
-            <input name="username" required autoComplete="username" maxLength={254} />
-          </label>
-          <label>
-            Mật khẩu
+          <div className="cv-login-field">
+            <label htmlFor="login-username">Tên đăng nhập hoặc email</label>
             <input
-              name="password"
-              type={visible ? 'text' : 'password'}
+              id="login-username"
+              name="username"
               required
-              autoComplete="current-password"
-              maxLength={128}
+              autoComplete="username"
+              maxLength={254}
             />
-          </label>
-          <button
-            className="cv-eye"
-            type="button"
-            aria-label={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-            onClick={() => show(!visible)}
-          >
-            {visible ? <EyeOff size={18} /> : <Eye size={18} />}
-          </button>
+          </div>
+          <div className="cv-login-field">
+            <label htmlFor="login-password">Mật khẩu</label>
+            <div className="cv-password-control">
+              <input
+                id="login-password"
+                name="password"
+                type={visible ? 'text' : 'password'}
+                required
+                autoComplete="current-password"
+                maxLength={128}
+              />
+              <button
+                type="button"
+                className="cv-eye"
+                aria-pressed={visible}
+                aria-label={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                onClick={() => show(!visible)}
+              >
+                {visible ? <EyeOff size={20} /> : <Eye size={20} />}
+              </button>
+            </div>
+          </div>
         </Form>
         <small>Quên mật khẩu? Liên hệ người quản trị cửa hàng.</small>
       </section>
@@ -190,7 +208,7 @@ export function App() {
           path="calendar"
           element={
             <PermissionGate permission="rentals.view">
-              <Wardrobe key="calendar" />
+              <Navigate to="/orders?view=calendar" replace />
             </PermissionGate>
           }
         />
@@ -391,6 +409,8 @@ export function App() {
             </PermissionGate>
           }
         />
+        <Route path="settings/rental-policies" element={<PermissionGate permission="pricing_policies.view"><RentalPolicies/></PermissionGate>}/>
+<Route path="finance/pending-fees" element={<PermissionGate permission="pricing_policies.reconcile"><FeeReview/></PermissionGate>}/>
         <Route
           path="settings"
           element={

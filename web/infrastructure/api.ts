@@ -14,7 +14,7 @@ export function setRequestBranch(branch: string | null) {
   requestBranch = branch;
 }
 const isHrRequest = (path: string) =>
-  /^\/(rental-images|rentals|wardrobe|rental-ledger|employees|employee-options|workforce|workforce-board|work-shifts|employee-schedules|attendance|attendance-adjustments|attendance-payroll|shift-requests|overtime|payroll-periods|payroll-entries|salary-structures|payslips)(?:[/?-]|$)/.test(
+  /^\/(pricing|coupons|rental-images|rentals|wardrobe|rental-ledger|employees|employee-options|workforce|workforce-board|work-shifts|employee-schedules|attendance|attendance-adjustments|attendance-payroll|shift-requests|overtime|payroll-periods|payroll-entries|salary-structures|payslips)(?:[/?-]|$)/.test(
     path,
   );
 async function refresh() {
@@ -50,7 +50,9 @@ export async function api<T>(
         ? { 'X-Expected-Branch': options.expectedBranch }
         : {}),
     },
-    ...(options.body !== undefined ? { body: options.body instanceof File ? options.body : JSON.stringify(options.body) } : {}),
+    ...(options.body !== undefined
+      ? { body: options.body instanceof File ? options.body : JSON.stringify(options.body) }
+      : {}),
   });
   const data = await res.json();
   if (res.status === 401 && data.error?.code === 'SESSION_EXPIRED' && retry) {

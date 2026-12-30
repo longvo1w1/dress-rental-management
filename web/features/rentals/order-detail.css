@@ -1,0 +1,409 @@
+#root dialog.booking-detail {
+  --order-line: #dce5e9;
+  --order-green: #166359;
+  .order-contact {
+    margin: 22px 0 18px;
+  }
+  .order-contact a,
+  .booking-window-title > strong,
+  .change-dates {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .booking-window {
+    padding: 16px 18px;
+    border: 1px solid var(--order-line);
+    border-radius: 14px;
+  }
+  .booking-window-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .booking-window-title > strong {
+    font-size: 16px;
+  }
+  .booking-window-title > strong svg {
+    color: var(--order-green);
+  }
+  button.change-dates {
+    color: var(--order-green);
+    background: #e9f5f1;
+    border: 1px solid #c4e1d9;
+    min-height: 38px;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 650;
+  }
+  button.change-dates:hover {
+    background: #d7eee6;
+  }
+  .booking-days {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 14px;
+    margin-top: 14px;
+  }
+  .booking-days span {
+    display: grid;
+    gap: 4px;
+    font-size: 13px;
+    color: #546978;
+  }
+  .booking-days b {
+    font-size: 15px;
+    color: #142c40;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+  .booking-window details {
+    margin-top: 14px;
+    border-top: 1px solid var(--order-line);
+    padding-top: 12px;
+  }
+  .order-money {
+    margin: 12px 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 16px;
+    background: #f2f6f8;
+    gap: 12px;
+  }
+  .order-money div + div {
+    border: 0;
+    border-left: 1px solid #d6e1e7;
+    padding: 0 0 0 14px;
+  }
+  .order-money strong {
+    font-size: clamp(16px, 3vw, 20px);
+  }
+  .order-overview details summary,
+  .print-preview summary {
+    font-size: 14px;
+    font-weight: 600;
+    color: #2d5367;
+    overflow-wrap: anywhere;
+  }
+  .booking-items {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--order-line);
+    margin-bottom: 12px;
+  }
+  .booking-items > div {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .booking-thumb {
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    background: #edf3f5;
+    color: #627c89;
+    flex: 0 0 46px;
+    height: 58px;
+    overflow: hidden;
+  }
+  .booking-items .booking-thumb img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+  }
+  .booking-items span {
+    overflow-wrap: anywhere;
+  }
+  .booking-items span small {
+    color: #536b7a;
+    font-size: 13px;
+  }
+  .booking-items img {
+    width: 46px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: 7px;
+  }
+  .booking-items span {
+    display: grid;
+    gap: 3px;
+  }
+  .order-overview > small {
+    color: #516879;
+    font-size: 13px;
+  }
+  .print-preview {
+    margin: 14px 0;
+  }
+  .check-heading {
+    margin-top: 22px;
+  }
+}
+#root dialog.cv-reschedule {
+  border: 0;
+  border-radius: 18px;
+  padding: 0 26px;
+  width: min(620px, 94vw);
+  max-width: 94vw;
+  max-height: 92dvh;
+  overflow: auto;
+  color: #172d42;
+  background: white;
+  box-shadow: 0 24px 80px #10253b38;
+  line-height: 1.45;
+  .modal-head {
+    padding: 16px 0;
+    margin: 0;
+    border-bottom: 1px solid var(--order-line);
+    z-index: 5;
+  }
+  .modal-head h2 {
+    font-size: 20px;
+  }
+  .schedule-client,
+  .schedule-amount > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .schedule-client {
+    margin: 18px 0 12px;
+    overflow-wrap: anywhere;
+  }
+  .schedule-client strong {
+    font-size: 17px;
+  }
+  .schedule-client span {
+    color: #587080;
+    font-size: 13px;
+  }
+  .schedule-before {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    background: #f0f5f7;
+    border-radius: 11px;
+  }
+  .schedule-before svg {
+    color: #41657a;
+    flex: none;
+  }
+  .schedule-before small {
+    display: block;
+    color: #526775;
+    font-size: 13px;
+    margin-bottom: 2px;
+  }
+  .schedule-before strong {
+    font-size: 15px;
+  }
+  .schedule-before span {
+    font-size: 13px;
+    color: #4c6575;
+    margin-left: 14px;
+  }
+  form > fieldset {
+    display: grid;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+  }
+  h3 {
+    margin: 20px 0 -5px;
+    font-size: 16px;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    padding: 0;
+  }
+  form label {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: #314c61;
+    min-width: 0;
+  }
+  input[type='date'],
+  select {
+    font-size: 14px;
+    color: #152c40;
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    border-radius: 9px;
+  }
+  .schedule-amount {
+    padding: 14px 16px;
+    border: 1px solid var(--order-line);
+    border-radius: 12px;
+    display: grid;
+    gap: 9px;
+    font-size: 14px;
+    color: #496073;
+    font-variant-numeric: tabular-nums;
+  }
+  .schedule-amount strong {
+    color: #142b40;
+    font-size: 15px;
+  }
+  .schedule-amount > div:last-child {
+    padding-top: 11px;
+    border-top: 1px solid var(--order-line);
+    font-weight: 600;
+  }
+  .schedule-amount .delta,
+  .schedule-amount .delta strong {
+    color: #106257;
+    font-size: 17px;
+  }
+  label.check {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 16px 0 6px;
+    font-size: 14px;
+  }
+  .check input {
+    accent-color: var(--order-green);
+    width: 18px;
+    height: 18px;
+  }
+  form small {
+    color: #576e7c;
+    font-size: 13px;
+  }
+  .form-footer {
+    margin: 18px 0 0;
+    padding: 14px 0;
+    background: white;
+    position: sticky;
+    bottom: 0;
+  }
+  .form-footer button {
+    font-size: 14px;
+    min-height: 44px;
+  }
+  p[role='alert'] {
+    color: #9e372a;
+    margin: 0;
+  }
+}
+@media (max-width: 540px) {
+  #root dialog.booking-detail .booking-window {
+    padding: 12px;
+  }
+  #root dialog.booking-detail .booking-days {
+    grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+    gap: 10px;
+  }
+  #root dialog.cv-reschedule {
+    padding: 0 16px;
+  }
+  #root dialog.cv-reschedule .schedule-before span {
+    display: block;
+    margin: 3px 0 0;
+  }
+  #root dialog.cv-reschedule .form-grid {
+    grid-template-columns: 1fr;
+  }
+  #root dialog.cv-reschedule .form-grid label {
+    display: grid;
+    grid-template-columns: 1fr 56%;
+    align-items: center;
+    gap: 6px;
+  }
+  #root dialog.cv-reschedule .form-grid input {
+    margin: 0;
+    padding: 0 6px;
+  }
+  #root dialog.cv-reschedule .form-footer button {
+    width: 100%;
+  }
+}
+
+#root dialog.cv-reschedule .schedule-date {
+  display: block;
+  position: relative;
+  min-width: 0;
+}
+#root dialog.cv-reschedule .schedule-date input {
+  margin: 0;
+  background: white;
+}
+#root dialog.cv-reschedule .schedule-date span {
+  display: none;
+  pointer-events: none;
+}
+@supports selector(input::-webkit-calendar-picker-indicator) {
+  #root dialog.cv-reschedule .schedule-date input:not(:focus) {
+    color: transparent;
+  }
+  #root dialog.cv-reschedule .schedule-date input:not(:focus) + span {
+    display: block;
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 14px;
+    font-weight: 500;
+    color: #152c40;
+  }
+}
+#root dialog.cv-reschedule form label.check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 14px 0 6px;
+}
+#root dialog.cv-reschedule form .check input[type='checkbox'] {
+  margin: 0;
+  flex: none;
+}
+#root dialog.cv-reschedule form .form-grid label {
+  gap: 8px;
+}
+#root dialog.cv-reschedule form .form-grid input[type='date'] {
+  margin: 0;
+}
+#root dialog.booking-detail .booking-items > div:first-child {
+  margin-top: 0;
+}
+@media (max-width: 540px) {
+  #root dialog.booking-detail .booking-days b {
+    font-size: 13px;
+  }
+  #root dialog.booking-detail .booking-days {
+    gap: 6px;
+  }
+}
+
+#root main .booking-list tbody tr {
+  cursor: pointer;
+}
+@media (min-width: 921px) {
+  #root main .booking-list tbody tr > td {
+    background: white;
+    border-bottom: 1px solid #d4dfe6;
+  }
+  #root main .booking-list tbody tr:nth-child(even) > td {
+    background: #f3f7fa;
+  }
+  #root main .booking-list tbody tr:is(:hover, :focus-within) > td {
+    background: #e5f3ef;
+  }
+  #root main .booking-list tbody tr:is(:hover, :focus-within) > td:first-child {
+    box-shadow: inset 4px 0 #24776a;
+  }
+}
+@media (max-width: 920px) {
+  #root main .booking-list tbody tr:is(:active, :focus-within) {
+    border-color: #24776a;
+    background: #edf8f4;
+  }
+}

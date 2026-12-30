@@ -1,3 +1,4 @@
+import { classify, rentalGroup } from '../../../shared/pricing/types.js';
 import type { Express } from 'express';
 import type { Database } from '../../db.js';
 import type { Core } from '../../shared/core-contract.js';
@@ -11,12 +12,16 @@ export function catalog(app: Express, db: Database, core: Core) {
   const { products, orders, change, branch, busy } = storeFor(db, core);
   app.get('/api/wardrobe', core.guard('rentals.view'), async (req, res) => {
     const branchId = await branch(req);
-    const all = await products.find({ branchId }).sort({ code: 1 }).toArray();
+    const filter = req.query.start ? { branchId, condition: 'Sẵn sàng' as const } : { branchId };
+    // Resolve shared photos only from products eligible for this view.
+    const all = await products.find(filter).sort({ code: 1 }).toArray();
+    for (const p of all) p.pricingType = rentalGroup(p);
+    const byId = new Map(all.map((p) => [p._id, p]));
     if (!core.context(req).permissions.includes('rentals.catalog'))
       for (const p of all) delete p.cost;
     for (const p of all)
       if (!p.images.length && p.modelId && p.modelId !== p._id) {
-        const first = all.find((x) => x._id === p.modelId);
+        const first = byId.get(p.modelId);
         if (first?.images.length) Object.assign(p, { modelImages: first.images });
       }
     if (!req.query.start) return res.json(all);
@@ -24,7 +29,7 @@ export function catalog(app: Express, db: Database, core: Core) {
       due = date.parse(req.query.due);
     ensure(start <= due);
     const unavailable = await busy(branchId, start, due);
-    res.json(all.filter((p) => !unavailable.includes(p._id) && p.condition === 'Sẵn sàng'));
+    res.json(all.filter((p) => !unavailable.includes(p._id)));
   });
   app.post('/api/wardrobe', async (req, res) =>
     res.json(
@@ -36,6 +41,7 @@ export function catalog(app: Express, db: Database, core: Core) {
             z.string().optional().parse(req.body.code)?.trim() ||
             'SP-' + _id.slice(0, 8).toUpperCase(),
         });
+        values.pricingType ??= classify(values.category);
         const previous = await products.findOne({ _id, branchId }, { session });
         if (previous) {
           ensure(
@@ -122,7 +128,10 @@ export function catalog(app: Express, db: Database, core: Core) {
         } else row.condition = z.enum(conditions).parse(req.body.condition);
         if (before !== row.condition) {
           ensure(
-            !(await orders.findOne({ branchId, items: _id, state: 'out' }, { session })),
+            !(await orders.findOne(
+              { branchId, items: _id, state: 'out', ['results.' + _id]: { $exists: false } },
+              { session },
+            )),
             'Sản phẩm đang cho thuê',
           );
           if (row.condition === 'Ngừng cho thuê')

@@ -1,0 +1,175 @@
+#root main .cv-checkout #order-dates[hidden] {
+  display: none;
+}
+#root main .cv-checkout .rental-window,
+#root .cv-checkout .finder-summary,
+#root .cv-checkout .window-summary,
+#root .cv-checkout .window-actions,
+#root .cv-checkout .window-actions button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#root main .cv-checkout .rental-window {
+  justify-content: space-between;
+  gap: 12px;
+}
+#root .cv-checkout .window-summary {
+  font-size: 14px;
+  color: #294359;
+  font-variant-numeric: tabular-nums;
+}
+#root .cv-checkout .window-actions button {
+  font-size: 13px;
+  padding: 8px 12px;
+  min-height: 38px;
+  justify-content: center;
+}
+#root .cv-checkout .window-actions button[aria-pressed='true'] {
+  background: #e7f4f0;
+  color: #126356;
+  border-color: #aacfc5;
+}
+#root .cv-checkout .window-actions button[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+#root .cv-checkout .finder-summary {
+  grid-column: 1/-1;
+  color: #426e67;
+  font-size: 13px;
+  gap: 12px;
+}
+#root .cv-checkout .finder-summary h2 {
+  font-size: 17px;
+  margin: 0;
+}
+#root .cv-checkout .finder-summary button {
+  margin-left: auto;
+  min-height: 32px;
+  font-size: 13px;
+  border: none;
+  box-shadow: none;
+  color: #17665b;
+  padding: 4px 6px;
+}
+#root .cv-checkout .finder-search {
+  display: block;
+  position: relative;
+  min-width: 0;
+}
+#root .cv-checkout .finder-search svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #607587;
+  pointer-events: none;
+}
+#root main .cv-checkout .finder-search input {
+  padding-left: 38px;
+  width: 100%;
+}
+#root main .cv-checkout .cv-items label.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  font-size: 13px;
+  padding: 10px;
+  min-width: 0;
+  cursor: pointer;
+}
+#root main .cv-checkout .cv-items input[type='checkbox'] {
+  position: absolute;
+  right: 17px;
+  top: 17px;
+  accent-color: #17665b;
+}
+#root main .cv-checkout .cv-items .tile-image {
+  display: grid;
+  place-items: center;
+  height: 148px;
+  background: #f5f7f8;
+  border-radius: 9px;
+  color: #627385;
+  font-size: 12px;
+  overflow: hidden;
+}
+#root main .cv-checkout .tile-image img {
+  width: 100% !important;
+  height: 148px !important;
+  object-fit: contain;
+}
+#root main .cv-checkout .cv-items label:has(:checked) {
+  background: #eff9f5;
+  border-color: #297367;
+  box-shadow: inset 0 0 0 1px #297367;
+}
+#root main .cv-checkout .cv-items strong {
+  margin-top: auto;
+  font-size: 14px;
+  color: #17665b;
+}
+#root main .cv-checkout .cv-items small:empty {
+  display: none;
+}
+@media (max-width: 740px) {
+  #root .cv-checkout .window-actions {
+    width: 100%;
+    gap: 5px;
+  }
+  #root .cv-checkout .window-actions button {
+    font-size: 12px;
+    flex: 1;
+    padding: 9px 2px;
+    gap: 3px;
+  }
+  #root main .cv-checkout .booking-finder {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  #root main .cv-checkout .booking-finder label:first-of-type {
+    grid-column: 1/-1;
+  }
+  #root main .cv-checkout .cv-items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  #root main .cv-checkout .finder-search input {
+    font-size: 16px;
+  }
+}
+
+#root main .cv-checkout .rental-picker {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  min-width: 0;
+}
+
+#root .booking-services{display:grid;gap:10px;padding:14px;background:white;border:1px solid #dce6e6;border-radius:12px;margin-bottom:14px}
+#root .booking-services label.makeup-option{display:flex;align-items:center;gap:10px;margin:0;cursor:pointer;font-weight:650}
+#root .booking-services .makeup-option input{width:18px;height:18px;min-height:0;accent-color:#17665b}
+#root .booking-services small{display:block;color:#526479;line-height:1.45;font-weight:400}
+#root .makeup-option strong{margin-left:auto;color:#17665b}
+#root .first-wear{display:grid;gap:10px;padding-top:12px;border-top:1px solid #e3eaed;overflow-wrap:anywhere;min-width:0}
+
+.id-check {
+  display: grid;
+  gap: 5px;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid #ead6ad;
+  border-radius: 10px;
+  background: #fffaf0;
+  color: #764510;
+  line-height: 1.5;
+}
+.id-check[data-complete="true"] {
+  background: #edf8f4;
+  border-color: #c3e2d8;
+  color: #185e50;
+}
+.id-check small { color: inherit; font-size: 13px; }

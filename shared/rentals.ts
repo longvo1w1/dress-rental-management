@@ -1,3 +1,4 @@
+import { group } from './pricing/types.js';
 import { z } from 'zod';
 import { Temporal } from '@js-temporal/polyfill';
 export const garments = [
@@ -9,7 +10,15 @@ export const garments = [
   'Vest',
   'Bộ trang phục',
 ] as const;
-export const categories = [...garments, 'Giày', 'Túi', 'Phụ kiện', 'Khác'] as const;
+export const categories = [
+  ...garments,
+  'Giày',
+  'Túi',
+  'Nón',
+  'Trang sức',
+  'Phụ kiện',
+  'Khác',
+] as const;
 export const inspectionResults = ['Sẵn sàng', 'Bẩn', 'Hư hỏng', 'Thiếu'] as const;
 export const conditions = [
   ...inspectionResults,
@@ -49,6 +58,8 @@ export const product = z.object({
   category: z.string().trim().min(1).max(70),
   location: note.optional(),
   cost: z.number().int().nonnegative().max(1000000000000).optional(),
+  pricingType: group.optional(),
+  borrowable: z.boolean().optional(),
   price: money,
   value: money,
   size: note,
@@ -65,9 +76,16 @@ export type Product = z.infer<typeof product> & {
   main?: boolean;
   history?: { at: string; condition: string; by: string }[];
 };
+export const bookingServices=z.strictObject({
+  makeup:z.boolean(),
+  firstWear:z.array(z.strictObject({
+    item:z.uuid(), amount:z.number().int().positive().max(1e9), note
+  })).max(100)
+});
 export const reservation = z.object({
+  services:bookingServices.optional(),
   id: z.uuid(),
-  items: z.array(z.uuid()).min(1).max(100),
+  items: z.array(z.uuid()).max(100),
   region: z.enum(['LOCAL', 'SOUTH', 'CENTRAL', 'NORTH']),
   wear: date,
   start: date,
@@ -76,13 +94,17 @@ export const reservation = z.object({
   fullName: z.string().trim().min(1),
   phone: z.string().trim().min(1),
   address: note.optional(),
-  shippingNote: note.optional(),
+  shippingNote: note.optional(),carrier:note.optional(),trackingCode:note.optional(),shippingFee:z.number().int().min(0).max(1e9).optional(),receive:date.optional(),
   alteration: note,
   wash: note,
   method,
 });
+export const createReservation = reservation.refine(a=>a.items.length>0||a.services?.makeup,"Chọn sản phẩm hoặc Makeup").refine((order) => order.channel !== 'Online' || !!order.address, {
+  path: ['address'],
+  message: 'Đơn online cần địa chỉ nhận hàng',
+});
 export function isGarment(p: Product) {
-  return p.main ?? garments.some((category) => category === p.category);
+  return p.main ?? [...garments, 'Đầm/Váy', 'Bà Ba', 'Sườn Xám', 'Set quần áo', 'Áo dài nữ', 'Áo dài nam', 'Áo khoác'].includes(p.category);
 }
 function normalize(value: string) {
   return value
@@ -103,20 +125,40 @@ export function matchesProduct(p: Product, query: string, category: string, size
 export const shift = (date: string, days: number) =>
   Temporal.PlainDate.from(date).add({ days }).toString();
 export const today = () => Temporal.Now.plainDateISO('Asia/Ho_Chi_Minh').toString();
-export function dispatch(wear: string, region: string) {
-  return shift(wear, -({ SOUTH: 2, CENTRAL: 3, NORTH: 4 }[region] ?? 0));
+export function dispatch(wear:string,region:string,lead:import('./pricing/config.js').Config['lead']){
+ return shift(wear,-(lead[region as keyof typeof lead]??0))
 }
-export function policy(p: Product, region: string) {
-  if (p.price === 300000) return null;
-  return {
-    deposit: region !== 'LOCAL' ? p.value : p.price > 300000 ? 500000 : 0,
-    identity: p.price < 300000 && region === 'LOCAL',
-  };
-}
-export type Rental = Omit<z.infer<typeof reservation>, 'id'> & {
+export type Rental = Omit<z.infer<typeof reservation>, 'id' | 'channel' | 'region'> & {
+  channel: z.infer<typeof reservation>['channel'] | 'Chưa ghi';
+  region: z.infer<typeof reservation>['region'] | 'UNKNOWN';
   _id: string;
   branchId: string;
+  reconciliation?:{by:string,at:string,reason:string,amount:number,items:string[],issues:string[]}[];pendingFees?: string[];
+  tracking?: Record<string, import('./pricing/settlement.js').Tracking>;
+  feePaid?: number;
+  pricing?: import('./pricing/engine.js').Price & {
+    token: string;
+    confirmedAt: string;
+    confirmedBy: string;
+  };
+  reviewEdit?: import('./rental-review.js').ReviewInput & {by:string;at:string};
+  scheduleHistory?: { at:string; by:string; start:string; receive:string; wear:string; due:string; amount:number; token:string }[];
   customerId: string;
+  excel?: {
+    key: string;
+    batch: string;
+    sheet: string;
+    row: number;
+    deposit: string;
+    extra: string;
+    paid: string;
+    review?: string[];
+    originalStatus?: string;
+    rawTotal?: string;
+    missingTotal?: boolean;
+    originalDates?: string[];
+    main?: string;
+  };
   lines: Product[];
   work?: Work[];
   resolution?: string;
@@ -130,7 +172,7 @@ export type Rental = Omit<z.infer<typeof reservation>, 'id'> & {
   amount: number;
   deposit: number;
   identity: boolean;
-  state: 'reserved' | 'out' | 'returned' | 'closed';
+  state: 'reserved' | 'out' | 'returned' | 'closed' | 'review';
   results?: Record<string, string>;
   handover?: string;
   inspection?: string;
@@ -139,7 +181,13 @@ export type Movement = {
   _id: string;
   branchId: string;
   order?: string;
-  kind: 'rent' | 'deposit' | 'refund' | 'income' | 'expense';
+  makeupFee?: number;
+  firstWearFee?:number;
+  rentalId?: string;
+  adjustments?: {item:string;amount:number}[];
+  actor?: string;
+  fees?: { item: string; kind: import('./pricing/settlement.js').FeeKind; amount: number }[];
+  kind: 'surcharge' | 'rent' | 'deposit' | 'refund' | 'income' | 'expense';
   amount: number;
   method: string;
   day: string;

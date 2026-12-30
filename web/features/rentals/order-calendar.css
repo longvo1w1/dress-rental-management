@@ -1,0 +1,134 @@
+.order-modes {
+  margin: 0 0 12px;
+  display: inline-flex;
+}
+#root .order-schedule {
+  min-width: 0;
+  margin-top: 12px;
+}
+.order-schedule .scheduler-controls {
+  flex-wrap: wrap;
+}
+.order-schedule .mobile-schedule-controls {
+  width: 100%;
+}
+#root .order-schedule .mobile-date-controls input {
+  width: 100%;
+  min-width: 0;
+}
+#root .order-schedule .mobile-day-strip button[aria-pressed='true'],
+#root .order-schedule .mobile-day-strip button[aria-pressed='true'] small {
+  color: white;
+  background: #182b43;
+}
+.order-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  background: var(--line, #dae3df);
+  gap: 1px;
+  border: 1px solid var(--line, #dae3df);
+  border-radius: 12px;
+  overflow: hidden;
+  margin-top: 12px;
+}
+.order-days.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.order-days section {
+  background: white;
+  padding: 5px;
+  min-width: 0;
+  min-height: 155px;
+}
+#root .order-days button {
+  height: auto;
+  width: 100%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 8px;
+  border: 0;
+  box-shadow: none;
+}
+#root .order-days .day-heading {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  background: #f4f6f5;
+  color: #213947;
+}
+#root .order-days .day-heading[aria-current='date'] {
+  background: #172a41;
+  color: white;
+}
+#root .order-days .day-heading small,
+#root .order-days .order-entry small {
+  color: inherit;
+  font-size: 11px;
+}
+#root .order-days .order-entry {
+  display: grid;
+  text-align: left;
+  justify-content: stretch;
+  gap: 4px;
+  background: #e6f3ef;
+  color: #164f44;
+  border-left: 3px solid #388373;
+  margin-top: 6px;
+}
+#root .order-days .order-entry[data-state='out'] {
+  background: #fff2dc;
+  color: #734d19;
+  border-color: #cc9445;
+}
+#root .order-days .order-entry[data-state='closed'] {
+  background: #f0f3f7;
+  color: #39495e;
+  border-color: #97a8b9;
+}
+#root .order-days button:hover {
+  outline: 1px solid #608b83;
+}
+.no-orders {
+  display: block;
+  text-align: center;
+  padding: 20px 0;
+}
+@media (max-width: 767px) {
+  .order-days.month section {
+    padding: 0;
+    min-height: 0;
+  }
+  #root .order-days.month .day-heading {
+    display: grid;
+    justify-content: center;
+    padding: 6px 0;
+    gap: 4px;
+    font-size: 11px;
+  }
+  .order-days.month .day-heading b {
+    display: block;
+    font-size: 14px;
+  }
+}
+
+#root .order-entry .booked-item {
+  display: grid;
+  gap: 2px;
+  padding: 6px 0 3px;
+  border-top: 1px solid rgb(0 0 0 / 12%);
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 550;
+}
+#root .order-entry .booked-item small {
+  font-weight: 400;
+  white-space: normal;
+}
+#root .order-days .order-entry {
+  grid-template-columns: minmax(0, 1fr);
+}
+#root .order-days.single .order-entry {
+  padding: 12px;
+  gap: 5px;
+}

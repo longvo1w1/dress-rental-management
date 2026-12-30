@@ -10,7 +10,15 @@ export function categoryRoutes(app: Express, db: Database, core: Core) {
   const { branch, change, products } = storeFor(db, core);
   const store = db.db.collection<{ _id: string; rows: Category[] }>('wardrobeCategories');
   async function list(id: string, session?: ClientSession) {
-    return (await store.findOne({ _id: id }, { session }))?.rows ?? defaultCategories;
+    const rows = (await store.findOne({ _id: id }, { session }))?.rows ?? defaultCategories;
+    return [
+      ...rows,
+      ...defaultCategories.filter(
+        (x) =>
+          ['Nón', 'Trang sức'].includes(x._id) &&
+          !rows.some((r) => r._id === x._id || r.name === x.name),
+      ),
+    ];
   }
   app.get('/api/wardrobe/categories', core.guard('rentals.view'), async (req, res) =>
     res.json(await list(await branch(req))),

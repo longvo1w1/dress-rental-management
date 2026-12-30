@@ -25,8 +25,15 @@ export function totals(rows: Movement[], from = '', to = '9999') {
     rows
       .filter((x) => x.kind === kind && x.day >= from && x.day <= to)
       .reduce((n, x) => n + x.amount, 0);
+  const orders = rows.filter((x) => x.kind === 'rent' && x.day >= from && x.day <= to);
+  const makeup = orders.reduce((s, x) => s + (x.makeupFee ?? 0), 0);
+  const firstWear = orders.reduce((s, x) => s + (x.firstWearFee ?? 0), 0);
   return {
-    rent: sum('rent'),
+    makeup,
+    firstWear,
+    rentalOnly: sum('rent') - makeup - firstWear,
+    surcharge: sum('surcharge'),
+    rent: sum('rent') + sum('surcharge'),
     held: sum('deposit') - sum('refund'),
     refund: sum('refund'),
     income: sum('income'),
@@ -48,7 +55,7 @@ export default function Ledger() {
       (!deposits || ['deposit', 'refund'].includes(x.kind)) &&
       (!from || x.day >= from) &&
       (!to || x.day <= to) &&
-      (!kind || kind === x.kind),
+      (!kind || kind === x.kind || (kind === 'revenue' && ['rent', 'surcharge'].includes(x.kind))),
   );
   const pageNo = Math.min(page, Math.max(1, Math.ceil(rows.length / 20)));
   const summary = totals(rows);
@@ -65,7 +72,7 @@ export default function Ledger() {
           </button>
         )}
       </PageTitle>
-      <div className="panel actions">
+      <div className="panel actions ledger-filters">
         <label>
           Từ ngày
           <input type="date" value={from} onChange={(e) => F(e.target.value)} />
@@ -78,7 +85,13 @@ export default function Ledger() {
           Loại
           <select value={kind} onChange={(e) => K(e.target.value)}>
             <option value="">Tất cả</option>
-            {!deposits && <option value="rent">Tiền thuê</option>}
+            {!deposits && (
+              <>
+                <option value="revenue">Thuê và phụ thu</option>
+                <option value="rent">Thu đơn</option>
+                <option value="surcharge">Phụ thu</option>
+              </>
+            )}
             <option value="deposit">Thu cọc</option>
             <option value="refund">Hoàn cọc</option>
           </select>
@@ -90,9 +103,19 @@ export default function Ledger() {
             a.href = URL.createObjectURL(
               new Blob(
                 [
-                  '\ufeffNgày,Loại,Mã đơn,Phương thức,Số tiền\n' +
+                  '\ufeffNgày,Loại,Mã đơn,Phương thức,Số tiền,Trong đó Makeup,Trong đó nước đầu\n' +
                     rows
-                      .map((x) => [x.day, x.kind, x.order ?? '', x.method, x.amount].join(','))
+                      .map((x) =>
+                        [
+                          x.day,
+                          x.kind,
+                          x.order ?? x.rentalId ?? '',
+                          x.method,
+                          x.amount,
+                          x.makeupFee ?? 0,
+                          x.firstWearFee ?? 0,
+                        ].join(','),
+                      )
                       .join('\n'),
                 ],
                 { type: 'text/csv' },
@@ -106,13 +129,27 @@ export default function Ledger() {
           Xuất CSV
         </button>
       </div>
-      <p>
-        {!deposits && 'Tiền thuê ' + cash(summary.rent) + ' · '}Thu cọc{' '}
-        {cash(summary.held + summary.refund)} · Đã hoàn {cash(summary.refund)} · Đang giữ toàn kỳ{' '}
-        {cash(totals(r.data ?? []).held)}
-      </p>
+      <section aria-label="Tổng hợp giao dịch" className="ledger-summary">
+        {!deposits && (
+          <div>
+            Tổng thu đơn<strong>{cash(summary.rent)}</strong>
+            <small>
+              Makeup {cash(summary.makeup)} · Nước đầu {cash(summary.firstWear)}
+            </small>
+          </div>
+        )}
+        <div>
+          Thu cọc<strong>{cash(summary.held + summary.refund)}</strong>
+        </div>
+        <div>
+          Đã hoàn<strong>{cash(summary.refund)}</strong>
+        </div>
+        <div>
+          Đang giữ toàn kỳ<strong>{cash(totals(r.data ?? []).held)}</strong>
+        </div>
+      </section>
       <State {...r} retry={r.reload} empty={!rows.length}>
-        <div className="table-wrap">
+        <div className="table-wrap ledger-list">
           <table>
             <thead>
               <tr>
@@ -124,19 +161,22 @@ export default function Ledger() {
             </thead>
             <tbody>
               {rows.slice((pageNo - 1) * 20, pageNo * 20).map((x) => (
-                <tr key={x._id}>
+                <tr key={x._id} data-kind={x.kind}>
                   <td>{displayDate(x.day)}</td>
                   <td>
                     {
                       {
-                        rent: 'Tiền thuê',
+                        rent: x.rentalId ? 'Đổi lịch' : 'Thu đơn',
+                        surcharge: 'Phụ thu',
                         refund: 'Hoàn cọc',
                         deposit: 'Thu cọc',
                         income: 'Thu khác',
                         expense: 'Chi',
                       }[x.kind]
                     }{' '}
-                    {x.note} {x.order && '#' + x.order.slice(-8).toUpperCase()}
+                    {x.note}{' '}
+                    {(x.order || x.rentalId) &&
+                      '#' + (x.order ?? x.rentalId)!.slice(-8).toUpperCase()}
                   </td>
                   <td>{x.method === 'CASH' ? 'Tiền mặt' : 'Chuyển khoản'}</td>
                   <td>{cash(x.amount)}</td>
