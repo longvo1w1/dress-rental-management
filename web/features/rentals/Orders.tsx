@@ -1,3 +1,4 @@
+import { EditSchedule } from './EditSchedule';
 import { MoneyInput, parseMoney } from '../../shared/ui/MoneyInput';
 import { Coupons } from './Coupons';
 import { Receipt } from './Receipt';
@@ -339,6 +340,7 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
       {!o.identity && !o.excel && reserved && !serviceOnly && (
         <small>Đơn này không yêu cầu CCCD.</small>
       )}
+      {reserved && o.pricing && !o.excel && can('rentals.create') && <EditSchedule o={o} reload={reload}/>}
       <Receipt o={o} collect={can('finance.create_income')} reload={reload} />
       {quote.error && <p role="alert">{quote.error}</p>}
       {!serviceOnly && reserved && !handing && can('rentals.handover') && uploads}

@@ -173,3 +173,36 @@
   color: #185e50;
 }
 .id-check small { color: inherit; font-size: 13px; }
+
+#root .booking-detail .cv-reschedule {
+  display: grid;
+  gap: 16px;
+  margin: 16px 0;
+}
+#root .booking-detail .cv-reschedule > button {
+  justify-self: start;
+}
+#root .booking-detail .cv-reschedule form {
+  background: #f6f9fa;
+  border: 1px solid #dce6e6;
+  padding: 16px;
+  border-radius: 12px;
+}
+#root .booking-detail .cv-reschedule .form-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  gap: 14px;
+}
+#root .booking-detail .cv-reschedule p[role=status] {
+  color: #175e56;
+  font-weight: 600;
+  margin: 14px 0;
+  line-height: 1.5;
+}
+#root .booking-detail .cv-reschedule .check {
+  margin: 14px 0 8px;
+}
+#root .booking-detail .cv-reschedule .form-footer {
+  position: static;
+  margin-top: 14px;
+  background: transparent;
+}

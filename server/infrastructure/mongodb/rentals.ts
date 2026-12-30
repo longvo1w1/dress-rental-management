@@ -21,12 +21,13 @@ export function rentalStore(db: Database) {
     orders,
     ledger,
     photos,
-    busy: async (branchId: string, start: string, due: string, session?: ClientSession) =>
+    busy: async (branchId: string, start: string, due: string, session?: ClientSession, excludeOrder?: string) =>
       (
         await orders
           .find(
             {
               branchId,
+              ...(excludeOrder ? { _id: { $ne: excludeOrder } } : {}),
               state: { $in: ['reserved', 'out'] },
               $and: [{ $or: [{ start: { $lte: due } }, { state: 'out' }] }],
               $or: [{ due: { $gte: start } }, { state: 'out', due: { $lt: today() } }],

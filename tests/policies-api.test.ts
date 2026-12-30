@@ -344,3 +344,115 @@ it('records services once and completes standalone makeup without inventory or c
     });
   }
 });
+
+it('reschedules only the current reservation, preserves charges and rejects stale or conflicting edits', async () => {
+  const a = await agent('admin'),
+    { orders, ledger } = rentalStore(db);
+  const post = (path: string, data: object) =>
+    a
+      .post('/api/' + path)
+      .set(headers)
+      .send(data);
+  const id = (
+    await post('wardrobe', {
+      code: randomUUID(),
+      name: 'Mẫu',
+      category: 'Váy',
+      condition: 'Sẵn sàng',
+      price: 350000,
+      value: 1200000,
+    }).expect(200)
+  ).body._id;
+  const data = {
+    items: [id],
+    id: randomUUID(),
+    region: 'LOCAL',
+    start: today(),
+    wear: today(),
+    due: today(),
+    choice: 'NONE',
+    paid: true,
+    method: 'CASH',
+    address: 'Địa chỉ QA',
+    channel: 'Online',
+    phone: '0900012548',
+    fullName: 'Khách QA',
+  };
+
+  const book = async (offset: number) => {
+    const day = shift(today(), offset);
+    const input = {
+      ...data,
+      id: randomUUID(),
+      start: day,
+      wear: day,
+      due: day,
+      services: { makeup: true, firstWear: [{ item: id, amount: 100000, note: 'QA' }] },
+    };
+    const price = (await post('pricing/quote', input).expect(200)).body;
+    return (await post('rentals', { ...input, token: price.token, total: price.total }).expect(200))
+      .body;
+  };
+  const original = await book(2);
+  await book(4);
+  const path = 'rentals/' + original._id + '/schedule';
+  const body = (n: number) => ({
+    previous: original.pricing.token,
+    receive: shift(today(), n),
+    wear: shift(today(), n),
+    due: shift(today(), n),
+  });
+  await post(path + '-quote', body(4)).expect(409);
+  await post(path + '-quote', body(-1)).expect(409);
+  const longer = { ...body(2), due: shift(today(), 3) };
+  const diff = (await post(path + '-quote', longer).expect(200)).body;
+  expect(diff.difference).toBe(20000);
+  await post(path, { ...longer, token: diff.token }).expect(409);
+  const move = body(3);
+  const next = (await post(path + '-quote', move).expect(200)).body;
+  expect(next.total).toBe(original.amount);
+  await post(path, { ...move, token: 'stale' }).expect(409);
+  await post(path, { ...move, token: next.token }).expect(200);
+  await post(path, { ...move, token: next.token }).expect(409);
+  const updated = await orders.findOne({ _id: original._id });
+  expect(updated).toMatchObject({
+    start: move.receive,
+    amount: original.amount,
+    deposit: original.deposit,
+  });
+  expect(updated?.scheduleHistory?.[0].start).toBe(original.start);
+  expect(await ledger.countDocuments({ order: original._id })).toBe(1);
+  await book(2);
+  const extend = {
+    ...body(3),
+    previous: next.token,
+    receive: shift(today(), 5),
+    wear: shift(today(), 5),
+    due: shift(today(), 6),
+  };
+  const increase = (await post(path + '-quote', extend).expect(200)).body;
+  const collect = {
+    ...extend,
+    token: increase.token,
+    confirmed: true,
+    method: 'TRANSFER',
+    difference: 20000,
+  };
+  await post(path, collect).expect(200);
+  await post(path, collect).expect(409);
+  const shorter = { ...body(3), previous: increase.token };
+  const refund = (await post(path + '-quote', shorter).expect(200)).body;
+  await post(path, {
+    ...shorter,
+    token: refund.token,
+    confirmed: true,
+    method: 'CASH',
+    difference: -20000,
+  }).expect(200);
+  expect(
+    (await ledger.find({ rentalId: original._id }).toArray())
+      .map((x) => x.amount)
+      .sort((a, b) => a - b),
+  ).toEqual([-20000, 20000]);
+  expect((await orders.findOne({ _id: original._id }))?.amount).toBe(original.amount);
+});

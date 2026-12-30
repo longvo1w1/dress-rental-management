@@ -44,6 +44,7 @@ export default function Reports() {
   const paid = new Set(
     r.data?.filter((x) => x.kind === 'rent' && x.day >= from && x.day <= to).map((x) => x.order),
   );
+  const changes = (r.data ?? []).filter(x=>x.kind==='rent' && x.rentalId && x.adjustments);
   const priced = (orders.data ?? [])
     .filter((o) => paid.has(o._id) && o.pricing)
     .map((o) => o.pricing!);
@@ -69,6 +70,12 @@ export default function Reports() {
           const line = o.pricing?.lines.find((x) => x.id === p._id);
           if(line?.net!==undefined)amount+=line.net;else if (line?.comboId || o.pricing?.discountTotal) pending = true;
           else amount += line?.price ?? o.lines.find((x) => x._id === p._id)?.price ?? 0;
+        }
+        for(const x of changes){
+          if(x.rentalId!==o._id)continue;
+          const delta=x.adjustments?.find(a=>a.item===p._id)?.amount??0;
+          if(paid.has(o._id))amount-=delta;
+          if(x.day>=from&&x.day<=to)amount+=delta;
         }
         const end = Math.min(dayNumber(o.due), dayNumber(to));
         used += Math.max(0, end - Math.max(dayNumber(o.start), dayNumber(from), last + 1) + 1);

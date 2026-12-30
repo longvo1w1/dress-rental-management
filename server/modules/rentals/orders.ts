@@ -1,3 +1,4 @@
+import { fullyPaid, registerSchedule } from './schedule.js';
 import { registerEvents, preview, collect } from '../pricing/events.js';
 import { settlement } from '../../../shared/pricing/settlement.js';
 import { dateAt } from '../../../shared/pricing/duration.js';
@@ -36,6 +37,7 @@ function workFor(o: Pick<Rental, 'lines' | 'wash' | 'alteration'>) {
 export function registerOrders(app: Express, db: Database, core: Core) {
   registerPricing(app, db, core);
   registerEvents(app, db, core);
+  registerSchedule(app, db, core);
   const { orders, products, photos, ledger, change, branch, busy } = storeFor(db, core);
   app.get('/api/rentals', core.guard('rentals.view'), async (req, res) => {
     const branchId = await branch(req);
@@ -188,7 +190,7 @@ ensure(a.start>=today()&&a.start<=a.wear&&a.wear<=a.due,'Kiểm tra ngày giao, 
               );
             if(action==='handover' && !o.items.length && o.pricing?.makeupFee){
               ensure(o.state==='reserved' && o.start<=today(),'Chưa đến ngày hẹn hoặc đã hoàn tất Makeup');
-              ensure(await ledger.findOne({order:_id,kind:'rent',amount:o.amount},{session}),'Chưa ghi nhận thanh toán');
+              ensure(await fullyPaid(db,o,session),'Chưa ghi nhận thanh toán');
               o.state='closed';
               o.receivedAt=new Date().toISOString();
               o.receivedBy=auth.user.fullName;
@@ -313,7 +315,7 @@ ensure(a.start>=today()&&a.start<=a.wear&&a.wear<=a.due,'Kiểm tra ngày giao, 
                     'Sản phẩm chưa được trả',
                   );
                 ensure(
-                  await ledger.findOne({ order: _id, kind: 'rent', amount: o.amount }, { session }),
+                  await fullyPaid(db,o,session),
                 );
                 if (o.identity)
                   ensure(

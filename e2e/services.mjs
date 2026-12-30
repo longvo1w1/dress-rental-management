@@ -71,6 +71,24 @@ try {
   await page.locator('input[type=tel]').fill('09' + String(Date.now()).slice(-8));
   await page.getByLabel('Tên khách').fill('QA CCCD');
   await page.getByRole('button', { name: /Đã thu 190.000đ/ }).click();
+  await page.getByRole('button', { name: 'Sửa lịch đặt' }).click();
+  const editor = page.locator('.cv-reschedule');
+  const future = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+  await editor.getByLabel('Ngày khách nhận').fill(future);
+  await expect(editor).toContainText('Không đổi tiền thuê');
+  const later = new Date(Date.parse(future) + 86400000).toISOString().slice(0, 10);
+  await editor.getByLabel('Hẹn trả').fill(later);
+  await expect(editor).toContainText('Không đổi tiền thuê');
+  await editor.getByLabel('Hẹn trả').fill(future);
+  await expect(editor).toContainText('Không đổi tiền thuê');
+  await editor.screenshot({ path: dir + '/schedule.png' });
+  const saved = page.waitForResponse((r) => r.url().endsWith('/schedule'));
+  await editor.getByRole('button', { name: 'Lưu lịch mới' }).click();
+  const response = await saved;
+  expect(response.status()).toBe(200);
+  const updated = await response.json();
+  expect(updated.start).toBe(future);
+  await page.goto(base + '/orders?id=' + updated._id);
   const id = page.locator('dialog .id-check');
   await expect(id).toContainText('Chưa có ảnh');
   const hand = page.getByRole('button', { name: 'Đã giao đủ' });
@@ -86,6 +104,29 @@ try {
   await page.getByLabel('CCCD mặt sau').setInputFiles(mock);
   await expect(id).toContainText('Đã có đủ hai mặt');
   await expect(hand).toBeEnabled();
+  await page.setViewportSize({ width: 1366, height: 850 });
+  await page.goto(base + '/rentals/new?item=' + item);
+  await page.locator('input[type=tel]').fill('09' + String(Date.now()).slice(-8));
+  await page.getByLabel('Tên khách').fill('QA đổi lịch');
+  await page.getByRole('button', { name: /Đã thu 310.000đ/ }).click();
+  await page.getByRole('button', { name: 'Sửa lịch đặt' }).click();
+  const original = await editor.getByLabel('Hẹn trả').inputValue();
+  const extra = new Date(Date.parse(original) + 86400000).toISOString().slice(0, 10);
+  for (const [next, label] of [
+    [extra, 'Đã thu thêm'],
+    [original, 'Đã hoàn lại'],
+  ]) {
+    await editor.getByLabel('Hẹn trả').fill(next);
+    await editor.getByRole('checkbox', { name: new RegExp(label + ' 20.000đ') }).check();
+    const result = page.waitForResponse((r) => r.url().endsWith('/schedule'));
+    await editor.getByRole('button', { name: 'Lưu lịch mới' }).click();
+    const res = await result;
+    expect(res.status()).toBe(200);
+    const row = await res.json();
+    expect(row.due).toBe(next);
+    await page.goto(base + '/orders?id=' + row._id);
+    await page.getByRole('button', { name: 'Sửa lịch đặt' }).click();
+  }
   expect(errors).toEqual([]);
   console.log('Makeup and dress checkout OK');
 } finally {

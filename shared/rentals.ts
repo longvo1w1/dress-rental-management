@@ -141,6 +141,7 @@ export type Rental = Omit<z.infer<typeof reservation>, 'id' | 'channel' | 'regio
     confirmedAt: string;
     confirmedBy: string;
   };
+  scheduleHistory?: { at:string; by:string; start:string; receive:string; wear:string; due:string; amount:number; token:string }[];
   customerId: string;
   excel?: {
     key: string;
@@ -182,6 +183,7 @@ export type Movement = {
   makeupFee?: number;
   firstWearFee?:number;
   rentalId?: string;
+  adjustments?: {item:string;amount:number}[];
   actor?: string;
   fees?: { item: string; kind: import('./pricing/settlement.js').FeeKind; amount: number }[];
   kind: 'surcharge' | 'rent' | 'deposit' | 'refund' | 'income' | 'expense';

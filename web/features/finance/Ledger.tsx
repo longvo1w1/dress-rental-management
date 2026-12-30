@@ -166,7 +166,7 @@ export default function Ledger() {
                   <td>
                     {
                       {
-                        rent: 'Thu đơn',
+                        rent: x.rentalId ? 'Đổi lịch' : 'Thu đơn',
                         surcharge: 'Phụ thu',
                         refund: 'Hoàn cọc',
                         deposit: 'Thu cọc',
