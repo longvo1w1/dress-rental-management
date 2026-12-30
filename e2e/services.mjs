@@ -89,6 +89,8 @@ try {
   const updated = await response.json();
   expect(updated.start).toBe(future);
   await page.goto(base + '/orders?id=' + updated._id);
+  await page.locator('.booking-detail').waitFor();
+  await page.screenshot({ path: dir + '/detail-mobile.png' });
   const id = page.locator('dialog .id-check');
   await expect(id).toContainText('Chưa có ảnh');
   const hand = page.getByRole('button', { name: 'Đã giao đủ' });
@@ -110,6 +112,7 @@ try {
   await page.getByLabel('Tên khách').fill('QA đổi lịch');
   await page.getByRole('button', { name: /Đã thu 310.000đ/ }).click();
   await page.getByRole('button', { name: 'Sửa lịch đặt' }).click();
+  await expect(editor).toBeVisible();
   const original = await editor.getByLabel('Hẹn trả').inputValue();
   const extra = new Date(Date.parse(original) + 86400000).toISOString().slice(0, 10);
   for (const [next, label] of [
@@ -118,6 +121,7 @@ try {
   ]) {
     await editor.getByLabel('Hẹn trả').fill(next);
     await editor.getByRole('checkbox', { name: new RegExp(label + ' 20.000đ') }).check();
+    await editor.screenshot({ path: dir + '/schedule-desktop.png' });
     const result = page.waitForResponse((r) => r.url().endsWith('/schedule'));
     await editor.getByRole('button', { name: 'Lưu lịch mới' }).click();
     const res = await result;

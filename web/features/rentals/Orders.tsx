@@ -1,3 +1,5 @@
+import './order-detail.css';
+import { Phone, CalendarClock } from 'lucide-react';
 import { EditSchedule } from './EditSchedule';
 import { MoneyInput, parseMoney } from '../../shared/ui/MoneyInput';
 import { Coupons } from './Coupons';
@@ -205,27 +207,60 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
       <section className="order-overview">
         <div className="order-contact">
           <strong>{o.fullName || 'Chưa có tên khách'}</strong>
-          {o.phone && <a href={'tel:' + o.phone}>{o.phone}</a>}
+          {o.phone && (
+            <a href={'tel:' + o.phone}>
+              <Phone size={14} />
+              {o.phone}
+            </a>
+          )}
         </div>
-        <div className="order-dates">
-          <CalendarDays size={16} aria-hidden />
-          <span>
-            {!o.items.length && o.pricing?.makeupFee
-              ? 'Hẹn'
-              : o.excel || o.region === 'UNKNOWN'
-                ? 'Lấy'
-                : o.region === 'LOCAL'
-                  ? 'Giao'
-                  : 'Gửi ' +
-                    { NORTH: 'miền Bắc', CENTRAL: 'miền Trung', SOUTH: 'miền Nam' }[o.region]}{' '}
-            {displayDate(o.start) || 'Chưa rõ'}
-          </span>
-          {!serviceOnly && !o.excel && <span>Mặc {displayDate(o.wear)}</span>}
-          {!serviceOnly && <span>Hẹn trả {displayDate(o.due) || 'Chưa rõ'}</span>}
+        <div className="booking-window">
+          <div className="booking-window-title">
+            <strong>
+              <CalendarClock size={18} />
+              {serviceOnly ? 'Lịch Makeup' : 'Lịch thuê'}
+            </strong>
+            {reserved && o.pricing && !o.excel && can('rentals.create') && (
+              <EditSchedule o={o} reload={reload} />
+            )}
+          </div>
+          <div className="booking-days">
+            {o.region !== 'LOCAL' && o.region !== 'UNKNOWN' && !o.excel && (
+              <span>
+                Gửi {{ NORTH: 'miền Bắc', CENTRAL: 'miền Trung', SOUTH: 'miền Nam' }[o.region]}
+                <b>{displayDate(o.start)}</b>
+              </span>
+            )}
+            <span>
+              {serviceOnly ? 'Ngày hẹn' : o.excel ? 'Ngày lấy' : 'Khách nhận'}
+              <b>{displayDate(o.receive || o.start) || 'Chưa rõ'}</b>
+            </span>
+            {!serviceOnly && !o.excel && (
+              <span>
+                Ngày mặc<b>{displayDate(o.wear) || 'Chưa rõ'}</b>
+              </span>
+            )}
+            {!serviceOnly && (
+              <span>
+                Hẹn trả<b>{displayDate(o.due) || 'Chưa rõ'}</b>
+              </span>
+            )}
+          </div>
+          {!!o.scheduleHistory?.length && (
+            <details>
+              <summary>Lịch sử đổi lịch ({o.scheduleHistory.length})</summary>
+              {[...o.scheduleHistory].reverse().map((h) => (
+                <p key={h.at}>
+                  {displayDate(h.receive)} – {displayDate(h.due)} · {cash(h.amount)} · {h.by} ·{' '}
+                  {new Date(h.at).toLocaleString('vi-VN')}
+                </p>
+              ))}
+            </details>
+          )}
         </div>
         <div className="order-money">
           <div>
-            {o.excel ? 'Tổng đơn' : 'Tổng đã thu khi đặt'}
+            {o.excel ? 'Tổng đơn' : 'Đã thu tiền đơn'}
             <strong>
               {o.excel?.missingTotal ? o.excel.rawTotal || 'Chưa ghi' : cash(o.amount)}
             </strong>
@@ -237,6 +272,21 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
             </strong>
           </div>
         </div>
+        {!!o.lines.length && (
+          <section className="booking-items" aria-label="Món đã chọn">
+            {o.lines.map((p) => (
+              <div key={p._id}>
+                <div className="booking-thumb">
+                  {p.images[0] ? <Thumbnail id={p.images[0]} /> : <Shirt size={21} aria-hidden />}
+                </div>
+                <span>
+                  <strong>{p.name}</strong>
+                  <small>{[p.code, p.size, p.color].filter(Boolean).join(' · ')}</small>
+                </span>
+              </div>
+            ))}
+          </section>
+        )}
         {o.excel?.review?.length ? (
           <p role="alert">Cần kiểm tra · {o.excel.review.join(' · ')}</p>
         ) : null}
@@ -340,7 +390,7 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
       {!o.identity && !o.excel && reserved && !serviceOnly && (
         <small>Đơn này không yêu cầu CCCD.</small>
       )}
-      {reserved && o.pricing && !o.excel && can('rentals.create') && <EditSchedule o={o} reload={reload}/>}
+
       <Receipt o={o} collect={can('finance.create_income')} reload={reload} />
       {quote.error && <p role="alert">{quote.error}</p>}
       {!serviceOnly && reserved && !handing && can('rentals.handover') && uploads}
