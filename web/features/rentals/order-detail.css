@@ -382,3 +382,28 @@
     gap: 6px;
   }
 }
+
+#root main .booking-list tbody tr {
+  cursor: pointer;
+}
+@media (min-width: 921px) {
+  #root main .booking-list tbody tr > td {
+    background: white;
+    border-bottom: 1px solid #d4dfe6;
+  }
+  #root main .booking-list tbody tr:nth-child(even) > td {
+    background: #f3f7fa;
+  }
+  #root main .booking-list tbody tr:is(:hover, :focus-within) > td {
+    background: #e5f3ef;
+  }
+  #root main .booking-list tbody tr:is(:hover, :focus-within) > td:first-child {
+    box-shadow: inset 4px 0 #24776a;
+  }
+}
+@media (max-width: 920px) {
+  #root main .booking-list tbody tr:is(:active, :focus-within) {
+    border-color: #24776a;
+    background: #edf8f4;
+  }
+}

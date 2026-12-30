@@ -792,11 +792,22 @@ export default function Orders() {
                       image = first?.images[0];
                     const label = state(o);
                     return (
-                      <tr key={o._id}>
+                      <tr
+                        key={o._id}
+                        onClick={(event) => {
+                          const selected = window.getSelection();
+                          if (
+                            event.detail &&
+                            selected &&
+                            !selected.isCollapsed &&
+                            event.currentTarget.contains(selected.anchorNode)
+                          )
+                            return;
+                          M(o._id);
+                        }}
+                      >
                         <td>
-                          <button className="booking-name" onClick={() => M(o._id)}>
-                            {o.fullName}
-                          </button>
+                          <button className="booking-name">{o.fullName}</button>
                           <small>{o.phone || 'Chưa có SĐT'}</small>
                           <small>#{o._id.slice(-8).toUpperCase()}</small>
                         </td>
@@ -878,7 +889,7 @@ export default function Orders() {
                                       ? 'mint'
                                       : 'blue'
                             }
-                            onClick={() => M(o._id)}
+                            aria-label={label + ' · ' + o.fullName}
                           >
                             {label}
                             <ChevronRight aria-hidden size={14} />
