@@ -76,14 +76,26 @@ export type Product = z.infer<typeof product> & {
   main?: boolean;
   history?: { at: string; condition: string; by: string }[];
 };
-export const bookingServices=z.strictObject({
-  makeup:z.boolean(),
-  firstWear:z.array(z.strictObject({
-    item:z.uuid(), amount:z.number().int().positive().max(1e9), note
-  })).max(100)
+export const bookingServices = z.strictObject({
+  makeup: z.boolean(),
+  firstWear: z
+    .array(
+      z.strictObject({
+        item: z.uuid(),
+        amount: z.number().int().positive().max(1e9),
+        note,
+      }),
+    )
+    .max(100),
 });
 export const reservation = z.object({
-  services:bookingServices.optional(),
+  useIdInstead: z.boolean().optional(),
+  evening: z.boolean().optional(),
+  pickupTime: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+    .optional(),
+  services: bookingServices.optional(),
   id: z.uuid(),
   items: z.array(z.uuid()).max(100),
   region: z.enum(['LOCAL', 'SOUTH', 'CENTRAL', 'NORTH']),
@@ -94,17 +106,37 @@ export const reservation = z.object({
   fullName: z.string().trim().min(1),
   phone: z.string().trim().min(1),
   address: note.optional(),
-  shippingNote: note.optional(),carrier:note.optional(),trackingCode:note.optional(),shippingFee:z.number().int().min(0).max(1e9).optional(),receive:date.optional(),
+  shippingNote: note.optional(),
+  carrier: note.optional(),
+  trackingCode: note.optional(),
+  shippingFee: z.number().int().min(0).max(1e9).optional(),
+  receive: date.optional(),
+  alterBy: z.union([date, z.literal('')]).optional(),
+  alterOwner: note.optional(),
   alteration: note,
   wash: note,
   method,
 });
-export const createReservation = reservation.refine(a=>a.items.length>0||a.services?.makeup,"Chọn sản phẩm hoặc Makeup").refine((order) => order.channel !== 'Online' || !!order.address, {
-  path: ['address'],
-  message: 'Đơn online cần địa chỉ nhận hàng',
-});
+export const createReservation = reservation
+  .refine((a) => a.items.length > 0 || a.services?.makeup, 'Chọn sản phẩm hoặc Makeup')
+  .refine((order) => order.channel !== 'Online' || !!order.address, {
+    path: ['address'],
+    message: 'Đơn online cần địa chỉ nhận hàng',
+  });
 export function isGarment(p: Product) {
-  return p.main ?? [...garments, 'Đầm/Váy', 'Bà Ba', 'Sườn Xám', 'Set quần áo', 'Áo dài nữ', 'Áo dài nam', 'Áo khoác'].includes(p.category);
+  return (
+    p.main ??
+    [
+      ...garments,
+      'Đầm/Váy',
+      'Bà Ba',
+      'Sườn Xám',
+      'Set quần áo',
+      'Áo dài nữ',
+      'Áo dài nam',
+      'Áo khoác',
+    ].includes(p.category)
+  );
 }
 function normalize(value: string) {
   return value
@@ -125,15 +157,27 @@ export function matchesProduct(p: Product, query: string, category: string, size
 export const shift = (date: string, days: number) =>
   Temporal.PlainDate.from(date).add({ days }).toString();
 export const today = () => Temporal.Now.plainDateISO('Asia/Ho_Chi_Minh').toString();
-export function dispatch(wear:string,region:string,lead:import('./pricing/config.js').Config['lead']){
- return shift(wear,-(lead[region as keyof typeof lead]??0))
+export function dispatch(
+  wear: string,
+  region: string,
+  lead: import('./pricing/config.js').Config['lead'],
+) {
+  return shift(wear, -(lead[region as keyof typeof lead] ?? 0));
 }
 export type Rental = Omit<z.infer<typeof reservation>, 'id' | 'channel' | 'region'> & {
   channel: z.infer<typeof reservation>['channel'] | 'Chưa ghi';
   region: z.infer<typeof reservation>['region'] | 'UNKNOWN';
   _id: string;
   branchId: string;
-  reconciliation?:{by:string,at:string,reason:string,amount:number,items:string[],issues:string[]}[];pendingFees?: string[];
+  reconciliation?: {
+    by: string;
+    at: string;
+    reason: string;
+    amount: number;
+    items: string[];
+    issues: string[];
+  }[];
+  pendingFees?: string[];
   tracking?: Record<string, import('./pricing/settlement.js').Tracking>;
   feePaid?: number;
   pricing?: import('./pricing/engine.js').Price & {
@@ -141,8 +185,17 @@ export type Rental = Omit<z.infer<typeof reservation>, 'id' | 'channel' | 'regio
     confirmedAt: string;
     confirmedBy: string;
   };
-  reviewEdit?: import('./rental-review.js').ReviewInput & {by:string;at:string};
-  scheduleHistory?: { at:string; by:string; start:string; receive:string; wear:string; due:string; amount:number; token:string }[];
+  reviewEdit?: import('./rental-review.js').ReviewInput & { by: string; at: string };
+  scheduleHistory?: {
+    at: string;
+    by: string;
+    start: string;
+    receive: string;
+    wear: string;
+    due: string;
+    amount: number;
+    token: string;
+  }[];
   customerId: string;
   excel?: {
     key: string;
@@ -170,6 +223,25 @@ export type Rental = Omit<z.infer<typeof reservation>, 'id' | 'channel' | 'regio
   receivedAt?: string;
   prepared: boolean;
   amount: number;
+  depositReceipt?: {
+    by: string;
+    userId: string;
+    at: string;
+    method: z.infer<typeof method>;
+    amount: number;
+    note: string;
+  };
+  activity?: {
+    userId: string;
+    employeeCode: string;
+    username: string;
+    by: string;
+    at: string;
+    action: string;
+    before?: Record<string, unknown>;
+    after: Record<string, unknown>;
+    reason?: string;
+  }[];
   deposit: number;
   identity: boolean;
   state: 'reserved' | 'out' | 'returned' | 'closed' | 'review';
@@ -182,9 +254,9 @@ export type Movement = {
   branchId: string;
   order?: string;
   makeupFee?: number;
-  firstWearFee?:number;
+  firstWearFee?: number;
   rentalId?: string;
-  adjustments?: {item:string;amount:number}[];
+  adjustments?: { item: string; amount: number }[];
   actor?: string;
   fees?: { item: string; kind: import('./pricing/settlement.js').FeeKind; amount: number }[];
   kind: 'surcharge' | 'rent' | 'deposit' | 'refund' | 'income' | 'expense';
@@ -193,5 +265,10 @@ export type Movement = {
   day: string;
   note?: string;
 };
+export const needsAlteration = (o: Rental) =>
+  !!o.alteration &&
+  o.state === 'reserved' &&
+  !o.prepared &&
+  (!o.work || o.work.some((t) => t.label.startsWith('Sửa:') && !t.doneAt));
 export const displayDate = (v: string) => v.split('-').reverse().join('/');
 export const cash = (n: number) => n.toLocaleString('vi-VN') + 'đ';

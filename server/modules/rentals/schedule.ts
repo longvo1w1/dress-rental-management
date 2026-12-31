@@ -25,11 +25,22 @@ export async function fullyPaid(db: Database, o: Rental, session: ClientSession)
     payments.reduce((sum, x) => sum + x.amount, 0) === o.amount
   );
 }
-const dates = z.object({ receive: date, wear: date, due: date, previous: z.string().min(1) });
+import { addDays } from '../../../shared/pricing/duration.js';
+const dates = z.object({
+  evening: z.boolean().optional(),
+  pickupTime: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+    .optional(),
+  receive: date,
+  wear: date,
+  due: date,
+  previous: z.string().min(1),
+});
 export function registerSchedule(app: Express, db: Database, core: Core) {
   const { orders, products, branch, change, busy, ledger } = storeFor(db, core);
   async function check(branchId: string, id: unknown, body: unknown, session?: ClientSession) {
-    const { receive, wear, due, previous } = dates.parse(body);
+    const { evening = false, pickupTime, receive, wear, due, previous } = dates.parse(body);
     const o = await orders.findOne({ _id: z.uuid().parse(id), branchId }, { session });
     ensure(
       o?.state === 'reserved' && o.pricing && !o.excel && o.region !== 'UNKNOWN',
@@ -37,7 +48,15 @@ export function registerSchedule(app: Express, db: Database, core: Core) {
     );
     const old = o.pricing;
     ensure(previous === old.token, 'Lịch đã được sửa. Mở lại đơn để kiểm tra.');
-    const start = dispatch(receive, o.region, old.policy.lead);
+    if (evening)
+      ensure(
+        o.region === 'LOCAL' &&
+          o.items.length &&
+          old.policy.eveningEnabled &&
+          (!pickupTime || pickupTime >= old.policy.eveningTime),
+        'Kiểm tra giờ lấy tối hôm trước',
+      );
+    const start = evening ? addDays(receive, -1) : dispatch(receive, o.region, old.policy.lead);
     ensure(
       start >= today() && receive <= wear && wear <= due,
       'Kiểm tra ngày giao, nhận, mặc và trả',
@@ -92,12 +111,18 @@ export function registerSchedule(app: Express, db: Database, core: Core) {
     );
     ensure(!q.issues.length, q.issues.join(' · '));
     const rule = collateral(o.region, items, q);
+    if (o.useIdInstead && old.policy.substituteId && rule.deposit > 0 && o.region === 'LOCAL') {
+      rule.identity = true;
+      rule.deposit = 0;
+    }
     ensure(
       rule.deposit === o.deposit && rule.identity === o.identity,
       'Điều kiện cọc hoặc CCCD thay đổi. Cần đối soát.',
     );
-    const token = digest([id, previous, start, receive, wear, due, q.total]);
+    const token = digest([id, previous, start, receive, wear, due, evening, pickupTime, q.total]);
     const result = {
+      evening,
+      pickupTime,
       start,
       receive,
       wear,
@@ -119,7 +144,8 @@ export function registerSchedule(app: Express, db: Database, core: Core) {
         const { start, receive, wear, due, token, difference } = result;
         ensure(req.body.token === token, 'Báo giá đã thay đổi');
         ensure(
-          start !== o.start ||
+          result.pickupTime !== o.pickupTime ||
+            start !== o.start ||
             wear !== o.wear ||
             due !== o.due ||
             receive !== (o.receive ?? o.start),
@@ -166,7 +192,10 @@ export function registerSchedule(app: Express, db: Database, core: Core) {
           amount: o.amount,
           token: old.token,
         });
+        if (o.alterBy && o.alterBy > start && !o.prepared) o.alterBy = start;
         Object.assign(o, {
+          evening: result.evening,
+          pickupTime: result.pickupTime,
           amount: q.total,
           start,
           receive,

@@ -1,6 +1,6 @@
 import { registerReview } from './review.js';
 import { fullyPaid, registerSchedule } from './schedule.js';
-import { registerEvents, preview, collect } from '../pricing/events.js';
+import { registerEvents, preview, collect, returnStamp } from '../pricing/events.js';
 import { settlement } from '../../../shared/pricing/settlement.js';
 import { dateAt } from '../../../shared/pricing/duration.js';
 import { registerPricing, pricing, coupons } from '../pricing/service.js';
@@ -13,7 +13,6 @@ import {
   inspectionResults,
   pendingDamage,
   isGarment,
-
   method,
   note,
   reservation,
@@ -41,6 +40,64 @@ export function registerOrders(app: Express, db: Database, core: Core) {
   registerSchedule(app, db, core);
   registerReview(app, db, core);
   const { orders, products, photos, ledger, change, branch, busy } = storeFor(db, core);
+  async function receiveDeposit(
+    o: Rental,
+    body: Record<string, unknown>,
+    auth: import('../../shared/core-contract.js').Authority,
+    session: import('mongodb').ClientSession,
+    advance: boolean,
+  ) {
+    ensure(o.deposit > 0 && !o.depositReceipt && o.state === 'reserved', 'Kiểm tra cọc đã nhận');
+    if (advance)
+      ensure(
+        o.pricing?.policy.collectAtBooking !== false &&
+          !!o.pricing &&
+          auth.permissions.includes('rentals.handover') &&
+          body.depositAmount === o.deposit,
+        'Kiểm tra quyền thu và số tiền cọc',
+      );
+    ensure(
+      !(await ledger.findOne({ branchId: o.branchId, order: o._id, kind: 'deposit' }, { session })),
+      'Đã nhận cọc',
+    );
+    const receipt = {
+      by: auth.user.fullName,
+      userId: auth.user._id,
+      at: new Date().toISOString(),
+      amount: o.deposit,
+      method: method.parse(advance ? body.depositMethod : body.method),
+      note: note.parse(body.depositNote ?? ''),
+    };
+    await ledger.insertOne(
+      {
+        _id: randomUUID(),
+        branchId: o.branchId,
+        order: o._id,
+        kind: 'deposit',
+        actor: receipt.by,
+        amount: o.deposit,
+        method: receipt.method,
+        day: today(),
+        note: receipt.note,
+      },
+      { session },
+    );
+    o.depositReceipt = receipt;
+  }
+  app.post('/api/rentals/:id/deposit', async (req, res) =>
+    res.json(
+      await change(req, 'rentals.handover', 'DEPOSIT', async (session, branchId, auth) => {
+        const o = await orders.findOne(
+          { _id: z.uuid().parse(req.params.id), branchId },
+          { session },
+        );
+        ensure(o, 'Không tìm thấy đơn');
+        await receiveDeposit(o, req.body, auth, session, true);
+        await orders.replaceOne({ _id: o._id, branchId }, o, { session });
+        return o;
+      }),
+    ),
+  );
   app.get('/api/rentals', core.guard('rentals.view'), async (req, res) => {
     const branchId = await branch(req);
     const list = await orders.find({ branchId }).sort({ start: -1 }).toArray();
@@ -73,8 +130,14 @@ export function registerOrders(app: Express, db: Database, core: Core) {
         }
 
         const price = await pricing(db, branchId, { ...req.body, start: a.start }, lines, session);
-a.start=price.start;a.receive=price.receive;if(price.shippingFee!==undefined)a.shippingFee=price.shippingFee;else delete a.shippingFee
-ensure(a.start>=today()&&a.start<=a.wear&&a.wear<=a.due,'Kiểm tra ngày giao, mặc và trả')
+        a.start = price.start;
+        a.receive = price.receive;
+        if (price.shippingFee !== undefined) a.shippingFee = price.shippingFee;
+        else delete a.shippingFee;
+        ensure(
+          a.start >= today() && a.start <= a.wear && a.wear <= a.due,
+          'Kiểm tra ngày giao, mặc và trả',
+        );
         ensure(!price.issues.length, price.issues.join(' · '));
         const rule = price.rule;
 
@@ -95,7 +158,15 @@ ensure(a.start>=today()&&a.start<=a.wear&&a.wear<=a.due,'Kiểm tra ngày giao, 
             ).matchedCount,
             'Mã đã thay đổi',
           );
-        ensure(a.items.length>0||(!a.alteration&&!a.wash),'Makeup lẻ không có yêu cầu sửa hoặc giặt');
+        ensure(
+          a.items.length > 0 || (!a.alteration && !a.wash),
+          'Makeup lẻ không có yêu cầu sửa hoặc giặt',
+        );
+        ensure(!a.alterBy || a.alterBy <= a.start, 'Hạn sửa phải trước hoặc trong ngày giao');
+        ensure(
+          (!a.alteration && !a.wash) || lines.some(isGarment),
+          'Chọn trang phục cần giặt hoặc sửa',
+        );
         const work = workFor({ ...a, lines });
         await products.updateMany(
           { branchId, _id: { $in: a.items } },
@@ -146,6 +217,7 @@ ensure(a.start>=today()&&a.start<=a.wear&&a.wear<=a.due,'Kiểm tra ngày giao, 
           deposit: rule.deposit,
           identity: rule.identity,
         };
+        if (req.body.depositNow === true) await receiveDeposit(row, req.body, auth, session, true);
         await orders.insertOne(row, { session });
         await ledger.insertOne(
           {
@@ -153,7 +225,8 @@ ensure(a.start>=today()&&a.start<=a.wear&&a.wear<=a.due,'Kiểm tra ngày giao, 
             branchId,
             actor: auth.user.fullName,
             kind: 'rent',
-            makeupFee:price.makeupFee,firstWearFee:price.firstWearFee,
+            makeupFee: price.makeupFee,
+            firstWearFee: price.firstWearFee,
             order: id,
             amount: row.amount,
             method: a.method,
@@ -190,12 +263,15 @@ ensure(a.start>=today()&&a.start<=a.wear&&a.wear<=a.due,'Kiểm tra ngày giao, 
                 },
                 { session },
               );
-            if(action==='handover' && !o.items.length && o.pricing?.makeupFee){
-              ensure(o.state==='reserved' && o.start<=today(),'Chưa đến ngày hẹn hoặc đã hoàn tất Makeup');
-              ensure(await fullyPaid(db,o,session),'Chưa ghi nhận thanh toán');
-              o.state='closed';
-              o.receivedAt=new Date().toISOString();
-              o.receivedBy=auth.user.fullName;
+            if (action === 'handover' && !o.items.length && o.pricing?.makeupFee) {
+              ensure(
+                o.state === 'reserved' && o.start <= today(),
+                'Chưa đến ngày hẹn hoặc đã hoàn tất Makeup',
+              );
+              ensure(await fullyPaid(db, o, session), 'Chưa ghi nhận thanh toán');
+              o.state = 'closed';
+              o.receivedAt = new Date().toISOString();
+              o.receivedBy = auth.user.fullName;
             } else if (action === 'prepare') {
               ensure(o.state === 'reserved' && !o.prepared);
               o.work ??= workFor(o);
@@ -214,8 +290,19 @@ ensure(a.start>=today()&&a.start<=a.wear&&a.wear<=a.due,'Kiểm tra ngày giao, 
               ensure((o.state === 'returned' || o.state === 'closed') && pendingDamage(o));
               o.resolution = z.string().trim().min(1).max(1000).parse(req.body.note);
               o.resolvedAt = new Date().toISOString();
+              if (
+                o.state === 'returned' &&
+                !o.pendingFees?.length &&
+                !o.deposit &&
+                !settlement(o).balance
+              )
+                o.state = 'closed';
               o.resolvedBy = auth.user.fullName;
             } else if (action === 'refund') {
+              ensure(
+                req.body.amount === undefined || req.body.amount === o.deposit,
+                'Số tiền hoàn phải bằng tiền cọc đang giữ',
+              );
               ensure(
                 o.state === 'returned' &&
                   o.deposit > 0 &&
@@ -240,13 +327,25 @@ ensure(a.start>=today()&&a.start<=a.wear&&a.wear<=a.due,'Kiểm tra ngày giao, 
                   ((action === 'inspect' && o.pricing) || o.items.every((k) => results[k])),
                 'Kiểm tra từng món',
               );
-              const stamp = new Date().toISOString(),
+              const stamp =
+                  action === 'inspect'
+                    ? returnStamp(o, req.body.actualReturnAt, auth.permissions)
+                    : new Date().toISOString(),
                 day = dateAt(stamp);
               const event = o.pricing
-                ? await preview(db, o, Object.keys(results), action === 'handover', day, session)
+                ? await preview(
+                    db,
+                    o,
+                    Object.keys(results),
+                    action === 'handover',
+                    day,
+                    session,
+                    stamp,
+                  )
                 : null;
               if (event) {
                 if (
+                  req.body.actualReturnAt ||
                   event.amount ||
                   event.issues.length ||
                   event.conflicts.length ||
@@ -316,9 +415,7 @@ ensure(a.start>=today()&&a.start<=a.wear&&a.wear<=a.due,'Kiểm tra ngày giao, 
                     )),
                     'Sản phẩm chưa được trả',
                   );
-                ensure(
-                  await fullyPaid(db,o,session),
-                );
+                ensure(await fullyPaid(db, o, session));
                 if (o.identity)
                   ensure(
                     (await photos.countDocuments(
@@ -327,21 +424,24 @@ ensure(a.start>=today()&&a.start<=a.wear&&a.wear<=a.due,'Kiểm tra ngày giao, 
                     )) === 2,
                     'Cần đủ hai mặt CCCD',
                   );
-                if (o.deposit) await pay('deposit');
+                if (o.deposit && !o.depositReceipt)
+                  await receiveDeposit(o, req.body, auth, session, false);
                 if (o.region !== 'LOCAL') {
-                  if(req.body.shippingFee!==undefined)o.shippingFee=reservation.shape.shippingFee.parse(req.body.shippingFee)
-if(req.body.carrier!==undefined)o.carrier=note.parse(req.body.carrier)
-if(req.body.trackingCode!==undefined)o.trackingCode=note.parse(req.body.trackingCode)
-if (req.body.address !== undefined) o.address = note.parse(req.body.address);
+                  if (req.body.shippingFee !== undefined)
+                    o.shippingFee = reservation.shape.shippingFee.parse(req.body.shippingFee);
+                  if (req.body.carrier !== undefined) o.carrier = note.parse(req.body.carrier);
+                  if (req.body.trackingCode !== undefined)
+                    o.trackingCode = note.parse(req.body.trackingCode);
+                  if (req.body.address !== undefined) o.address = note.parse(req.body.address);
                   if (req.body.shippingNote !== undefined)
                     o.shippingNote = note.parse(req.body.shippingNote);
-const policy=o.pricing?.policy
+                  const policy = o.pricing?.policy;
                   ensure(
                     (o.channel !== 'Online' && !policy?.addressRequired) || o.address,
                     'Nhập địa chỉ nhận',
                   );
-ensure(!policy?.carrierRequired||o.carrier,'Nhập đơn vị vận chuyển')
-ensure(!policy?.trackingRequired||o.trackingCode,'Nhập mã vận đơn')
+                  ensure(!policy?.carrierRequired || o.carrier, 'Nhập đơn vị vận chuyển');
+                  ensure(!policy?.trackingRequired || o.trackingCode, 'Nhập mã vận đơn');
                 }
                 o.deliveredAt = stamp;
                 o.deliveredBy = auth.user.fullName;
@@ -370,7 +470,7 @@ ensure(!policy?.trackingRequired||o.trackingCode,'Nhập mã vận đơn')
                   );
                 if (o.items.every((k) => o.results?.[k]))
                   o.state =
-                    o.deposit || settlement(o).balance || o.pendingFees?.length
+                    pendingDamage(o) || o.deposit || settlement(o).balance || o.pendingFees?.length
                       ? 'returned'
                       : 'closed';
                 else {

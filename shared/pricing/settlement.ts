@@ -58,8 +58,24 @@ export function eventQuote(
         : undefined;
     const waivedLateDays = through ? Math.min(actualLateDays, daysBetween(due, through)) : 0;
     const chargeableLateDays = actualLateDays - waivedLateDays;
-    const bucket = dress ? 'DRESS' : jewel ? 'JEWELRY' : 'ACCESSORY';
-    const scale = !returned ? p.early : dress ? p.late : jewel ? p.jewelry : p.accessory;
+    const groupKey = (type: typeof x.type) =>
+      type === 'DRESS' || type === 'JEWELRY'
+        ? type
+        : type !== 'OTHER' && p.groupLate?.[type]
+          ? type
+          : 'ACCESSORY';
+    const bucket = groupKey(x.type);
+    const override =
+      x.type === 'BAG' || x.type === 'HAT' || x.type === 'SHOES'
+        ? p.groupLate?.[x.type]
+        : undefined;
+    const scale = !returned
+      ? p.early
+      : dress
+        ? p.late
+        : jewel
+          ? p.jewelry
+          : (override ?? p.accessory);
     const days = returned ? chargeableLateDays : dress ? earlyDays : 0;
     const pending: string[] = [];
     if (!local && days) pending.push('Đối soát trách nhiệm vận chuyển');
@@ -74,11 +90,7 @@ export function eventQuote(
             ...price.lines
               .filter(
                 (l) =>
-                  (dress
-                    ? l.type === 'DRESS'
-                    : jewel
-                      ? l.type === 'JEWELRY'
-                      : !['DRESS', 'JEWELRY'].includes(l.type)) &&
+                  groupKey(l.type) === bucket &&
                   tracking[l.id]?.actualReturnAt &&
                   !tracking[l.id].pending?.length &&
                   !(jewel && l.mode === 'BORROWED_WITH_DRESS' && !p.chargeBorrowed),
@@ -127,6 +139,7 @@ export function settlement(o: {
   amount: number;
   tracking?: Record<string, Tracking>;
   feePaid?: number;
+  depositReceipt?: { amount: number };
   deposit: number;
   state: string;
 }) {
@@ -138,7 +151,11 @@ export function settlement(o: {
     paid,
     finalRentalTotal,
     balance: vnd(finalRentalTotal - paid),
-    held: ['out', 'returned'].includes(o.state) ? o.deposit : 0,
+    held: ['out', 'returned'].includes(o.state)
+      ? o.deposit
+      : o.state === 'reserved'
+        ? (o.depositReceipt?.amount ?? 0)
+        : 0,
     refunded: o.state === 'closed' ? o.deposit : 0,
   };
 }
