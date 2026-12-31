@@ -133,6 +133,8 @@ it('TC16–20 jewelry and item-specific returns', () => {
 it('TC21–26 waiver independent of promotions', () => {
   expect(late([d, d, d]).amount).toBe(0);
   expect(late([d, d, d, s]).amount).toBe(10000);
+  expect(late([d,d,d,b],14).lines.filter(x=>x.id!=='3').map(x=>x.lateFee)).toEqual([0,0,0]);
+  expect(q([d,d,d],2,'BOTH',coupon).issues).toContain('Không cộng dồn ưu đãi');
   expect(q([d, d, d], 3, 'COUPON', coupon).netRentalTotal).toBe(1000000);
   expect(late([d, d, d], 14, undefined, 'COUPON').amount).toBe(0);
   expect(q([d], 2, 'COUPON', coupon).netRentalTotal).toBe(280000);

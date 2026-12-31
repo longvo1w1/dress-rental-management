@@ -229,13 +229,13 @@ try {
       await expect(page.locator('.cv-items label')).toHaveCount(3);
       await finder.press('Enter');
       await click('Xóa bộ lọc');
-      await click('Đổi lịch');
-      for (const k of ['Ngày mặc', 'Ngày giao', 'Hẹn trả'])
+      await click('Đổi lịch · Gửi tỉnh');
+      for (const k of ['Ngày mặc', 'Ngày lấy', 'Hẹn trả'])
         await page.getByLabel(k, { exact: true }).fill(day);
       await page.getByLabel('Hẹn trả',{exact:true}).fill(new Date(Date.parse(day)+172800000).toISOString().slice(0,10));await expect(page.getByLabel('Số ngày thuê đã chốt')).toHaveValue('3');
       await expect(
         page
-          .locator('label')
+          .locator('.cv-items label')
           .filter({ hasText: code + ' ·' })
           .locator('input[type=checkbox]'),
       ).toBeChecked();
