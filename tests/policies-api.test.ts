@@ -26,6 +26,7 @@ beforeAll(async () => {
       MONGODB_URI: repl.getUri(),
       FRONTEND_URL: headers.Origin,
       NODE_ENV: 'test',
+      LOGIN_LIMIT: 25,
     }),
   );
 });
@@ -62,6 +63,10 @@ it('isolates simulation, publishes immutable branch revisions, schedules and res
     note: 'QA',
     config: {
       ...current.config,
+      adjustments: current.config.adjustments.map((x: { days: number; delta: number }) =>
+        x.days === 1 ? { ...x, delta: -50000 } : x,
+      ),
+      substituteId: true,
       percentage: 15,
       late: { ...current.config.late, bands: [{ from: 1, to: null, rate: 30000 }] },
     },
@@ -153,6 +158,20 @@ it('isolates simulation, publishes immutable branch revisions, schedules and res
   };
   const offer = async (body: object) =>
     (await a.post('/api/pricing/quote').set(headers).send(body).expect(200)).body;
+  const oneDay = {
+    ...book,
+    items: [items[0]],
+    choice: 'NONE',
+    region: 'LOCAL',
+    start: receive,
+    due: receive,
+  };
+  await a
+    .post('/api/pricing/quote')
+    .set(headers)
+    .send({ ...oneDay, useIdInstead: true })
+    .expect(409);
+  expect((await offer(oneDay)).total).toBe(310000);
   const old = await offer(book);
   expect(old).toMatchObject({
     netRentalTotal: 885000,
@@ -191,6 +210,11 @@ it('isolates simulation, publishes immutable branch revisions, schedules and res
     .send(draft)
     .expect(409);
   expect((await offer(book)).netRentalTotal).toBe(832500);
+  expect((await offer({ ...oneDay, useIdInstead: true })).rule).toEqual({
+    identity: true,
+    deposit: 0,
+  });
+  expect((await offer(oneDay)).total).toBe(300000);
   await a
     .post('/api/rentals')
     .set(headers)
@@ -221,6 +245,10 @@ it('isolates simulation, publishes immutable branch revisions, schedules and res
     ),
   ).toHaveLength(1);
   expect(await db.audits.countDocuments({ module: 'pricing_policies', action: 'PUBLISH' })).toBe(2);
+  // Reset only the one-day fixture in this isolated test replica for the subsequent cases.
+  await db.db
+    .collection<{ _id: string }>('rentalPricingPolicies')
+    .updateOne({ _id: next._id }, { $set: { 'config.adjustments': current.config.adjustments } });
 }, 60000);
 it('resolves pending fee without collecting it or netting against the deposit', async () => {
   const a = await agent('admin'),
@@ -537,6 +565,50 @@ it('saves Excel review drafts and confirms returns without creating payments', a
     finish: false,
     address: '',
   };
+  const waitingId = randomUUID();
+  await orders.insertOne({
+    ...row,
+    _id: waitingId,
+    items: [product._id],
+    lines: [product],
+    amount: 250000,
+    excel: {
+      ...excel,
+      key: waitingId,
+      missingTotal: false,
+      deposit: 'Ảnh',
+      review: ['Ngày lấy hoặc trả chưa hợp lệ'],
+    },
+  });
+  const waiting = {
+    ...draft,
+    start: '2026-12-31',
+    due: '2027-01-02',
+    delivery: 'waiting',
+    items: [product._id],
+    bill: 250000,
+    collateral: 'Ảnh',
+  };
+  const updateWaiting = (data: object) =>
+    a
+      .post('/api/rentals/' + waitingId + '/excel-review')
+      .set(headers)
+      .send(data);
+  await updateWaiting(waiting).expect('Content-Type', /json/).expect(200);
+  const { reviewDefaults, reviewIssues, reviewInput } = await import('../shared/rental-review');
+  const fresh = reviewInput.parse(reviewDefaults((await orders.findOne({ _id: waitingId }))!));
+  expect(reviewIssues(fresh)).not.toMatch(/Ngày lấy|ngày trả|trạng thái giao nhận/);
+  await updateWaiting({ ...fresh, due: '2027-01-03' }).expect(200);
+  expect(await orders.findOne({ _id: waitingId })).toMatchObject({
+    amount: 250000,
+    deposit: 0,
+    due: '2027-01-03',
+    state: 'review',
+    excel: { deposit: 'Ảnh' },
+  });
+  expect(
+    await ledger.countDocuments({ $or: [{ order: waitingId }, { rentalId: waitingId }] }),
+  ).toBe(0);
   await post({ ...draft, finish: true }).expect(409);
   await post({ ...draft, items: [randomUUID()] }).expect(409);
   await post(draft).expect(200);
@@ -572,4 +644,145 @@ it('saves Excel review drafts and confirms returns without creating payments', a
   expect(final?.customerId).toBeTruthy();
   expect(await ledger.countDocuments({ $or: [{ order: id }, { rentalId: id }] })).toBe(0);
   expect(await db.db.collection('rentalReviewHistory').countDocuments({ order: id })).toBe(2);
+});
+
+import { migrateIdentity } from '../scripts/excel-identity';
+import { needsAlteration } from '../shared/rentals';
+it('TC53 identity backup, repeat, manual exclusion and rollback', async () => {
+  const col = db.db.collection('rentals'),
+    branchId = randomUUID();
+  await col.insertMany([
+    { branchId, excel: { deposit: 'Ảnh' }, deposit: 0 },
+    { branchId, excel: { deposit: 'Ảnh' }, deposit: 0, reviewEdit: { revision: 1 } },
+  ]);
+  const run = (mode: 'apply' | 'rollback' | 'dry-run') =>
+    migrateIdentity(db.client, db.db, branchId, mode);
+  expect(await run('dry-run')).toMatchObject({ manual: 1, eligible: 1, updated: 0 });
+  expect((await run('apply')).updated).toBe(1);
+  expect((await run('apply')).updated).toBe(0);
+  expect(await col.countDocuments({ branchId, deposit: 0, identity: { $exists: false } })).toBe(2);
+  expect((await run('rollback')).updated).toBe(1);
+  expect(await col.countDocuments({ branchId, excelGuarantee: { $exists: true } })).toBe(0);
+});
+it('TC16-25,44,54-58 early reservation, concurrent edits, deposit and task history', async () => {
+  const a = await agent('admin'),
+    store = rentalStore(db);
+  const post = (url: string, body: object) =>
+    a
+      .post('/api/' + url)
+      .set(headers)
+      .send(body);
+  const item = (
+    await post('wardrobe', {
+      code: randomUUID(),
+      name: 'QA',
+      category: 'Váy',
+      price: 350000,
+      value: 900000,
+      condition: 'Sẵn sàng',
+    }).expect(200)
+  ).body._id;
+  const day = shift(today(), 2);
+  const body = {
+    id: randomUUID(),
+    items: [item],
+    region: 'LOCAL',
+    start: day,
+    due: day,
+    wear: day,
+    choice: 'NONE',
+    evening: true,
+    pickupTime: '20:00',
+    paid: true,
+    method: 'CASH',
+    channel: 'Tại cửa hàng',
+    fullName: 'QA Test',
+    phone: '0999999881',
+    wash: 'Giặt',
+    alteration: 'Eo',
+    depositNow: true,
+    depositAmount: 500000,
+    depositMethod: 'TRANSFER',
+  };
+  const price = (await post('pricing/quote', body).expect(200)).body;
+  expect(price).toMatchObject({ start: shift(day, -1), receive: day, days: 1 });
+  const save = { ...body, token: price.token, total: price.total };
+  const row = (await post('rentals', save).expect(200)).body;
+  const path = 'rentals/' + row._id + '/';
+  await post(path + 'deposit', body).expect(409);
+  const prior = {
+    ...body,
+    id: randomUUID(),
+    start: shift(day, -1),
+    wear: shift(day, -1),
+    due: shift(day, -1),
+    evening: false,
+  };
+  const prev = (await post('pricing/quote', prior).expect(200)).body;
+  await post('rentals', { ...prior, total: prev.total, token: prev.token }).expect(409);
+  const move = { previous: price.token, receive: today(), wear: today(), due: today() };
+  const next = (await post(path + 'schedule-quote', move).expect(200)).body;
+  const root = await db.users.findOne({ username: 'admin' });
+  for (const username of ['qahandover', 'qareturn'])
+    await db.users.insertOne({
+      ...root!,
+      username,
+      _id: randomUUID(),
+      employeeCode: username,
+      fullName: username,
+    });
+  const h = await agent('qahandover'),
+    r = await agent('qareturn');
+  const race = await Promise.all(
+    [a, h].map((c) =>
+      c
+        .post('/api/' + path + 'schedule')
+        .set(headers)
+        .send({ ...move, token: next.token }),
+    ),
+  );
+  expect(race.map((r) => r.status).sort()).toEqual([200, 409]);
+  expect(needsAlteration(row)).toBe(true);
+  const updated = (await post(path + 'prepare', { task: row.work[1].id }).expect(200)).body;
+  expect(needsAlteration(updated)).toBe(false);
+  expect(updated.prepared).toBe(false);
+  await post(path + 'prepare', { task: row.work[0].id }).expect(200);
+  await h
+    .post('/api/' + path + 'handover')
+    .set(headers)
+    .send({ actorId: 'admin', results: { [item]: 'OK' } })
+    .expect(200);
+  await r
+    .post('/api/' + path + 'inspect')
+    .set(headers)
+    .send({ actualReturnAt: '2035-01-01T00:00:00Z', results: { [item]: 'Sẵn sàng' } })
+    .expect(409);
+  await r
+    .post('/api/' + path + 'inspect')
+    .set(headers)
+    .send({ results: { [item]: 'Sẵn sàng' } })
+    .expect(200);
+  await post(path + 'refund', { method: 'TRANSFER', amount: 500001 }).expect(409);
+  await post(path + 'refund', { method: 'TRANSFER' }).expect(200);
+  await post(path + 'refund', { method: 'TRANSFER' }).expect(409);
+  const entries = await store.ledger.find({ order: row._id }).toArray();
+  expect(entries.map((x) => x.kind).sort()).toEqual(['deposit', 'refund', 'rent']);
+  expect(entries.filter((x) => x.kind !== 'rent').map((x) => x.amount)).toEqual([500000, 500000]);
+  const history = (await store.orders.findOne({ _id: row._id }))!.activity!;
+  expect(
+    history.every(
+      (x) =>
+        Date.parse(x.at) &&
+        (x.action === 'RESCHEDULE'
+          ? ['admin', 'qahandover'].includes(x.username)
+          : x.username ===
+            (x.action === 'HANDOVER'
+              ? 'qahandover'
+              : x.action === 'INSPECT'
+                ? 'qareturn'
+                : 'admin')),
+    ),
+  ).toBe(true);
+  expect(new Set(history.map((x) => x.userId)).size).toBe(3);
+  expect(history.map((x) => x.action)).toContain('HANDOVER');
 });

@@ -34,6 +34,14 @@ export const config = z
     adjustments: z
       .array(z.object({ days: count, delta: z.number().int().min(-1e9).max(1e9) }))
       .max(100),
+    substituteId: flag.default(false),
+    groupLate: z.partialRecord(accessory, scale).default({}),
+    collectAtBooking: flag.default(true),
+    eveningEnabled: flag.default(true),
+    eveningTime: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+      .default('20:00'),
     depositEnabled: flag,
     threshold: amount,
     deposit: amount,

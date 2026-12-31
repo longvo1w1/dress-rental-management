@@ -2,6 +2,12 @@ import { Temporal } from '@js-temporal/polyfill';
 import { type Item, type Policy, vnd } from './types.js';
 export const dateAt = (timestamp: string) =>
   Temporal.Instant.from(timestamp).toZonedDateTimeISO('Asia/Ho_Chi_Minh').toPlainDate().toString();
+export function pickupBasis(start: string, receive: string, cutoff: string, stamp: string) {
+  const local = Temporal.Instant.from(stamp).toZonedDateTimeISO('Asia/Ho_Chi_Minh');
+  return dateAt(stamp) === start && local.toPlainTime().toString().slice(0, 5) >= cutoff
+    ? start
+    : receive;
+}
 export const daysBetween = (a: string, b: string) =>
   Math.max(0, Temporal.PlainDate.from(a).until(Temporal.PlainDate.from(b)).days);
 export const addDays = (a: string, n: number) =>

@@ -5,10 +5,34 @@ import type { Express } from 'express';
 import { z } from 'zod';
 import { ensure, storeFor } from '../rentals/context.js';
 import { rentalStore } from '../../infrastructure/mongodb/rentals.js';
-import { type Rental, type Movement, method, today, money } from '../../../shared/rentals.js';
+import {
+  type Rental,
+  type Movement,
+  pendingDamage,
+  method,
+  today,
+  money,
+} from '../../../shared/rentals.js';
 import { eventQuote, settlement } from '../../../shared/pricing/settlement.js';
-import { dateAt } from '../../../shared/pricing/duration.js';
+import { dateAt, pickupBasis } from '../../../shared/pricing/duration.js';
 import { digest } from './service.js';
+export function returnStamp(o: Rental, value: unknown, permissions: string[]) {
+  if (value === undefined || value === '') return new Date().toISOString();
+  ensure(
+    permissions.includes('pricing_policies.reconcile') && o.pricing && o.deliveredAt,
+    'Cần quyền đối soát để điều chỉnh giờ trả',
+  );
+  const stamp = z.iso.datetime().parse(value);
+  ensure(
+    Date.parse(stamp) <= Date.now() &&
+      Date.parse(stamp) >= Date.parse(o.deliveredAt) &&
+      Object.values(o.tracking ?? {}).every(
+        (t) => !t.actualReturnAt || Date.parse(t.actualReturnAt) <= Date.parse(stamp),
+      ),
+    'Giờ trả phải sau khi giao, không trước lần trả trước và không ở tương lai',
+  );
+  return stamp;
+}
 export async function preview(
   db: Database,
   o: Rental,
@@ -16,6 +40,7 @@ export async function preview(
   handover: boolean,
   day: string,
   session?: ClientSession,
+  stamp = new Date().toISOString(),
 ) {
   ensure(
     o.pricing && (handover ? o.state === 'reserved' : o.state === 'out'),
@@ -32,7 +57,14 @@ export async function preview(
   const q = eventQuote(
     o.pricing,
     ids,
-    o.start,
+    o.evening && o.receive
+      ? pickupBasis(
+          o.start,
+          o.receive,
+          o.pricing.policy.eveningTime,
+          handover ? stamp : o.deliveredAt!,
+        )
+      : o.start,
     o.due,
     pickup,
     handover ? undefined : day,
@@ -59,7 +91,10 @@ export async function preview(
     ids.some((k) => row.items.includes(k) && !row.results?.[k]),
   );
   if (handover) {
-    ensure(day <= o.start && o.prepared, 'Kiểm tra lịch và việc chuẩn bị');
+    ensure(
+      day <= (o.evening ? o.receive! : o.start) && o.prepared,
+      'Kiểm tra lịch và việc chuẩn bị',
+    );
     ensure(
       !affected.some((r) => r.state === 'out' || r.start <= o.due),
       'Trùng lịch hoặc sản phẩm chưa được trả',
@@ -181,6 +216,7 @@ export function registerEvents(app: Express, db: Database, core: Core) {
             !o.pendingFees.length &&
             !o.deposit &&
             o.state === 'returned' &&
+            !pendingDamage(o) &&
             !settlement(o).balance
           )
             o.state = 'closed';
@@ -206,7 +242,9 @@ export function registerEvents(app: Express, db: Database, core: Core) {
             o,
             h ? o.items : z.array(z.uuid()).min(1).max(100).parse(req.body.items),
             h,
-            today(),
+            h
+              ? today()
+              : dateAt(returnStamp(o, req.body.actualReturnAt, core.context(req).permissions)),
           ),
         );
       },
@@ -241,6 +279,7 @@ export function registerEvents(app: Express, db: Database, core: Core) {
             !o.pendingFees?.length &&
             !o.deposit &&
             o.state === 'returned' &&
+            !pendingDamage(o) &&
             !settlement(o).balance
           )
             o.state = 'closed';

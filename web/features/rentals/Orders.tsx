@@ -1,7 +1,8 @@
+import { Alerts, Activity } from './Activity';
 import './order-detail.css';
 import { Phone, CalendarClock } from 'lucide-react';
 import { ReviewOrder } from './ReviewOrder';
-import { needsReview } from '../../../shared/rental-review';
+import { excelIdentity, needsReview } from '../../../shared/rental-review';
 import { EditSchedule } from './EditSchedule';
 import { MoneyInput, parseMoney } from '../../shared/ui/MoneyInput';
 import { Coupons } from './Coupons';
@@ -107,11 +108,8 @@ export function Summary({ o }: { o: Rental }) {
           <> · Trả {displayDate(o.due) || 'Chưa rõ'}</>
         )}
       </p>
-      {!o.prepared && (
-        <b>
-          {o.alteration && 'Sửa đồ: ' + o.alteration} {o.wash && 'Giặt: ' + o.wash}
-        </b>
-      )}
+      <Alerts o={o} />
+      {!o.prepared && <b>{o.wash && 'Giặt: ' + o.wash}</b>}
     </>
   );
 }
@@ -148,7 +146,11 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
   const labels = {
     prepare: 'Hoàn thành công việc',
     resolve: 'Xác nhận đã xử lý',
-    handover: serviceOnly ? 'Hoàn tất Makeup' : o.deposit ? 'Đã thu cọc và giao đủ' : 'Đã giao đủ',
+    handover: serviceOnly
+      ? 'Hoàn tất Makeup'
+      : o.deposit && !o.depositReceipt
+        ? 'Đã thu cọc và giao đủ'
+        : 'Đã giao đủ',
     inspect: 'Hoàn tất kiểm tra',
     refund: 'Xác nhận hoàn cọc',
   };
@@ -156,12 +158,15 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
   const handing = !serviceOnly && action === 'handover' && can('rentals.handover');
   const [returning, setReturning] = useState<string[]>([]);
   const [paymentId] = useState(() => crypto.randomUUID());
+  const [returnTime, setReturnTime] = useState('');
+  const actualReturnAt =
+    checking && returnTime ? new Date(returnTime + '+07:00').toISOString() : undefined;
   const ids = checking && o.pricing ? returning : o.items;
   const quote = useQuote<EventQuote>(
     o.pricing && (handing || (checking && ids.length))
       ? '/rentals/' + o._id + (handing ? '/handover-quote' : '/return-quote')
       : '',
-    { items: ids },
+    { items: ids, actualReturnAt },
   );
   const event = quote.data;
   const uploads = (
@@ -255,7 +260,10 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
               {[...o.scheduleHistory].reverse().map((h) => (
                 <p key={h.at}>
                   {displayDate(h.receive)} – {displayDate(h.due)} · {cash(h.amount)} · {h.by} ·{' '}
-                  {new Date(h.at).toLocaleString('vi-VN')}
+                  {new Date(h.at).toLocaleString('vi-VN', {
+                    timeZone: 'Asia/Ho_Chi_Minh',
+                    hour12: false,
+                  })}
                 </p>
               ))}
             </details>
@@ -271,7 +279,11 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
             </strong>
           </div>
           <div>
-            {out && o.deposit > 0 ? 'Cọc đang giữ' : 'Tiền cọc'}
+            {settlement(o).held > 0
+              ? 'Cọc đang giữ'
+              : reserved && o.deposit
+                ? 'Chưa nhận cọc'
+                : 'Tiền cọc'}
             <strong>
               {o.excel && !o.deposit
                 ? o.reviewEdit?.collateral || o.excel.deposit || 'Chưa ghi'
@@ -361,6 +373,20 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
       <p>
         {o.handover} {o.inspection}
       </p>
+      {o.excel && excelIdentity(o.reviewEdit?.collateral ?? o.excel.deposit) && (
+        <p>
+          CCCD hai mặt · Ghi nhận từ Excel ·{' '}
+          {checkingId
+            ? 'Chưa xác minh tệp ảnh'
+            : front && back
+              ? 'Đã có đủ hai tệp'
+              : front
+                ? 'Thiếu mặt sau'
+                : back
+                  ? 'Thiếu mặt trước'
+                  : 'Chưa có tệp ảnh trên đơn'}
+        </p>
+      )}
       {o.identity && (
         <div className="id-check" data-complete={!missingId} role="status">
           <strong>
@@ -396,6 +422,61 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
         <small>Đơn này không yêu cầu CCCD.</small>
       )}
 
+      <Activity o={o} />
+      {!!o.deposit && o.pricing && (
+        <p>
+          Đã nhận {cash(o.depositReceipt?.amount ?? (reserved ? 0 : o.deposit))} · Đã hoàn{' '}
+          {cash(settlement(o).refunded)} · Có thể hoàn{' '}
+          {cash(action === 'refund' ? settlement(o).held : 0)}
+        </p>
+      )}
+      {o.depositReceipt && (
+        <p>
+          Nhận cọc · {o.depositReceipt.by} ·{' '}
+          {new Date(o.depositReceipt.at).toLocaleString('vi-VN', {
+            timeZone: 'Asia/Ho_Chi_Minh',
+            hour12: false,
+          })}{' '}
+          · {o.depositReceipt.method === 'CASH' ? 'Tiền mặt' : 'Chuyển khoản'} ·{' '}
+          {o.depositReceipt.note}
+        </p>
+      )}
+      {reserved &&
+        !!o.deposit &&
+        !o.depositReceipt &&
+        o.pricing &&
+        o.pricing.policy.collectAtBooking !== false &&
+        can('rentals.handover') && (
+          <details>
+            <summary>Thu cọc trước khi giao · {cash(o.deposit)}</summary>
+            <Form
+              submit={'Xác nhận đã nhận ' + cash(o.deposit)}
+              onSave={async (d) => {
+                await api('/rentals/' + o._id + '/deposit', {
+                  method: 'POST',
+                  body: {
+                    depositAmount: o.deposit,
+                    depositMethod: d.get('depositMethod'),
+                    depositNote: d.get('depositNote'),
+                  },
+                });
+                reload();
+              }}
+            >
+              <label>
+                Hình thức
+                <select name="depositMethod">
+                  <option value="CASH">Tiền mặt</option>
+                  <option value="TRANSFER">Chuyển khoản</option>
+                </select>
+              </label>
+              <label>
+                Ghi chú
+                <input name="depositNote" />
+              </label>
+            </Form>
+          </details>
+        )}
       <Receipt o={o} collect={can('finance.create_income')} reload={reload} />
       {quote.error && <p role="alert">{quote.error}</p>}
       {!serviceOnly && reserved && !handing && can('rentals.handover') && uploads}
@@ -474,12 +555,20 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
         ))}
       {o.deliveredAt && (
         <p>
-          Giao · {o.deliveredBy} · {new Date(o.deliveredAt).toLocaleString('vi-VN')}
+          Giao · {o.deliveredBy} ·{' '}
+          {new Date(o.deliveredAt).toLocaleString('vi-VN', {
+            timeZone: 'Asia/Ho_Chi_Minh',
+            hour12: false,
+          })}
         </p>
       )}
       {o.receivedAt && (
         <p>
-          Nhận · {o.receivedBy} · {new Date(o.receivedAt).toLocaleString('vi-VN')}
+          Nhận · {o.receivedBy} ·{' '}
+          {new Date(o.receivedAt).toLocaleString('vi-VN', {
+            timeZone: 'Asia/Ho_Chi_Minh',
+            hour12: false,
+          })}
         </p>
       )}
       {pendingDamage(o) && (
@@ -515,6 +604,7 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
                   shippingFee: d.get('shippingFee') ? parseMoney(d.get('shippingFee')) : undefined,
                   address: d.get('address') ?? undefined,
                   note: d.get('note') ?? '',
+                  actualReturnAt,
                   eventToken: event?.token,
                   paymentId,
                   results: Object.fromEntries(ids.map((k) => [k, d.get(k)])),
@@ -527,6 +617,9 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
             }
           }}
         >
+          {handing && !!o.deposit && !o.depositReceipt && (
+            <p role="alert">Chưa nhận cọc · Thu đủ {cash(o.deposit)} trước khi giao.</p>
+          )}
           {action === 'resolve' && (
             <>
               <p>{o.lines.map((p) => p.code + ' · ' + o.results?.[p._id]).join(', ')}</p>
@@ -564,6 +657,17 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
           )}
           {!serviceOnly && (action === 'handover' || out) && (
             <>
+              {checking && o.pricing && can('pricing_policies.reconcile') && (
+                <label>
+                  Giờ nhận trả thực tế (Việt Nam)
+                  <input
+                    type="datetime-local"
+                    value={returnTime}
+                    onChange={(e) => setReturnTime(e.target.value)}
+                  />
+                  <small>Để trống để ghi nhận thời điểm xác nhận.</small>
+                </label>
+              )}
               <h3 className="check-heading">
                 {out ? 'Kiểm tra khi nhận trả' : 'Xác nhận giao hàng'}{' '}
                 <small>{o.lines.length} món</small>
@@ -604,6 +708,12 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
                   )}
                 </label>
               ))}
+              {checking && !o.pricing && o.due && o.due < today() && (
+                <p role="alert">
+                  Đơn cũ quá hạn, thiếu chính sách gốc. Đối chiếu phụ thu thủ công trước khi xác
+                  nhận.
+                </p>
+              )}
               {event && <EventPanel o={o} q={event} out={out} />}
               {handing && !!event?.amount && (
                 <label>
@@ -623,7 +733,8 @@ function Detail({ o, close, reload }: { o: Rental; close: () => void; reload: ()
               </label>
             </>
           )}
-          {(action === 'refund' || (action === 'handover' && (!!o.deposit || !!event?.amount))) && (
+          {(action === 'refund' ||
+            (action === 'handover' && ((!!o.deposit && !o.depositReceipt) || !!event?.amount))) && (
             <Payment />
           )}
         </Form>
@@ -846,14 +957,10 @@ export default function Orders() {
                                   + {p.name} · {p.code}
                                 </small>
                               ))}
-                              {!o.prepared && (o.alteration || o.wash) && (
+                              <Alerts o={o} />
+                              {!o.prepared && o.wash && (
                                 <small className="booking-note">
-                                  {[
-                                    o.alteration && 'Sửa: ' + o.alteration,
-                                    o.wash && 'Giặt: ' + o.wash,
-                                  ]
-                                    .filter(Boolean)
-                                    .join(' · ')}
+                                  {[o.wash && 'Giặt: ' + o.wash].filter(Boolean).join(' · ')}
                                 </small>
                               )}
                             </div>

@@ -42,6 +42,7 @@ const repl = await MongoMemoryReplSet.create({
 });
 try {
   const config = configSchema.parse({
+    ...(pricingQA ? { LOGIN_LIMIT: 60 } : {}),
     NODE_ENV: 'development',
     MONGODB_URI: repl.getUri(),
     MONGODB_DB: reference

@@ -1,3 +1,4 @@
+import { Alerts } from '../rentals/Activity';
 import { Link } from 'react-router-dom';
 import { cash, displayDate, today, type Product, type Rental } from '../../../shared/rentals';
 import { Thumbnail } from './Images';
@@ -37,6 +38,7 @@ export function ProductHistory({ p, orders }: { p: Product; orders: Rental[] }) 
       {list.map((o) => (
         <p key={o._id}>
           <Link to={'/orders?id=' + o._id}>
+            <Alerts o={o} />
             {displayDate(o.start)} – {displayDate(o.due)} · {o.fullName}
           </Link>{' '}
           {o.wash} {o.alteration} {o.results?.[p._id]} {o.inspection} {o.resolution}

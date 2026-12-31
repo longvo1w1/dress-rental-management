@@ -8,6 +8,22 @@ export class HttpError extends Error {
     super(message);
   }
 }
+export async function readJson(res: Response) {
+  if (res.headers.get('content-type')?.includes('json')) {
+    try {
+      return await res.json();
+    } catch {
+      /* Invalid upstream response */
+    }
+  }
+  throw new HttpError(
+    res.status,
+    'INVALID_RESPONSE',
+    res.status === 503
+      ? 'Máy chủ tạm ngừng hoạt động. Kiểm tra lại dữ liệu trước khi thử lại.'
+      : 'Máy chủ trả về dữ liệu không hợp lệ. Vui lòng tải lại để kiểm tra kết quả.',
+  );
+}
 let refreshing: Promise<void> | null = null;
 let requestBranch: string | null = null;
 export function setRequestBranch(branch: string | null) {
@@ -54,7 +70,7 @@ export async function api<T>(
       ? { body: options.body instanceof File ? options.body : JSON.stringify(options.body) }
       : {}),
   });
-  const data = await res.json();
+  const data = await readJson(res);
   if (res.status === 401 && data.error?.code === 'SESSION_EXPIRED' && retry) {
     try {
       if (!refreshing)
@@ -107,7 +123,7 @@ export async function fileApi(
     ...(file ? { body: file } : {}),
   });
   if (!res.ok) {
-    const data = await res.json();
+    const data = await readJson(res);
     if (res.status === 401 && data.error?.code === 'SESSION_EXPIRED' && retry) {
       if (!refreshing)
         refreshing = refresh().finally(() => {

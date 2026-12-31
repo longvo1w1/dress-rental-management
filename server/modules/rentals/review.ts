@@ -55,7 +55,7 @@ export function registerReview(app: Express, db: Database, core: Core) {
           ensure(
             a.bill !== null &&
               a.bill > 0 &&
-              a.paid !== 'unknown' &&
+              a.paid === 'paid' &&
               a.collateral &&
               a.collateral !== '/',
             'Kiểm tra tổng đơn, phí thuê và thông tin cọc',

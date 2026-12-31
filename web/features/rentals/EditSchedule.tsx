@@ -13,8 +13,22 @@ export function EditSchedule({ o, reload }: { o: Rental; reload: () => void }) {
     [wear, W] = useState(o.wear),
     [due, D] = useState(o.due);
   const path = '/rentals/' + o._id + '/schedule';
-  const body = { receive, wear, due, previous: o.pricing?.token };
-  const changed = receive !== (o.receive ?? o.start) || wear !== o.wear || due !== o.due;
+  const [evening, E] = useState(!!o.evening),
+    [time, T] = useState(o.pickupTime ?? '');
+  const body = {
+    evening,
+    pickupTime: time || undefined,
+    receive,
+    wear,
+    due,
+    previous: o.pricing?.token,
+  };
+  const changed =
+    evening !== !!o.evening ||
+    time !== (o.pickupTime ?? '') ||
+    receive !== (o.receive ?? o.start) ||
+    wear !== o.wear ||
+    due !== o.due;
   const { data, error } = useQuote<{
     token: string;
     total: number;
@@ -32,6 +46,8 @@ export function EditSchedule({ o, reload }: { o: Rental; reload: () => void }) {
         type="button"
         aria-haspopup="dialog"
         onClick={() => {
+          E(!!o.evening);
+          T(o.pickupTime ?? '');
           R(o.receive ?? o.start);
           W(o.wear);
           D(o.due);
@@ -68,6 +84,7 @@ export function EditSchedule({ o, reload }: { o: Rental; reload: () => void }) {
                 method: 'POST',
                 body: {
                   ...body,
+                  reason: form.get('reason'),
                   token: data?.token,
                   confirmed: form.has('confirmed'),
                   difference: data?.difference,
@@ -77,7 +94,28 @@ export function EditSchedule({ o, reload }: { o: Rental; reload: () => void }) {
               reload();
             }}
           >
-            <h3>Lịch mới</h3>
+            <h3>Lịch mới · Chính sách {o.pricing?.policy.version}</h3>
+            <label>
+              Lý do đổi lịch
+              <input name="reason" maxLength={300} />
+            </label>
+            <label>
+              Giờ lấy dự kiến
+              <input type="time" value={time} onChange={(e) => T(e.target.value)} />
+            </label>
+            {o.region === 'LOCAL' && !!o.items.length && o.pricing?.policy.eveningEnabled && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={evening}
+                  onChange={(e) => {
+                    E(e.target.checked);
+                    T(e.target.checked ? o.pricing!.policy.eveningTime : '');
+                  }}
+                />{' '}
+                Lấy miễn phí tối hôm trước từ {o.pricing.policy.eveningTime}
+              </label>
+            )}
             <div className="form-grid">
               <label>
                 {o.items.length ? 'Ngày khách nhận' : 'Ngày hẹn Makeup'}

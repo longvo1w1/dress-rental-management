@@ -30,6 +30,7 @@ export function registerSimulator(app: Express, db: Database, core: Core) {
               }),
             )
             .max(100),
+          evening: z.boolean().default(false),
           makeup: z.boolean().default(false),
           firstWear: z.array(z.number().int().min(0).max(1e9)).max(100).default([]),
           start: z.iso.date(),
@@ -64,8 +65,16 @@ export function registerSimulator(app: Express, db: Database, core: Core) {
           local = a.region === 'LOCAL',
           start = local ? a.start : dispatch(a.start, a.region, p.lead),
           pickup = addDays(start, -a.early);
-        const early = eventQuote(price, ids, start, a.due, pickup, undefined, local),
-          late = eventQuote(price, ids, start, a.due, pickup, addDays(a.due, a.late), local);
+        const basis =
+          local &&
+          a.evening &&
+          a.early === 1 &&
+          p.eveningEnabled &&
+          a.config.eveningTime >= p.eveningTime
+            ? pickup
+            : start;
+        const early = eventQuote(price, ids, basis, a.due, pickup, undefined, local),
+          late = eventQuote(price, ids, basis, a.due, pickup, addDays(a.due, a.late), local);
         const issues = [...price.issues, ...early.issues, ...late.issues];
         const total = issues.length ? null : price.total + early.amount! + late.amount!;
         return {

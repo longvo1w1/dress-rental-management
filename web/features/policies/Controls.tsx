@@ -251,12 +251,15 @@ export function Editor({ tab, c, set }: { tab: number; c: Config; set: (v: Confi
           + Thêm mốc
         </button>
         <h3>Makeup và phụ thu nước đầu</h3>
-        <p>Giá Makeup tính một lần mỗi đơn. Phụ thu chọn theo từng váy. Giảm giá chỉ áp dụng trên tiền thuê.</p>
+        <p>
+          Giá Makeup tính một lần mỗi đơn. Phụ thu chọn theo từng váy. Giảm giá chỉ áp dụng trên
+          tiền thuê.
+        </p>
         <div className="rp-grid">
-          {num('makeupSingle','Makeup lẻ (đ)',true)}
-          {num('makeupDress','Makeup kèm váy (đ)',true)}
-          {num('firstWearA','Nước đầu · mức 1 (đ)',true)}
-          {num('firstWearB','Nước đầu · mức 2 (đ)',true)}
+          {num('makeupSingle', 'Makeup lẻ (đ)', true)}
+          {num('makeupDress', 'Makeup kèm váy (đ)', true)}
+          {num('firstWearA', 'Nước đầu · mức 1 (đ)', true)}
+          {num('firstWearB', 'Nước đầu · mức 2 (đ)', true)}
         </div>
       </>
     );
@@ -265,6 +268,20 @@ export function Editor({ tab, c, set }: { tab: number; c: Config; set: (v: Confi
       <>
         <div className="rp-grid">
           {toggle('depositEnabled', 'Thu tiền cọc')}
+          {toggle('substituteId', 'Cho dùng CCCD hai mặt thay tiền cọc tại cửa hàng')}
+          {toggle('collectAtBooking', 'Cho phép nhận cọc trước khi giao')}
+          {toggle('eveningEnabled', 'Cho lấy miễn phí tối hôm trước')}
+          <label>
+            Giờ bắt đầu miễn phí
+            <input
+              type="text"
+              placeholder="20:00"
+              maxLength={5}
+              pattern="([01][0-9]|2[0-3]):[0-5][0-9]"
+              value={c.eveningTime ?? '20:00'}
+              onChange={(e) => patch({ eveningTime: e.target.value })}
+            />
+          </label>
           {toggle('byItem', 'Cọc từng váy đạt ngưỡng')}
           {num('threshold', 'Ngưỡng giá (đ)', true)}
           {num('deposit', 'Mức cọc (đ)', true)}
@@ -292,8 +309,8 @@ export function Editor({ tab, c, set }: { tab: number; c: Config; set: (v: Confi
           {toggle('accessoryId', 'CCCD khi chỉ thuê phụ kiện')}
         </div>
         <p>
-          Thu khi bàn giao. Chỉ hoàn sau khi nhận và kiểm tra đủ hàng, xử lý sự cố, đối soát và thu
-          hết công nợ.
+          {c.collectAtBooking ? 'Thu lúc đặt hoặc khi bàn giao.' : 'Thu khi bàn giao.'} Chỉ hoàn sau
+          khi nhận và kiểm tra đủ hàng, xử lý sự cố, đối soát và thu hết công nợ.
         </p>
         <h3>Ví dụ thuê tiêu chuẩn</h3>
         <DepositExamples c={c} />
@@ -310,6 +327,30 @@ export function Editor({ tab, c, set }: { tab: number; c: Config; set: (v: Confi
           ))}
         </div>
         <Bands key={fee} scale={c[fee]} set={(v) => patch({ [fee]: v })} />
+        {fee === 'accessory' &&
+          accessories.map((k) => {
+            const override = c.groupLate?.[k];
+            return (
+              <section key={k}>
+                <Toggle
+                  label={'Biểu phí riêng · ' + groups[k]}
+                  value={!!override}
+                  set={(enable) => {
+                    const groupLate = { ...c.groupLate };
+                    if (enable) groupLate[k] = c.accessory;
+                    else delete groupLate[k];
+                    patch({ groupLate });
+                  }}
+                />
+                {override && (
+                  <Bands
+                    scale={override}
+                    set={(v) => patch({ groupLate: { ...c.groupLate, [k]: v } })}
+                  />
+                )}
+              </section>
+            );
+          })}
       </>
     );
   if (tab === 3)
