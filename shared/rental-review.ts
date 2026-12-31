@@ -1,4 +1,4 @@
-﻿import { z } from 'zod';
+import { z } from 'zod';
 import type { Rental } from './rentals.js';
 import { customerPhone } from './business.js';
 
@@ -30,9 +30,36 @@ export type ReviewInput = z.infer<typeof reviewInput>;
 export function needsReview(o: Rental) {
   return !!o.excel && !o.reviewEdit?.finish && (o.state === 'review' || !!o.excel.review?.length);
 }
+export function excelIdentity(value?: string) {
+  return /^(ảnh( cccd)?|cccd( 2 mặt)?)$/iu.test(
+    value?.normalize('NFC').trim().replace(/\s+/g, ' ') ?? '',
+  );
+}
+export function reviewIssues(a: ReviewInput) {
+  return [
+    (!a.start || !a.due || a.start > a.due) && 'Ngày lấy hoặc trả chưa hợp lệ',
+    a.wear && (a.wear < a.start || a.wear > a.due) && 'Ngày mặc ngoài lịch thuê',
+    a.delivery === 'unknown' && 'Chưa có trạng thái giao nhận',
+    a.delivery === 'returned' &&
+      (!a.returned || a.returned < a.start) &&
+      'Kiểm tra ngày trả thực tế',
+    (!a.phone || !a.fullName) && 'Thiếu thông tin khách',
+    a.channel === 'Online' && !a.address && 'Thiếu địa chỉ',
+    !a.items.length && 'Chưa khớp sản phẩm',
+    !a.bill && 'Thiếu tổng đơn',
+    a.paid !== 'paid' && 'Kiểm tra tiền thuê',
+    (!a.collateral || a.collateral === '/') && 'Chưa rõ cọc',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
 export function reviewDefaults(o: Rental): ReviewInput {
   return (
-    o.reviewEdit ?? {
+    (o.reviewEdit
+      ? (Object.fromEntries(
+          Object.entries(o.reviewEdit).filter(([key]) => Object.hasOwn(reviewInput.shape, key)),
+        ) as ReviewInput)
+      : undefined) ?? {
       revision: 0,
       customerId: o.customerId || '',
       fullName: o.fullName === 'Chưa xác định khách' ? '' : o.fullName,

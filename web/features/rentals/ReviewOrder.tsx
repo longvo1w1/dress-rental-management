@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { PencilLine, X } from 'lucide-react';
-import { reviewDefaults, needsReview, type ReviewInput } from '../../../shared/rental-review';
+import {
+  reviewIssues,
+  reviewDefaults,
+  needsReview,
+  type ReviewInput,
+} from '../../../shared/rental-review';
 import {
   matchesProduct,
   displayDate,
@@ -34,7 +39,8 @@ export function ReviewOrder({ o, reload }: { o: Rental; reload: () => void }) {
   return (
     <div className="review-banner" data-finished={!!edit?.finish}>
       <strong>{edit?.finish ? 'Đã đối soát' : edit ? 'Đang đối soát' : 'Cần kiểm tra'}</strong>
-      {!edit?.finish && <div>{o.excel.review?.join(' · ') || 'Kiểm tra thông tin từ Excel'}</div>}
+      {!edit?.finish && <div>{reviewIssues(reviewDefaults(o)) || 'Chờ xác nhận đã trả'}</div>}
+
       {edit && (
         <>
           <div>
@@ -74,6 +80,13 @@ function ReviewForm({ o, close, reload }: { o: Rental; close: () => void; reload
     [search, find] = useState('');
   const [status, setStatus] = useState(initial.delivery),
     [finish, confirm] = useState(false);
+  const [details, setDetails] = useState({
+    bill: initial.bill,
+    paid: initial.paid,
+    collateral: initial.collateral,
+    channel: initial.channel,
+    address: initial.address,
+  });
   const [saving, lock] = useState(false);
   const stock = useResource<Product[]>(editable ? '/wardrobe' : '', branch);
   const matches = useResource<{ _id: string; customerCode: string; fullName: string }[]>(
@@ -98,7 +111,15 @@ function ReviewForm({ o, close, reload }: { o: Rental; close: () => void; reload
         #{o._id.slice(-8).toUpperCase()} · {o.excel?.sheet} · dòng {o.excel?.row}
       </div>
       <div className="review-reasons">
-        {o.excel?.review?.join(' · ') || 'Kiểm tra thông tin gốc'}
+        {reviewIssues({
+          ...initial,
+          ...dates,
+          ...details,
+          delivery: status,
+          phone,
+          fullName: name,
+          items: ids,
+        }) || 'Chờ xác nhận đã trả'}
       </div>
       <Form
         submit={finish ? 'Xác nhận đã trả và hoàn tất' : 'Lưu từng phần'}
@@ -181,7 +202,13 @@ function ReviewForm({ o, close, reload }: { o: Rental; close: () => void; reload
           <div className="review-grid">
             <label>
               Kênh đặt
-              <select name="channel" defaultValue={initial.channel}>
+              <select
+                name="channel"
+                value={details.channel}
+                onChange={(e) =>
+                  setDetails({ ...details, channel: e.target.value as ReviewInput['channel'] })
+                }
+              >
                 {['Chưa ghi', 'Online', 'Tại cửa hàng'].map((k) => (
                   <option key={k}>{k}</option>
                 ))}
@@ -206,7 +233,11 @@ function ReviewForm({ o, close, reload }: { o: Rental; close: () => void; reload
           </div>
           <label>
             Địa chỉ
-            <input name="address" defaultValue={initial.address} />
+            <input
+              name="address"
+              value={details.address}
+              onChange={(e) => setDetails({ ...details, address: e.target.value })}
+            />
           </label>
           <div className="review-grid">
             {(['start', 'wear', 'due', 'returned'] as const).map((k, i) => (
@@ -216,7 +247,7 @@ function ReviewForm({ o, close, reload }: { o: Rental; close: () => void; reload
                   type="date"
                   name={k}
                   disabled={!editable && k !== 'returned'}
-                  max={k === 'returned' ? today() : undefined}
+                  max={finish && k === 'returned' ? today() : undefined}
                   value={dates[k]}
                   onChange={(e) => setDates({ ...dates, [k]: e.target.value })}
                 />
@@ -305,12 +336,22 @@ function ReviewForm({ o, close, reload }: { o: Rental; close: () => void; reload
             {editable && (
               <label>
                 Tổng đơn (đ)
-                <MoneyInput name="bill" defaultValue={initial.bill ?? undefined} />
+                <MoneyInput
+                  name="bill"
+                  value={details.bill === null ? '' : String(details.bill)}
+                  onValue={(v) => setDetails({ ...details, bill: v ? Number(v) : null })}
+                />
               </label>
             )}
             <label>
               Phí thuê
-              <select name="paid" defaultValue={initial.paid}>
+              <select
+                name="paid"
+                value={details.paid}
+                onChange={(e) =>
+                  setDetails({ ...details, paid: e.target.value as ReviewInput['paid'] })
+                }
+              >
                 {Object.entries(payments).map(([k, v]) => (
                   <option key={k} value={k}>
                     {v}
@@ -323,7 +364,8 @@ function ReviewForm({ o, close, reload }: { o: Rental; close: () => void; reload
             Thông tin cọc
             <input
               name="collateral"
-              defaultValue={initial.collateral}
+              value={details.collateral}
+              onChange={(e) => setDetails({ ...details, collateral: e.target.value })}
               placeholder="Số tiền, CCCD hoặc không cọc"
             />
           </label>
