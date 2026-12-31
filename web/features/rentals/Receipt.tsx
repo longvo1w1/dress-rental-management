@@ -1,3 +1,4 @@
+import { Alerts } from './Activity';
 import { MoneyInput, parseMoney } from '../../shared/ui/MoneyInput';
 import { createPortal } from 'react-dom';
 import { cash, displayDate, type Rental } from '../../../shared/rentals';
@@ -36,6 +37,7 @@ export function Receipt({
           'Hẹn Makeup ' + displayDate(o.wear)
         ) : (
           <>
+            <Alerts o={o} />
             Nhận {displayDate(o.receive ?? o.start)} · Mặc {displayDate(o.wear)} · Hẹn trả{' '}
             {displayDate(o.due)}
           </>
@@ -94,7 +96,10 @@ export function Receipt({
         'Tiền thuê': price.netRentalTotal ?? o.amount,
         ...(price.makeupFee ? { Makeup: price.makeupFee } : {}),
         ...Object.fromEntries(
-          (price.firstWear ?? []).map((x,i) => ['Nước đầu '+(i+1)+' · ' + code(x.item), x.amount]),
+          (price.firstWear ?? []).map((x, i) => [
+            'Nước đầu ' + (i + 1) + ' · ' + code(x.item),
+            x.amount,
+          ]),
         ),
         'Phụ thu': s.surchargeTotal,
         'Tổng tiền': s.finalRentalTotal,

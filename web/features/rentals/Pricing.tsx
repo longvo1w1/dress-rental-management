@@ -32,13 +32,16 @@ export function useQuote<T>(path: string, body: unknown) {
 export function Breakdown({ q, o }: { q: Offer; o: Rental['lines'] }) {
   return (
     <section className="price-box" aria-live="polite">
+      <small>
+        Chính sách {q.policy.version} · {q.days} ngày
+      </small>
       {q.lines.map((x) => (
         <div key={x.id} className="price-row">
           <span>
             {o.find((i) => i._id === x.id)?.code}
             {x.shortDiscount > 0 && (
               <small>
-                {q.days} ngày · −{cash(x.shortDiscount)}
+                Niêm yết {cash(x.list)} · {q.days} ngày · −{cash(x.shortDiscount)}
               </small>
             )}
           </span>
@@ -127,6 +130,12 @@ export function EventPanel({ o, q, out }: { o: Rental; q: EventQuote; out: boole
         {out ? 'Nhận trả' : 'Giao thực tế'} · {displayDate(q.day)}
       </strong>
       {q.freeReturnThrough && <p>Miễn trả trễ váy đến hết {displayDate(q.freeReturnThrough)}.</p>}
+      <small>
+        Chính sách {policy.version} · Hẹn trả {displayDate(o.due)} · Giữ cọc {cash(s.held)}
+      </small>
+      {!out && o.evening && q.lines.some((x) => x.earlyDays > 0) && (
+        <p role="alert">Chưa đến giờ miễn phí {policy.eveningTime}. Kiểm tra phụ thu lấy sớm.</p>
+      )}
       {q.lines.map((x) => (
         <div className="price-row" key={x.id}>
           <span>
@@ -182,7 +191,8 @@ export function EventPanel({ o, q, out }: { o: Rental; q: EventQuote; out: boole
           )}
           {!out && (
             <div className="price-row">
-              Thu hôm nay gồm cọc<strong>{cash(o.deposit + q.amount)}</strong>
+              Thu hôm nay gồm cọc
+              <strong>{cash((o.depositReceipt ? 0 : o.deposit) + q.amount)}</strong>
             </div>
           )}
         </>

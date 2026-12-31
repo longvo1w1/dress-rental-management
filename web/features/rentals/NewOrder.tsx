@@ -59,6 +59,13 @@ export default function NewOrder() {
     [channel, setChannel] = useState('Tại cửa hàng'),
     [address, setAddress] = useState(''),
     [phone, F] = useState(params.get('phone') ?? '');
+  const [makeup, setMakeup] = useState(false);
+  const [evening, setEvening] = useState(false),
+    [pickupTime, setTime] = useState('');
+  const [alter, setAlter] = useState(''),
+    [wash, setWash] = useState('');
+  const [useIdInstead, useIdentity] = useState(false);
+  const [depositNow, setDeposit] = useState(false);
   const online = channel === 'Online';
   const phoneValid = !!customerPhone.safeParse(phone).data;
   const [received, setReceived] = useState(''),
@@ -74,19 +81,21 @@ export default function NewOrder() {
       : date.safeParse(receive).success && lead.data
         ? dispatch(receive, region, lead.data)
         : '';
+  const prior = evening && region === 'LOCAL' && !!items.length;
+  const blockStart = prior && pickup ? shift(pickup, -1) : start;
   const days = receive && due ? duration(receive, due) : 0;
   const validDates = !!(
     wear &&
     start &&
     due &&
     receive &&
-    start >= now &&
+    blockStart >= now &&
     receive <= wear &&
     wear <= due &&
     days > 0 &&
     days <= 365
   );
-  const showDates = expanded || !validDates;
+  const showDates = expanded || region !== 'LOCAL';
   const moveDay = (day: string) => {
     W(day);
     if (!day) return;
@@ -95,7 +104,7 @@ export default function NewOrder() {
     if (received && (received === wear || received > day)) setReceived(day);
   };
   const r = useResource<Product[]>(
-    validDates ? '/wardrobe?start=' + start + '&due=' + due : '',
+    validDates ? '/wardrobe?start=' + blockStart + '&due=' + due : '',
     auth.user?.activeBranch,
   );
   const refreshStock = useEffectEvent(() => r.reload());
@@ -108,9 +117,17 @@ export default function NewOrder() {
   const [code, setCode] = useState(''),
     [choice, choose] = useState<Choice>('NONE');
   const rates = useResource<
-    Pick<Config, 'makeupSingle' | 'makeupDress' | 'firstWearA' | 'firstWearB'>
+    Pick<
+      Config,
+      | 'eveningTime'
+      | 'eveningEnabled'
+      | 'makeupSingle'
+      | 'makeupDress'
+      | 'firstWearA'
+      | 'firstWearB'
+    >
   >('/pricing/services', auth.user?.activeBranch);
-  const [makeup, setMakeup] = useState(false);
+
   const [fees, setFees] = useState<
     Record<string, { option: string; amount: string; note: string }>
   >({});
@@ -130,6 +147,9 @@ export default function NewOrder() {
   const invalidFee = firstWear.some((x) => !x.amount || x.amount > 1e9);
   const services = makeup || firstWear.length ? { makeup, firstWear } : undefined;
   const input = {
+    useIdInstead,
+    evening: prior,
+    pickupTime: pickupTime || undefined,
     services,
     days,
     receive,
@@ -175,6 +195,18 @@ export default function NewOrder() {
         description="Tìm sản phẩm còn trống và nhấn vào thẻ để thêm vào đơn."
       />
       <section className="panel cv-checkout">
+        {q && !q.issues.length && (
+          <aside className="mobile-quote">
+            <b>
+              {items.length} món · {days} ngày · {cash(q.total)}
+            </b>
+            <small>
+              Giảm {cash(q.discountTotal + q.lines.reduce((s, x) => s + x.shortDiscount, 0))} · Cọc{' '}
+              {cash(rule?.deposit ?? 0)} · Cần thu{' '}
+              {cash(q.total + (depositNow ? (rule?.deposit ?? 0) : 0))}
+            </small>
+          </aside>
+        )}
         <Form
           disabled={
             (online && (!phoneValid || !address.trim())) ||
@@ -195,7 +227,9 @@ export default function NewOrder() {
                 ? 'Chờ báo giá'
                 : !rule || q.issues.length
                   ? 'Cần xác nhận chính sách'
-                  : 'Đã thu ' + cash(q.total) + ' · Xác nhận đơn'
+                  : 'Đã thu ' +
+                    cash(q.total + (depositNow ? (rule?.deposit ?? 0) : 0)) +
+                    ' · Xác nhận đơn'
           }
           onSave={async (d) => {
             try {
@@ -203,8 +237,15 @@ export default function NewOrder() {
                 method: 'POST',
                 body: {
                   ...Object.fromEntries(d),
+                  alteration: serviceOnly ? '' : alter,
+                  wash: serviceOnly ? '' : wash,
                   id,
                   items,
+                  depositNow: !!rule?.deposit && depositNow,
+                  depositAmount: rule?.deposit,
+                  useIdInstead,
+                  evening: prior,
+                  pickupTime: pickupTime || undefined,
                   paid: true,
                   total: q?.total,
                   services,
@@ -258,6 +299,8 @@ export default function NewOrder() {
                         W(day);
                         S(day);
                         D(day);
+                        setEvening(false);
+                        setTime('');
                         expand(false);
                       }}
                     >
@@ -269,15 +312,15 @@ export default function NewOrder() {
                   aria-expanded={showDates}
                   aria-controls="order-dates"
                   onClick={() => expand(!showDates)}
-                  disabled={!validDates}
+                  disabled={region !== 'LOCAL'}
                 >
-                  {showDates ? 'Thu gọn' : 'Đổi lịch'}
+                  {showDates ? 'Thu gọn' : 'Đổi lịch · Gửi tỉnh'}
                   <ChevronDown size={15} />
                 </button>
               </div>
             </div>
-            <div id="order-dates" className="form-grid booking-dates" hidden={!showDates}>
-              <label>
+            <div id="order-dates" className="form-grid booking-dates">
+              <label hidden={!showDates} style={{ display: showDates ? undefined : 'none' }}>
                 Ngày mặc
                 <input
                   type="date"
@@ -287,9 +330,16 @@ export default function NewOrder() {
                   onChange={(e) => moveDay(e.target.value)}
                 />
               </label>
-              <label>
+              <label style={{ display: showDates ? undefined : 'none' }}>
                 Khu vực
-                <select value={region} onChange={(e) => R(e.target.value)}>
+                <select
+                  value={region}
+                  onChange={(e) => {
+                    R(e.target.value);
+                    setEvening(false);
+                    setTime('');
+                  }}
+                >
                   <option value="LOCAL">Tại cửa hàng</option>
                   <option value="SOUTH">Miền Nam</option>
                   <option value="CENTRAL">Miền Trung</option>
@@ -298,15 +348,23 @@ export default function NewOrder() {
               </label>
               {region === 'LOCAL' ? (
                 <label>
-                  Ngày giao
-                  <input
-                    type="date"
-                    min={today()}
-                    max={wear}
-                    required
-                    value={pickup}
-                    onChange={(e) => S(e.target.value)}
-                  />
+                  Ngày lấy
+                  <span className="cv-vnd-date">
+                    <input
+                      type="date"
+                      min={today()}
+                      required
+                      aria-label="Ngày lấy"
+                      value={pickup}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        S(v);
+                        if (v > wear || pickup === wear) W(v);
+                        if (due < v || due === pickup) D(v);
+                      }}
+                    />
+                    <span aria-hidden="true">{displayDate(pickup) || 'dd/mm/yyyy'}</span>
+                  </span>
                 </label>
               ) : (
                 <>
@@ -324,19 +382,52 @@ export default function NewOrder() {
               )}
               <label>
                 Hẹn trả
-                <input
-                  type="date"
-                  required
-                  min={wear}
-                  value={due}
-                  onChange={(e) => D(e.target.value)}
-                />
+                <span className="cv-vnd-date">
+                  <input
+                    type="date"
+                    required
+                    min={showDates ? wear : pickup}
+                    aria-label="Hẹn trả"
+                    value={due}
+                    onChange={(e) => {
+                      D(e.target.value);
+                      if (!showDates && wear > e.target.value) W(pickup);
+                    }}
+                  />
+                  <span aria-hidden="true">{displayDate(due) || 'dd/mm/yyyy'}</span>
+                </span>
               </label>
               <label>
                 Số ngày thuê đã chốt
                 <input type="number" min={1} max={365} required value={days || ''} readOnly />
               </label>
             </div>
+            {showDates && (
+              <label>
+                Giờ lấy dự kiến
+                <input type="time" value={pickupTime} onChange={(e) => setTime(e.target.value)} />
+              </label>
+            )}
+            {region === 'LOCAL' && rates.data?.eveningEnabled && (
+              <label className="prior-pickup">
+                <input
+                  type="checkbox"
+                  disabled={!items.length}
+                  checked={prior}
+                  onChange={(e) => {
+                    setEvening(e.target.checked);
+                    setTime(e.target.checked ? rates.data!.eveningTime : '');
+                  }}
+                />{' '}
+                Lấy tối hôm trước từ {rates.data.eveningTime}
+                {prior && (
+                  <small>
+                    Lấy từ {rates.data.eveningTime} ngày {displayDate(blockStart)}. Không phát sinh
+                    thêm tiền thuê.
+                  </small>
+                )}
+              </label>
+            )}
             {region !== 'LOCAL' && (
               <div className="form-grid">
                 <Field name="carrier" label="Đơn vị vận chuyển" />
@@ -442,7 +533,7 @@ export default function NewOrder() {
                       {p.code} · {p.name}
                     </span>
                     <small>{[p.size, p.color].filter(Boolean).join(' · ')}</small>
-                    <strong>{cash(p.price)}</strong>
+                    <strong>Niêm yết {cash(p.price)}</strong>
                   </label>
                 ))}
               </div>
@@ -568,7 +659,7 @@ export default function NewOrder() {
               <div className="cv-row" key={p._id}>
                 <Thumbnail id={p.images[0] ?? p.modelImages?.[0]} />
                 <span>
-                  {p.code} · {p.size} · {cash(p.price)}
+                  {p.code} · {p.size} · {cash(q?.lines.find((x) => x.id === p._id)?.net ?? p.price)}
                   {!isGarment(p) && (!p.pricingType || p.pricingType === 'OTHER') && (
                     <small role="alert">
                       {p.category} chưa có nhóm giá. Kiểm tra trong Kho trang phục.
@@ -653,7 +744,11 @@ export default function NewOrder() {
                     </small>
                   </span>
                 ) : (
-                  (region === 'LOCAL' ? 'Cọc lúc giao ' : 'Cọc ngày gửi hàng ') +
+                  (depositNow
+                    ? 'Đã chọn thu cọc ngay '
+                    : region === 'LOCAL'
+                      ? 'Cọc lúc giao '
+                      : 'Cọc ngày gửi hàng ') +
                   cash(rule.deposit) +
                   ' · Không yêu cầu CCCD'
                 )
@@ -663,6 +758,63 @@ export default function NewOrder() {
                 ''
               )}
             </p>
+            {(useIdInstead ||
+              (region === 'LOCAL' && !!rule?.deposit && q?.policy.substituteId)) && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={useIdInstead}
+                  onChange={(e) => {
+                    useIdentity(e.target.checked);
+                    setDeposit(false);
+                  }}
+                />{' '}
+                Dùng CCCD hai mặt thay cọc
+              </label>
+            )}
+            {!!rule?.deposit &&
+              q?.policy.collectAtBooking &&
+              auth.hasPermission('rentals.handover') && (
+                <fieldset>
+                  <legend>Thông tin đặt cọc · {cash(rule.deposit)}</legend>
+                  <label>
+                    <input
+                      type="radio"
+                      name="depositTiming"
+                      value="later"
+                      checked={!depositNow}
+                      onChange={() => setDeposit(false)}
+                    />{' '}
+                    Nhận khi giao đồ
+                  </label>
+                  <label>
+                    <input
+                      type="radio"
+                      name="depositTiming"
+                      value="now"
+                      checked={depositNow}
+                      onChange={() => setDeposit(true)}
+                    />{' '}
+                    Nhận cọc ngay
+                  </label>
+                  {depositNow && (
+                    <>
+                      <p>{auth.user?.fullName} · Ghi nhận khi xác nhận đơn</p>
+                      <label>
+                        <input type="checkbox" required /> Đã nhận đủ {cash(rule.deposit)} tiền cọc
+                      </label>
+                      <label>
+                        Hình thức nhận cọc
+                        <select name="depositMethod">
+                          <option value="CASH">Tiền mặt</option>
+                          <option value="TRANSFER">Chuyển khoản</option>
+                        </select>
+                      </label>
+                      <Field name="depositNote" label="Ghi chú cọc" />
+                    </>
+                  )}
+                </fieldset>
+              )}
             <h3>Thông tin khách hàng</h3>
             <div className="form-grid">
               <label>
@@ -731,8 +883,59 @@ export default function NewOrder() {
                     : 'Đơn online cần số điện thoại và địa chỉ nhận hàng.'}
                 </small>
               )}
-              {!serviceOnly && <Field name="alteration" label="Yêu cầu chỉnh sửa" />}
-              {!serviceOnly && <Field name="wash" label="Giặt lại" />}
+              {!serviceOnly && (
+                <div>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={!!alter}
+                      onChange={(e) => setAlter(e.target.checked ? 'Yêu cầu chỉnh sửa' : '')}
+                    />{' '}
+                    Yêu cầu chỉnh sửa
+                  </label>
+                  <input
+                    name="alteration"
+                    aria-label="Chi tiết Yêu cầu chỉnh sửa"
+                    placeholder="Ghi chú, số đo hoặc yêu cầu"
+                    value={alter}
+                    onChange={(e) => setAlter(e.target.value)}
+                  />
+                </div>
+              )}
+              {!serviceOnly && (
+                <div>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={!!wash}
+                      onChange={(e) => setWash(e.target.checked ? 'Giặt lại' : '')}
+                    />{' '}
+                    Giặt lại
+                  </label>
+                  <input
+                    name="wash"
+                    aria-label="Chi tiết Giặt lại"
+                    placeholder="Ghi chú, số đo hoặc yêu cầu"
+                    value={wash}
+                    onChange={(e) => setWash(e.target.value)}
+                  />
+                </div>
+              )}
+              {!!alter && !serviceOnly && (
+                <>
+                  <label>
+                    Hạn sửa
+                    <input
+                      type="date"
+                      key={blockStart}
+                      name="alterBy"
+                      max={blockStart}
+                      defaultValue={blockStart}
+                    />
+                  </label>
+                  <Field name="alterOwner" label="Người phụ trách sửa" />
+                </>
+              )}
               <Payment />
             </div>
           </section>

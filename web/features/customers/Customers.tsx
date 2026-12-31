@@ -157,7 +157,12 @@ export default function Customers() {
                                   .toLocaleString('vi-VN') +
                                 'đ · Cọc ' +
                                 list
-                                  .filter((o) => o.state === 'out' || o.state === 'returned')
+                                  .filter(
+                                    (o) =>
+                                      o.state === 'out' ||
+                                      o.state === 'returned' ||
+                                      (o.state === 'reserved' && o.depositReceipt),
+                                  )
                                   .reduce((s, o) => s + o.deposit, 0)
                                   .toLocaleString('vi-VN') +
                                 'đ'}

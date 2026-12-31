@@ -1,3 +1,7 @@
+import { useResource } from '../../shared/ui/components';
+import { useAuth } from '../../app/providers/AuthProvider';
+import { type Product } from '../../../shared/rentals';
+import { rentalGroup } from '../../../shared/pricing/types';
 import { useState } from 'react';
 import { cash, today, shift, displayDate } from '../../../shared/rentals';
 import { type Config } from '../../../shared/pricing/config';
@@ -17,6 +21,9 @@ type Result = {
   shippingFee: number;
 };
 export function Simulator({ c }: { c: Config }) {
+  const auth = useAuth();
+  const catalog = useResource<Product[]>('/wardrobe', auth.user?.activeBranch);
+  const [evening, setEvening] = useState(false);
   const [prices, P] = useState([350000, 350000, 350000]),
     [a, A] = useState({ SHOES: 0, BAG: 0, HAT: 0, JEWELRY: 0 }),
     [start, S] = useState(today()),
@@ -45,6 +52,7 @@ export function Simulator({ c }: { c: Config }) {
       items,
       start,
       due,
+      evening: evening && region === 'LOCAL',
       early,
       late,
       region,
@@ -57,6 +65,44 @@ export function Simulator({ c }: { c: Config }) {
   );
   return (
     <>
+      <label>
+        Thử với váy trong kho
+        <select
+          value=""
+          onChange={(e) => {
+            const row = catalog.data?.find((x) => x._id === e.target.value);
+            if (row) {
+              P([row.price]);
+              V(row.value);
+              B('NONE');
+              setFees([]);
+              A({ SHOES: 0, BAG: 0, HAT: 0, JEWELRY: 0 });
+            }
+          }}
+        >
+          <option value="">Chọn váy để điền giá và giá trị</option>
+          {catalog.data
+            ?.filter((x) => rentalGroup(x) === 'DRESS')
+            .map((x) => (
+              <option key={x._id} value={x._id}>
+                {x.code} · {x.name}
+              </option>
+            ))}
+        </select>
+      </label>
+      {region === 'LOCAL' && (
+        <label>
+          <input
+            type="checkbox"
+            checked={evening}
+            onChange={(e) => {
+              setEvening(e.target.checked);
+              E(e.target.checked ? 1 : 0);
+            }}
+          />{' '}
+          Lấy tối hôm trước lúc {c.eveningTime}
+        </label>
+      )}
       <div className="rp-grid">
         <Num
           label="Số váy"

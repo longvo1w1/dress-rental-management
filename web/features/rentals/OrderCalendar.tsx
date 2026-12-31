@@ -1,3 +1,4 @@
+import { Alerts } from './Activity';
 import { ScheduleDateControls } from '../../shared/ui/ScheduleDateControls';
 import { MobileDayStrip, useMobilePresentation } from '../../shared/ui/MobileDayStrip';
 import '../../shared/styles/mobile-operations.css';
@@ -136,23 +137,28 @@ export function OrderCalendar({
                   onClick={() => open(o._id)}
                 >
                   <b>{o.fullName}</b>
+                  <Alerts o={o} />
                   <small>
-                    {!o.items.length&&o.pricing?.makeupFee?'Lịch Makeup':!o.start || !o.due || o.start > o.due
-                      ? 'Kiểm tra ngày'
-                      : o.start === d && o.due === d
-                        ? 'Giao và trả'
-                        : o.start === d
-                          ? 'Giao'
-                          : o.due === d
-                            ? 'Hẹn trả'
-                            : 'Trong kỳ thuê'}
+                    {!o.items.length && o.pricing?.makeupFee
+                      ? 'Lịch Makeup'
+                      : !o.start || !o.due || o.start > o.due
+                        ? 'Kiểm tra ngày'
+                        : o.start === d && o.due === d
+                          ? 'Giao và trả'
+                          : o.start === d
+                            ? 'Giao'
+                            : o.due === d
+                              ? 'Hẹn trả'
+                              : 'Trong kỳ thuê'}
                   </small>
                   <small>
                     {displayDate(o.start).slice(0, 5) || '?'}
                     {o.start !== o.due && ' – ' + (displayDate(o.due).slice(0, 5) || '?')}
                     {o.wear && ' · Mặc ' + displayDate(o.wear).slice(0, 5)}
                   </small>
-                  {!!o.pricing?.makeupFee&&<span className="booked-item">Makeup · {displayDate(o.wear)}</span>}
+                  {!!o.pricing?.makeupFee && (
+                    <span className="booked-item">Makeup · {displayDate(o.wear)}</span>
+                  )}
                   {!o.lines.length && !o.pricing?.makeupFee && (
                     <span className="booked-item">{o.excel?.main || 'Chưa ghi mã trang phục'}</span>
                   )}
@@ -170,7 +176,7 @@ export function OrderCalendar({
                   <small>#{o._id.slice(-8).toUpperCase()}</small>
                   <small>{status(o)}</small>
                   {o.state === 'review' && o.excel?.originalStatus && (
-                    <small>{o.reviewEdit?'Đã lưu một phần':o.excel.originalStatus}</small>
+                    <small>{o.reviewEdit ? 'Đã lưu một phần' : o.excel.originalStatus}</small>
                   )}
                 </button>
               ))}
